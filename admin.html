@@ -330,18 +330,6 @@
 </style>
 
 
-<style id="mp-phase2-admin-learning-ui">
-  .mp-p2-admin-card{border:1px solid #e0e6ef!important;background:linear-gradient(145deg,#fff,#f7f9fc)!important;box-shadow:0 12px 30px rgba(11,30,61,.06);}
-  .mp-p2-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
-  .mp-p2-admin-help{font-size:11px;color:var(--muted);line-height:1.55;margin:5px 0 0;}
-  .mp-p2-test-list{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);}
-  .mp-p2-admin-test-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #edf0f5;align-items:flex-start;}
-  .mp-p2-admin-test-row:first-child{border-top:0;}
-  .mp-p2-admin-test-row strong{color:var(--navy);font-size:12px;}
-  .mp-p2-admin-test-row span{display:block;color:var(--muted);font-size:10.5px;margin-top:3px;line-height:1.5;}
-  @media(max-width:760px){.mp-p2-admin-grid{grid-template-columns:1fr}.mp-p2-admin-test-row{flex-direction:column}}
-</style>
-
 <style id="mp-phase3-admin-css">
 .mp-p3-wrap{margin-top:18px;display:grid;gap:14px}.mp-p3-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}.mp-p3-box{border:1px solid #e5e9f0;border-radius:15px;background:linear-gradient(145deg,#fff,#fbfcfe);padding:16px}.mp-p3-box h3{margin:3px 0 6px;color:#0b1e3d;font-size:15px}.mp-p3-box p{margin:0;color:#7b879a;font-size:11px;line-height:1.55}.mp-p3-kicker{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#b5760f;font-weight:800}.mp-p3-form{display:grid;gap:10px;margin-top:13px}.mp-p3-form textarea{width:100%;min-height:78px;resize:vertical;border:1px solid rgba(11,30,61,.15);border-radius:9px;padding:10px;background:#fffdf9;font:inherit}.mp-p3-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.mp-p3-status{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:11px;background:#f5f7fb;border:1px solid #e4e9f1;margin-top:11px}.mp-p3-status span{font-size:10px;color:#8490a2;text-transform:uppercase;font-weight:800;letter-spacing:.05em}.mp-p3-status strong{font-size:12px;color:#0b1e3d}@media(max-width:820px){.mp-p3-grid{grid-template-columns:1fr}}
 </style>
@@ -462,10 +450,6 @@
       font-size:8px;
     }
   }
-</style>
-
-<style id="mp-exam-studio-style">
-.mp-exam-builder-card{border:1px solid #e1e7f5!important;background:linear-gradient(135deg,#fff,#f6f5ff)!important}.mp-exam-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.mp-exam-builder-card label{display:grid;gap:6px;font-size:12px;font-weight:800;color:#465170}.mp-exam-builder-card input,.mp-exam-builder-card select,.mp-exam-builder-card textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #dce2f0;border-radius:10px;background:#fff;font:inherit;color:#253052}.mp-exam-question-editor{margin-top:18px;padding:18px;border-radius:16px;background:#fff;border:1px solid #e5e9f5;display:grid;gap:12px}.mp-exam-editor-head,.mp-exam-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.mp-exam-editor-head h3{margin:0;color:#263153}.mp-exam-editor-head span{font-size:11px;color:#7258d8;font-weight:800}.mp-exam-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mp-exam-question-list{display:grid;gap:8px}.mp-exam-qrow{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #e7eaf4;border-radius:11px}.mp-exam-qrow>span{background:#eeeaff;color:#7054d9;border-radius:8px;padding:7px 9px;font-weight:900}.mp-exam-qrow>div{flex:1;min-width:0}.mp-exam-qrow b,.mp-exam-qrow small{display:block;overflow-wrap:anywhere}.mp-exam-qrow small{color:#7a849e;font-size:11px;margin-top:3px}.mp-exam-qrow button{border:0;background:#fff0f1;color:#c1445c;border-radius:8px;padding:8px}.mp-exam-actions{margin-top:16px}@media(max-width:650px){.mp-exam-grid,.mp-exam-options{grid-template-columns:1fr}.mp-exam-question-editor{padding:13px}.mp-exam-qrow{align-items:flex-start}.mp-exam-qrow button{font-size:11px}}
 </style>
 
 </head>
@@ -849,48 +833,6 @@
       </div>
     </div>
 
-
-<div class="card mp-p2-admin-card" id="phase2-tests-section">
-  <div class="card-title-row"><div><span class="section-kicker">PHASE 2 · LEARNING SYSTEM</span><h2>Upcoming Tests</h2><p>Publish a test to an entire class, a specific batch, or all students in that class. The same data appears on student dashboards.</p></div><span class="ht-private">CONNECTED</span></div>
-  <div class="mp-p2-admin-grid" style="margin-top:14px;">
-    <div><label>Test title</label><input id="mp-p2-test-title" type="text" placeholder="e.g. Unit Test 3 — Trigonometry"></div>
-    <div><label>Subject</label><input id="mp-p2-test-subject" type="text" placeholder="Mathematics"></div>
-    <div><label>Test date</label><input id="mp-p2-test-date" type="date"></div>
-    <div><label>Test time (optional)</label><input id="mp-p2-test-time" type="time"></div>
-    <div><label>Topic / Chapter</label><input id="mp-p2-test-topic" type="text" placeholder="e.g. Trigonometric Functions"></div>
-    <div><label>Maximum marks (optional)</label><input id="mp-p2-test-max" type="number" min="1" placeholder="50"></div>
-    <div><label>Class</label><select id="mp-p2-test-class"><option value="">All classes</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select></div>
-    <div><label>Batch</label><select id="mp-p2-test-batch"><option value="">All batches</option></select></div>
-  </div>
-  <label style="margin-top:12px;">Instructions (optional)</label>
-  <textarea id="mp-p2-test-instructions" rows="3" placeholder="Syllabus, reporting time, chapters to revise, etc."></textarea>
-  <p class="mp-p2-admin-help">Publishing updates each matching student document. Students can see the test in their own dashboard without exposing another student's data.</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button class="btn" id="mp-p2-publish-test">+ Publish Upcoming Test</button><button class="btn btn-secondary" id="mp-p2-clear-test" type="button">Clear</button></div>
-  <div class="msg" id="mp-p2-test-msg"></div>
-  <div class="mp-p2-test-list"><h3 style="margin:0 0 7px;color:var(--navy);">Recent published tests</h3><div id="mp-p2-admin-test-list"><div style="font-size:13px;color:var(--muted);">Loading…</div></div></div>
-</div>
-
-
-
-<div class="card mp-exam-builder-card" id="mp-exam-builder" style="margin-top:18px;">
- <div class="card-title-row"><div><span class="section-kicker">MATHS PATHSHALA · EXAM STUDIO</span><h2>Online Test & Paper Builder</h2><p>Create MCQ or image-based papers, set timers and publish to a class or batch.</p></div><span class="ht-private">ADMIN ONLY</span></div>
- <div class="mp-exam-grid">
-  <label>Test title<input id="mp-exam-title" placeholder="e.g. Chapter Test — Quadratic Equations"></label><label>Subject<input id="mp-exam-subject" placeholder="Mathematics"></label>
-  <label>Test date<input id="mp-exam-date" type="date"></label><label>Start time<input id="mp-exam-time" type="time"></label>
-  <label>Total duration (minutes)<input id="mp-exam-duration" type="number" min="1" value="30"></label><label>Per-question timer (seconds, 0 = off)<input id="mp-exam-qtime" type="number" min="0" value="0"></label>
-  <label>Target class<select id="mp-exam-class"><option value="">Select class</option></select></label><label>Target batch<select id="mp-exam-batch"><option value="">All batches</option></select></label>
- </div>
- <div class="mp-exam-question-editor"><div class="mp-exam-editor-head"><h3>Question editor</h3><span id="mp-exam-question-count">0 questions added</span></div>
-  <label>Question type<select id="mp-exam-qtype"><option value="mcq">MCQ question</option><option value="image">Image + MCQ question</option></select></label>
-  <label>Question text<textarea id="mp-exam-qtext" rows="3" placeholder="Type your question here..."></textarea></label>
-  <label>Question image URL (optional)<input id="mp-exam-image" type="url" placeholder="https://... (direct image URL)"></label>
-  <div class="mp-exam-options"><label>Option A<input id="mp-exam-opt0" placeholder="Option A"></label><label>Option B<input id="mp-exam-opt1" placeholder="Option B"></label><label>Option C<input id="mp-exam-opt2" placeholder="Option C"></label><label>Option D<input id="mp-exam-opt3" placeholder="Option D"></label></div>
-  <div class="mp-exam-grid"><label>Correct option<select id="mp-exam-correct"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label><label>Marks<input id="mp-exam-marks" type="number" min="1" value="1"></label></div>
-  <button class="btn btn-secondary" id="mp-exam-add-question" type="button">+ Add question to paper</button>
-  <div id="mp-exam-question-list" class="mp-exam-question-list"><p>No questions added yet.</p></div>
- </div>
- <div class="mp-exam-actions"><button class="btn" id="mp-exam-publish" type="button">Publish Test to Students</button><span id="mp-exam-msg" class="msg"></span></div>
-</div>
 
 <div class="card" id="homework-section">
       <div class="card-title-row"><div><span class="section-kicker">Student work</span><h2>Homework Management</h2><p>Post homework to one class, one batch, or all students.</p></div></div>
@@ -3957,91 +3899,6 @@ function closeAdmissionDetail(){const m=document.getElementById('admission-detai
   document.getElementById('ht-call-btn')?.addEventListener('click',callParent);
   ['ht-monthly-fee','ht-commission-pct'].forEach(id=>document.getElementById(id)?.addEventListener('input',setHtFinancePreview));
 
-  // =========================
-  // PHASE 2 — UPCOMING TEST PUBLISHER
-  // =========================
-  function mpP2AdminDateLabel(v){
-    if(!v) return '';
-    const d=new Date(String(v)+'T00:00:00');
-    return isNaN(d.getTime())?String(v):d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
-  }
-  function mpP2AdminTestKey(t){return [t.title,t.date,t.time,t.targetClass,t.targetBatch].map(x=>String(x||'').trim().toLowerCase()).join('|');}
-  async function mpP2AdminLoadTests(){
-    const box=document.getElementById('mp-p2-admin-test-list'); if(!box)return;
-    try{
-      const students=Array.isArray(allStudentsCache)&&allStudentsCache.length?allStudentsCache:[];
-      const map=new Map();
-      students.forEach(s=>{
-        const arr=Array.isArray(s.data?.upcomingTests)?s.data.upcomingTests:[];
-        arr.forEach(t=>{const key=mpP2AdminTestKey(t);if(!key)return;if(!map.has(key))map.set(key,{...t,_count:0});map.get(key)._count++;});
-      });
-      const list=[...map.values()].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).slice(0,12);
-      box.innerHTML=list.length?list.map(t=>`<div class="mp-p2-admin-test-row"><div><strong>🧪 ${escapeHtml(t.title||'Upcoming Test')}</strong><span>${escapeHtml(mpP2AdminDateLabel(t.date))}${t.time?' · '+escapeHtml(t.time):''}${t.subject?' · '+escapeHtml(t.subject):''}${t.topic?' · '+escapeHtml(t.topic):''} · ${t._count} student${t._count===1?'':'s'}</span></div><button type="button" class="btn btn-secondary btn-small mp-p2-delete-test" data-key="${escapeHtml(mpP2AdminTestKey(t))}">Remove</button></div>`).join(''):'<div style="font-size:13px;color:var(--muted);">No upcoming tests published yet.</div>';
-      box.querySelectorAll('.mp-p2-delete-test').forEach(btn=>btn.addEventListener('click',()=>mpP2AdminRemoveTest(btn.dataset.key)));
-    }catch(err){box.innerHTML='<div class="msg error">Could not load upcoming tests.</div>';}
-  }
-  async function mpP2AdminRemoveTest(key){
-    if(!key)return;
-    if(!confirm('Remove this upcoming test from all students in its target group?'))return;
-    try{
-      const ops=[];
-      allStudentsCache.forEach(s=>{
-        const arr=Array.isArray(s.data?.upcomingTests)?s.data.upcomingTests:[];
-        const next=arr.filter(t=>mpP2AdminTestKey(t)!==key);
-        if(next.length!==arr.length) ops.push(wb=>wb.set(doc(db,'students',s.id),{upcomingTests:next},{merge:true}));
-      });
-      if(ops.length) await commitBatchOps(ops);
-      await loadStudentList(); await mpP2AdminLoadTests(); showToast('Upcoming test removed.');
-    }catch(err){showToast('Could not remove test: '+(err?.message||'Unknown error'));}
-  }
-  async function mpP2AdminPublishTest(){
-    const title=document.getElementById('mp-p2-test-title')?.value.trim();
-    const subject=document.getElementById('mp-p2-test-subject')?.value.trim();
-    const date=document.getElementById('mp-p2-test-date')?.value;
-    const time=document.getElementById('mp-p2-test-time')?.value;
-    const topic=document.getElementById('mp-p2-test-topic')?.value.trim();
-    const maxMarks=Number(document.getElementById('mp-p2-test-max')?.value||0);
-    const targetClass=document.getElementById('mp-p2-test-class')?.value||'';
-    const targetBatch=document.getElementById('mp-p2-test-batch')?.value||'';
-    const instructions=document.getElementById('mp-p2-test-instructions')?.value.trim();
-    const msg=document.getElementById('mp-p2-test-msg'); const btn=document.getElementById('mp-p2-publish-test');
-    if(!title||!date){msg.textContent='Test title and date are required.';msg.className='msg error';return;}
-    if(targetClass&&targetBatch&&!batchesCache.some(b=>normalizeClassValue(b.class)===normalizeClassValue(targetClass)&&normalizeBatchName(b.name)===normalizeBatchName(targetBatch))){msg.textContent='Selected batch is not available for this class.';msg.className='msg error';return;}
-    const recipients=getTargetEmails(targetClass,targetBatch).map(e=>String(e).toLowerCase());
-    if(!recipients.length){msg.textContent='No students match the selected class/batch.';msg.className='msg error';return;}
-    btn.disabled=true;btn.textContent='Publishing...';
-    try{
-      const test={title,subject,date,time,topic,maxMarks:maxMarks>0?maxMarks:null,instructions,targetClass,targetBatch,publishedAt:new Date().toISOString()};
-      const ops=recipients.map(email=>{
-        const student=allStudentsCache.find(s=>String(s.id).toLowerCase()===email);
-        const arr=Array.isArray(student?.data?.upcomingTests)?student.data.upcomingTests:[];
-        const next=[test,...arr.filter(t=>mpP2AdminTestKey(t)!==mpP2AdminTestKey(test))].slice(0,12);
-        return wb=>wb.set(doc(db,'students',email),{upcomingTests:next},{merge:true});
-      });
-      await commitBatchOps(ops);
-      msg.textContent=`Published to ${recipients.length} student${recipients.length===1?'':'s'}.`;msg.className='msg success';
-      ['mp-p2-test-title','mp-p2-test-subject','mp-p2-test-date','mp-p2-test-time','mp-p2-test-topic','mp-p2-test-max','mp-p2-test-instructions'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-      await loadStudentList(); await mpP2AdminLoadTests(); showToast('Upcoming test published.');
-    }catch(err){msg.textContent='Error publishing test: '+(err?.message||'Unknown error');msg.className='msg error';}
-    finally{btn.disabled=false;btn.textContent='+ Publish Upcoming Test';}
-  }
-  document.getElementById('mp-p2-test-class')?.addEventListener('change',()=>populateTargetBatchSelect('mp-p2-test-class','mp-p2-test-batch'));
-  document.getElementById('mp-p2-publish-test')?.addEventListener('click',mpP2AdminPublishTest);
-  document.getElementById('mp-p2-clear-test')?.addEventListener('click',()=>['mp-p2-test-title','mp-p2-test-subject','mp-p2-test-date','mp-p2-test-time','mp-p2-test-topic','mp-p2-test-max','mp-p2-test-instructions'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';}));
-  // Reuse the existing batch cache and student cache; no new Firestore collection is required.
-  setTimeout(()=>{try{populateTargetBatchSelect('mp-p2-test-class','mp-p2-test-batch');mpP2AdminLoadTests();}catch(e){}},1200);
-
-
-  // Online Exam Studio: publish the full paper into each targeted student's own document.
-  const mpExamQuestions=[];
-  const mpExamById=id=>document.getElementById(id);
-  function mpExamMsg(t,ok=false){const m=mpExamById('mp-exam-msg');if(m){m.textContent=t;m.className='msg '+(ok?'success':'error');}}
-  function mpExamRenderQuestions(){const box=mpExamById('mp-exam-question-list');mpExamById('mp-exam-question-count').textContent=mpExamQuestions.length+' questions added';box.innerHTML=mpExamQuestions.length?mpExamQuestions.map((q,i)=>`<div class="mp-exam-qrow"><span>Q${i+1}</span><div><b>${String(q.text).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</b><small>${q.imageUrl?'Image attached · ':''}Correct: ${'ABCD'[q.correctIndex]} · ${q.marks} mark(s)</small></div><button type="button" data-mp-exam-remove="${i}">Remove</button></div>`).join(''):'<p>No questions added yet.</p>';box.querySelectorAll('[data-mp-exam-remove]').forEach(b=>b.onclick=()=>{mpExamQuestions.splice(Number(b.dataset.mpExamRemove),1);mpExamRenderQuestions();});}
-  mpExamById('mp-exam-add-question')?.addEventListener('click',()=>{const text=mpExamById('mp-exam-qtext').value.trim(),opts=[0,1,2,3].map(i=>mpExamById('mp-exam-opt'+i).value.trim()),imageUrl=mpExamById('mp-exam-image').value.trim();if(!text){mpExamMsg('Please enter the question text.');return;}if(opts.some(x=>!x)){mpExamMsg('Please fill all four MCQ options.');return;}if(mpExamById('mp-exam-qtype').value==='image'&&!imageUrl){mpExamMsg('Please add an image URL for this image-based question.');return;}mpExamQuestions.push({type:mpExamById('mp-exam-qtype').value,text,options:opts,imageUrl,correctIndex:Number(mpExamById('mp-exam-correct').value),marks:Math.max(1,Number(mpExamById('mp-exam-marks').value)||1)});['mp-exam-qtext','mp-exam-image','mp-exam-opt0','mp-exam-opt1','mp-exam-opt2','mp-exam-opt3'].forEach(id=>mpExamById(id).value='');mpExamMsg('Question added to paper.',true);mpExamRenderQuestions();});
-  mpExamById('mp-exam-class')?.addEventListener('change',()=>{const cls=mpExamById('mp-exam-class').value,sel=mpExamById('mp-exam-batch');const opts=batchesCache.filter(b=>!cls||normalizeClassValue(b.class)===normalizeClassValue(cls));sel.innerHTML='<option value="">All batches</option>'+opts.map(b=>`<option value="${String(b.name).replace(/"/g,'&quot;')}">${String(b.name).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</option>`).join('');});
-  function mpExamPopulateClasses(){const sel=mpExamById('mp-exam-class');if(!sel)return;const classes=[...new Set(batchesCache.map(b=>String(b.class||'').trim()).filter(Boolean))];sel.innerHTML='<option value="">Select class</option>'+classes.map(c=>`<option value="${c.replace(/"/g,'&quot;')}">${c}</option>`).join('');}
-  mpExamById('mp-exam-publish')?.addEventListener('click',async()=>{const title=mpExamById('mp-exam-title').value.trim(),date=mpExamById('mp-exam-date').value,targetClass=mpExamById('mp-exam-class').value,targetBatch=mpExamById('mp-exam-batch').value;if(!title||!date){mpExamMsg('Test title and date are required.');return;}if(!mpExamQuestions.length){mpExamMsg('Add at least one question before publishing.');return;}const recipients=getTargetEmails(targetClass,targetBatch).map(e=>String(e).toLowerCase());if(!recipients.length){mpExamMsg('No students match the selected class/batch.');return;}const btn=mpExamById('mp-exam-publish');btn.disabled=true;btn.textContent='Publishing…';try{const test={id:'exam_'+Date.now(),title,subject:mpExamById('mp-exam-subject').value.trim(),date,time:mpExamById('mp-exam-time').value,durationMinutes:Math.max(1,Number(mpExamById('mp-exam-duration').value)||30),perQuestionSeconds:Math.max(0,Number(mpExamById('mp-exam-qtime').value)||0),targetClass,targetBatch,questions:mpExamQuestions.map(q=>({type:q.type,text:q.text,options:q.options,imageUrl:q.imageUrl,marks:q.marks})),publishedAt:new Date().toISOString(),status:'published'};await setDoc(doc(db,'examKeys',test.id),{testId:test.id,title,subject:test.subject,topic:mpExamById('mp-exam-topic')?.value?.trim()||'',date,maxMarks:mpExamQuestions.reduce((n,q)=>n+Number(q.marks||1),0),questions:mpExamQuestions.map(q=>({correctIndex:Number(q.correctIndex),marks:Number(q.marks)||1})),createdAt:new Date().toISOString()});const ops=recipients.map(email=>{const st=allStudentsCache.find(x=>String(x.id).toLowerCase()===email),old=Array.isArray(st?.data?.assignedTests)?st.data.assignedTests:[];return wb=>wb.set(doc(db,'students',email),{assignedTests:[test,...old.filter(x=>x.id!==test.id)].slice(0,20)},{merge:true});});await commitBatchOps(ops);mpExamMsg(`Published successfully to ${recipients.length} students.`,true);mpExamQuestions.length=0;mpExamRenderQuestions();await loadStudentList();}catch(e){mpExamMsg('Publish failed: '+(e?.message||'Unknown error'));}finally{btn.disabled=false;btn.textContent='Publish Test to Students';}});
-  setTimeout(()=>{try{mpExamPopulateClasses();}catch(e){}},1400);
 
 </script>
 
