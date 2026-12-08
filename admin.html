@@ -542,7 +542,7 @@
 
     <section class="card" id="collections-section">
       <h2>Monthly Fees</h2>
-      <p>Choose a month, find the student and open Record Payment. Set a Monthly Plan only if you want automatic dues.</p>
+      <p>Choose a month, find the student and open Set or edit this month. Enter the amount and mark Paid or Unpaid / Due.</p>
       <label for="collections-month">Billing month</label>
       <input type="month" id="collections-month">
       <label for="collections-search">Find a student</label>
@@ -1156,9 +1156,9 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import { mountCollections } from "./js/admin/collections.mjs?v=fee-cards";
+  import { mountCollections } from "./js/admin/collections.mjs?v=manual-month";
   import { mountServicesEditor } from "./js/admin/services-editor.mjs";
-  import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs";
+  import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, writeBatch, addDoc, deleteDoc, deleteField, query, orderBy, serverTimestamp, where, documentId, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
   import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
