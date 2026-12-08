@@ -452,6 +452,7 @@
   }
 </style>
 
+<link rel="stylesheet" href="css/admin-update.css">
 </head>
 <body>
 <div class="mp-admin-brandline">
@@ -496,17 +497,16 @@
       <div class="admin-brand"><span>∑</span><div>Maths <b>Pathshala</b><small>ACADEMIC COMMAND CENTER</small></div></div>
       <nav class="admin-nav">
         <a href="#overview">Dashboard</a>
+        <a href="#services-admin" class="student-nav-item">Services</a>
+        <a href="test-panel/">Test Panel</a>
         <a href="#batches-section" class="student-nav-item">Batches</a>
         <a href="#admissions-section" id="admissions-nav-link">🎓 Admissions <em id="admission-new-count" style="display:none">0</em></a>
-        <a href="#students-section" class="student-nav-item">Students</a>
-        <a href="#attendance-section" class="student-nav-item">Attendance</a>
-        <a href="#fees-section" class="student-nav-item">Fees</a>
-        <a href="#communication-section" class="student-nav-item">Student Updates</a>
-        <a href="#homework-section" class="student-nav-item">Homework</a>
-        <a href="#branding-section" class="student-nav-item">Branding</a>
-        <a href="#youtube-section" class="student-nav-item">YouTube Videos</a>
+        <a href="#student-directory" class="student-nav-item">Students</a>
+        <a href="#attendance-calendar-section" class="student-nav-item">Attendance</a>
+        <a href="#collections-section" class="student-nav-item">Fees</a>
+        <a href="#students-section" class="student-nav-item">Notices</a>
       </nav>
-      <div class="sidebar-note">Primary focus: <b>Offline coaching</b><br>Class 9–10: PCM · Class 11–12: Mathematics<br>Home tuition: Class 3–8 all subjects · Class 9–12 Mathematics</div>
+      <div class="sidebar-note">Primary focus: <b>Offline coaching</b><br>Class 9–10: PCM · Class 11–12: Mathematics<br>Home tuition: Classes 1–8 all subjects · Classes 9–10 PCM</div>
     </aside>
     <main class="admin-main">
     <div class="top-bar" id="overview">
@@ -540,6 +540,29 @@
       </div>
     </div>
 
+    <section class="card" id="collections-section">
+      <h2>Monthly Fees</h2>
+      <p>Set a billing plan once, then record each payment against its month.</p>
+      <label for="collections-month">Billing month</label>
+      <input type="month" id="collections-month">
+      <label><input type="checkbox" id="collections-due-only"> Show only students whose fee is due</label>
+      <p id="collections-totals"></p>
+      <div id="collections-rows"></div>
+      <p id="collections-message" role="status"></p>
+      <details><summary>Move existing payment history to private records</summary>
+        <p>This keeps past amounts in the admin records and removes them from the student document.</p>
+        <button type="button" class="btn btn-secondary" id="collections-migrate">Move legacy payment history</button>
+      </details>
+    </section>
+    <section class="card" id="services-admin">
+      <h2>Publish a Service</h2>
+      <form id="services-editor">
+        <label>Service name<input name="serviceName" maxlength="80" required></label>
+        <label>Classes, subjects and coverage<textarea name="serviceDescription" maxlength="240" required></textarea></label>
+        <button class="btn" type="submit">Publish Service</button>
+      </form>
+      <p id="services-message" role="status"></p>
+    </section>
     <div class="card" id="fees-section">
       <div class="card-title-row"><div><span class="section-kicker">Private finance</span><h2>Finance Overview</h2><p>Fee amounts stay hidden by default. Reveal them only when you need the actual figures.</p></div><button class="btn btn-secondary btn-small" id="toggle-finance-amounts">Show amounts</button></div>
       <div class="stats-grid" style="margin-top:14px;margin-bottom:0;">
@@ -857,7 +880,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="attendance-calendar-section">
       <div class="att-header">
         <div>
           <h2 style="margin:0;">Attendance Calendar</h2>
@@ -897,14 +920,14 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="batch-insights-card">
       <h2>Batch Performance Comparison</h2>
       <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Attendance, test performance and batch-level academic insights.</p>
       <div style="height:260px;"><canvas id="batch-perf-chart"></canvas></div>
       <div id="batch-perf-list" style="margin-top:16px;"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="student-directory">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h2 style="margin:0;">All Students</h2>
         <button class="btn btn-secondary btn-small" id="export-csv-btn">⬇ Export to CSV</button>
@@ -976,9 +999,12 @@
       <input type="text" id="f-batch" placeholder="Evening 5-6 PM">
       <label>Admission date (shown to student — no fee details shown to them)</label>
       <input type="date" id="f-admission-date">
+      <div id="legacy-test-reminder">
       <label>Next test (shows as a reminder popup when student logs in)</label>
       <input type="text" id="f-next-test" placeholder="e.g. Unit Test 2 - Chapter 5, Monday 14 July">
 
+      </div>
+      <div id="legacy-payment-controls">
       <label>Add a fee payment record</label>
       <div class="row2">
         <input type="number" id="f-payment-amount" placeholder="Amount, e.g. 2000">
@@ -987,6 +1013,8 @@
       <button class="btn btn-secondary btn-small" id="add-payment-btn">+ Add payment record</button>
       <div id="payments-preview"></div>
 
+      </div>
+      <div id="legacy-fee-controls">
       <label>Mark monthly fee status (Paid / Due) — this is what the student sees</label>
       <div class="row2">
         <input type="month" id="f-fee-month">
@@ -998,6 +1026,7 @@
       <button class="btn btn-secondary btn-small" id="set-month-status-btn">+ Set month status</button>
       <div id="monthly-fee-preview"></div>
 
+      </div>
       <label>Attendance percent (auto-calculated from entries below)</label>
       <div id="f-attendance-pct-display" style="padding:10px 12px;background:var(--cream);border:1.5px solid var(--line);border-radius:8px;font-weight:700;color:var(--navy);">—</div>
 
@@ -1022,6 +1051,7 @@
       <div id="attendance-month-summary" class="admin-month-summary"></div>
       <div id="attendance-log-preview"></div>
 
+      <div id="legacy-notes-controls">
       <label>Add a note (chapter PDF)</label>
       <div class="row2">
         <input type="text" id="f-note-title" placeholder="Chapter title, e.g. Quadratic Equations">
@@ -1030,6 +1060,8 @@
       <button class="btn btn-secondary btn-small" id="add-note-btn">+ Add note</button>
       <div id="notes-preview"></div>
 
+      </div>
+      <div id="legacy-score-controls">
       <label>Add a test score</label>
       <div class="row2">
         <input type="text" id="f-test-name" placeholder="e.g. Unit Test 1 - Trigonometry">
@@ -1048,6 +1080,7 @@
       <div id="test-month-summary" class="admin-month-summary"></div>
       <div id="scores-preview"></div>
 
+      </div>
       <div class="mp-p3-wrap" id="mp-p3-admin-tools">
         <div class="mp-p3-grid">
           <div class="mp-p3-box"><span class="mp-p3-kicker">PHASE 3 · SMART COMMUNICATION</span><h3>Student Update / Notification</h3><p>Publish a dashboard update for the selected student. It is stored in the student record.</p><div class="mp-p3-form"><div class="row2"><input id="mp-p3-notice-title" placeholder="Title — e.g. Monthly Progress Update"><select id="mp-p3-notice-type"><option value="Update">Academic Update</option><option value="Reminder">Reminder</option><option value="Achievement">Achievement</option><option value="Important">Important</option></select></div><textarea id="mp-p3-notice-message" placeholder="Write the message shown to the student..."></textarea><div class="mp-p3-actions"><button type="button" class="btn btn-small" id="mp-p3-send-notice">Publish to Student Dashboard</button></div></div></div>
@@ -1121,8 +1154,11 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { mountCollections } from "./js/admin/collections.mjs";
+  import { mountServicesEditor } from "./js/admin/services-editor.mjs";
+  import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, writeBatch, addDoc, deleteDoc, deleteField, query, orderBy, serverTimestamp, where, documentId } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, writeBatch, addDoc, deleteDoc, deleteField, query, orderBy, serverTimestamp, where, documentId, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
   import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 
   const firebaseConfig = {
@@ -1293,6 +1329,12 @@
   document.getElementById('admin-logout').addEventListener('click', () => {
     signOut(auth);
   });
+
+  const adminApi = { collection, doc, getDoc, getDocs, runTransaction, deleteField };
+  const refreshCollections = mountCollections({
+    db, api: adminApi, refreshStudents: loadStudentList, getStudents: () => allStudentsCache,
+  });
+  mountServicesEditor(db, adminApi);
 
   onAuthStateChanged(auth, async (user) => {
     const authorized = await isAuthorizedAdmin(user);
@@ -1563,6 +1605,7 @@
 
     allStudentsCache = [];
     if(snap.empty){
+      refreshCollections();
       list.innerHTML = '<li>No students yet — add one below.</li>';
       document.getElementById('stat-total').textContent = 0;
       document.getElementById('stat-due').textContent = 0;
@@ -1579,7 +1622,10 @@
       const percent=log.length?Math.round(log.filter(e=>e.status==='Present').length/log.length*100):0;
       const data={...raw,attendance:{percent,log},testScores:scores};
       total++;
-      if(data.feeStatus === 'Paid'){ paid++; } else { due++; }
+      const month = todayInIndia().slice(0, 7);
+      const monthly = monthlyBillingRecords(data).find(entry => entry.monthKey === month);
+      if (monthly?.status === 'Paid') paid++;
+      if (monthly?.status === 'Due') due++;
       const todayKey=adminAttendanceDateKey(todayStr);
       const todayEntry=log.find(e=>e.date===todayKey);
       if(todayEntry){markedToday++;if(todayEntry.status==='Present')presentToday++;if(todayEntry.status==='Absent')absentToday++;}
@@ -1593,7 +1639,7 @@
     if(document.getElementById('stat-absent-today')) document.getElementById('stat-absent-today').textContent = absentToday;
     if(document.getElementById('stat-low-attendance')) document.getElementById('stat-low-attendance').textContent = lowAttendance;
 
-      updateFinanceOverview();
+      refreshCollections();
       updateBatchPerformance();
       renderStudentList();
       manualCommStudents();
@@ -2522,24 +2568,14 @@
       batchName: document.getElementById('f-batch-name').value,
       batchTiming: document.getElementById('f-batch').value.trim(),
       admissionDate: document.getElementById('f-admission-date').value,
-      nextTest: document.getElementById('f-next-test').value.trim(),
       attendance: { percent: pct, log: currentAttendanceLog },
-      notes: currentNotes,
-      testScores: currentTestScores,
-      feeHistory: currentPayments,
-      monthlyFees: currentMonthlyFees,
-      batchStats: currentStudentBatchStats,
       phase3: currentStudentFormData?.phase3 || { notifications: [], communication: { status: 'Not Contacted', note: '', updatedAt: '' } }
     };
 
     try{
       const previousId = editingStudentId;
-      if(previousId && previousId !== email){
-        const conflict = await getDoc(doc(db, 'students', email));
-        if(conflict.exists()) throw new Error('A student record already exists with this email. Open that student instead of changing the login email.');
-      }
+      if(previousId && previousId !== email) throw new Error('The sign-in email is fixed for an existing student.');
       await setDoc(doc(db, "students", email), { ...studentData, email }, { merge: true });
-      if(previousId && previousId !== email) await deleteDoc(doc(db, 'students', previousId));
       editingStudentId = email;
       saveMsg.textContent = 'Saved successfully!';
       saveMsg.className = 'msg success';
