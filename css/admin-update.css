@@ -19,3 +19,18 @@
   .collections-row { grid-template-columns:1fr 1fr; }
   .collections-row strong { grid-column:1/-1; }
 }
+
+#collections-rows { display:grid; gap:13px; margin-top:12px; }
+.collections-row {
+  display:grid; grid-template-columns:1fr;
+  border:1px solid #dce5df; border-radius:14px; padding:14px;
+  background:#fbfefa; align-items:initial;
+}
+.collections-row > strong { font-size:16px; color:#163e31; }
+.collections-row > p { margin:0; color:#365249; }
+.collections-row > details { border-top:1px solid #dce5df; padding:10px 0 0; }
+.collections-row summary { cursor:pointer; color:#205e4c; font-weight:700; }
+.collections-row .btn { margin-top:8px; }
+.fee-card-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:10px; }
+.fee-card-checkbox { display:flex; align-items:center; gap:8px; }
+.fee-card-checkbox input { width:auto; }
