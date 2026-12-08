@@ -4053,6 +4053,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 #student-dashboard .mp-p3-notification-list:empty{display:none}
 #student-dashboard #dash-notices:not(:empty){margin-bottom:10px}
 </style>
+<link rel="stylesheet" href="css/portal-update.css">
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -4089,6 +4090,11 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 </div>
 </div>
 <div id="dash-found-content">
+<div id="student-portal-actions" aria-label="Student shortcuts">
+  <button type="button" id="cloud-exams-shortcut" data-dash-target="mp-test-centre">Tests</button>
+  <button type="button" data-dash-target="panel-notices">Notices</button>
+  <button type="button" data-dash-target="panel-fees">Monthly Fees</button>
+</div>
 <div class="student-kpi-grid">
 <div class="student-kpi kpi-clickable" data-scroll-target="panel-daily"><span>This month's attendance</span><strong id="dash-kpi-attendance">—</strong><small id="dash-kpi-attendance-sub">Monthly view below</small></div>
 <div class="student-kpi kpi-clickable" data-scroll-target="panel-daily"><span>Current streak</span><strong id="dash-kpi-streak">—</strong><small>Consecutive present classes</small></div>
@@ -4172,7 +4178,6 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 </div>
 <div class="student-panel" id="panel-fees">
 <div class="student-panel-head"><div><span class="panel-kicker">FEES</span><h3>Fee Status</h3></div></div>
-<span class="dash-fee-badge" id="dash-fee-badge">—</span>
 <ul class="payment-history-list" id="dash-monthly-fee-list"></ul>
 </div>
 </div>
@@ -4224,15 +4229,11 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   <div class="hero-inner conversion-hero-inner mp-hero-layout">
     <div class="hero-copy mp-hero-copy">
       <span class="eyebrow">CLASS 9–12&nbsp; | &nbsp;BOARD PREPARATION&nbsp; | &nbsp;KANPUR + ONLINE</span>
-      <h1>Your Journey to <span class="accent">Academic Excellence</span> Starts Here</h1>
-      <p class="sub">Focused Maths learning, strong concepts and guided practice for Classes 9–12. Choose offline coaching in Kalyanpur, online Mathematics classes, or personalised home tuition.</p>
+      <h1>Class 9–12 Coaching in <span class="accent">Kalyanpur, Kanpur</span></h1>
+      <p class="sub">Understand the concepts, practise with guidance, and track progress through regular tests. <strong>Classes 9–10:</strong> Maths, Physics &amp; Chemistry. <strong>Classes 11–12:</strong> Maths.</p>
       <div class="hero-ctas">
-        <a aria-label="Explore courses" class="btn btn-primary" href="#services">Explore Courses <span>→</span></a>
-        <a class="btn btn-outline" href="admission.html">Enquire Now <span>↗</span></a>
-      </div>
-      <div class="hero-quick-links">
-        <a href="#programs">View class-wise programmes</a>
-        <a href="#how-it-works">How admission works</a>
+        <a class="btn btn-primary" id="hero-demo" href="admission.html" target="_blank" rel="noopener noreferrer">Book a Free Demo <span aria-hidden="true">→</span></a>
+        <a class="btn btn-outline" href="#services">View Programmes</a>
       </div>
       <div class="mp-hero-proof">
         <div><strong>Class 9–12</strong><span>Academic programmes</span></div>
@@ -4359,14 +4360,14 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 <div class="section-head">
 <div class="section-tag">Learn from anywhere · Primary service</div>
 <h2>Online live classes. Real teaching. Real progress.</h2>
-<p>Join interactive live Mathematics classes for Classes 9–12, with structured teaching, guided practice and regular academic support — wherever you are.</p>
+<p>Join live Mathematics classes for Classes 9–12 from anywhere in India, with guided practice and regular doubt support.</p>
 </div>
 <div class="online-learning-grid">
 <article class="online-feature">
 <div class="online-feature-kicker">LIVE • INTERACTIVE • STRUCTURED</div>
 <h3>Your classroom, wherever you are.</h3>
 <p>Learn directly with the teacher, ask questions during class and stay on track with planned lessons and practice.</p>
-<a aria-label="Enquire for Online Classes →" class="btn btn-primary" href="admission.html">Enquire for Online Classes →</a>
+<a aria-label="Enquire for Online Classes →" class="btn btn-primary" href="admission.html?service=online">Enquire for Online Classes →</a>
 </article>
 <div class="online-course-list">
 <article class="online-course"><span>CLASS 09–10</span><h3>Mathematics Live Classes</h3><p>Class 9–10 Mathematics</p><small>Concept building, problem-solving and school-exam preparation</small></article>
@@ -4385,7 +4386,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 </div>
 <div class="ht-grid">
 <div class="ht-card ht-card-lead">
-<span class="ht-card-classes">Class 3 – 5</span>
+<span class="ht-card-classes">Class 1 – 5</span>
 <h3>All Subjects</h3>
 <p>Personalised support across all school subjects, with extra attention to strong fundamentals and study habits.</p>
 </div>
@@ -4395,9 +4396,9 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 <p>One-to-one tuition across all subjects, with guided practice and support aligned to the student’s school syllabus.</p>
 </div>
 <div class="ht-card">
-<span class="ht-card-classes">Class 9 – 12</span>
-<h3>Mathematics</h3>
-<p>Focused one-to-one Mathematics tuition for Classes 9–12, paced to your child's school syllabus and learning needs.</p>
+<span class="ht-card-classes">Class 9 – 10</span>
+<h3>Maths, Physics &amp; Chemistry</h3>
+<p>One-to-one support paced to the student’s syllabus and learning needs.</p>
 </div>
 </div>
 <div class="ht-boards">
@@ -4850,7 +4851,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 <span>Which boards, classes and subjects do you cover?</span>
 <span class="faq-icon">+</span>
 </div>
-<div class="faq-answer"><div class="faq-answer-inner">CBSE and ICSE. Our primary programmes are offline and online classes for Class 9–10 PCM and Class 11–12 Mathematics. Home tuition is available separately on request.</div></div>
+<div class="faq-answer"><div class="faq-answer-inner">CBSE and ICSE. Offline coaching covers Maths, Physics and Chemistry for Classes 9–10 and Maths for Classes 11–12. Live online Maths is available across India for Classes 9–12. Home tuition is available on request.</div></div>
 </div>
 </div>
 </div>
@@ -4889,6 +4890,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
         their class, subjects and learning needs, check availability and
         guide you towards the right offline batch or online live class.
       </p>
+<div class="mp-programme-links" id="programme-enquiries" aria-label="Programme enquiries"></div>
 <div class="register-ctas">
 <a class="btn btn-primary" href="admission.html" id="form-btn">
           Enquire for Admission <span>→</span>
@@ -4934,8 +4936,8 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 <h3>Learning</h3>
 <span>Classes 9–10 · Maths, Physics &amp; Chemistry</span>
 <span>Classes 11–12 · Mathematics</span>
-<span>Home Tuition · Classes 3–8 (All Subjects)</span>
-<span>Home Tuition · Classes 9–12 (Mathematics)</span>
+<span>Home Tuition · Classes 1–8 (All Subjects)</span>
+<span>Home Tuition · Classes 9–10 (Maths, Physics &amp; Chemistry)</span>
 <a class="mp-footer-admission" href="#register">Explore Admissions <span aria-hidden="true">↗</span></a>
 </div>
 <div class="mp-footer-column mp-footer-contact-column">
@@ -4977,10 +4979,6 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 <a aria-label="Chat on WhatsApp" class="wa-float" href="#" id="float-wa" target="_blank" rel="noopener noreferrer">
 <svg fill="white" height="30" viewbox="0 0 24 24" width="30"><path d="M17.6 6.32A8.86 8.86 0 0 0 12.02 3.5 8.9 8.9 0 0 0 3.5 12.02c0 1.57.41 3.1 1.19 4.45L3.4 20.5l4.13-1.26a8.9 8.9 0 0 0 4.5 1.21h.01a8.9 8.9 0 0 0 8.5-8.52 8.86 8.86 0 0 0-2.94-6.6zM12.03 19.1a7.4 7.4 0 0 1-3.77-1.03l-.27-.16-2.8.86.86-2.72-.18-.28a7.4 7.4 0 0 1-1.14-3.95 7.44 7.44 0 0 1 7.34-7.34 7.4 7.4 0 0 1 5.24 2.17 7.4 7.4 0 0 1 2.17 5.24 7.44 7.44 0 0 1-7.35 7.21zm4.05-5.56c-.22-.11-1.3-.64-1.5-.71-.2-.08-.35-.11-.5.11-.15.22-.57.71-.7.86-.13.15-.26.16-.48.05-.22-.11-.94-.35-1.79-1.11-.66-.59-1.11-1.32-1.24-1.54-.13-.22-.01-.34.1-.45.1-.1.22-.26.33-.39.11-.13.15-.22.22-.37.07-.15.04-.28-.02-.39-.05-.11-.5-1.21-.69-1.65-.18-.44-.37-.38-.5-.38-.13 0-.28-.02-.43-.02-.15 0-.39.05-.6.28-.2.22-.79.77-.79 1.87 0 1.1.81 2.17.92 2.32.11.15 1.6 2.44 3.87 3.42.54.23.96.37 1.29.48.54.17 1.03.15 1.42.09.43-.06 1.3-.53 1.49-1.05.18-.51.18-.95.13-1.05-.05-.1-.2-.16-.42-.27z"></path></svg>
 </a>
-<a aria-label="Download App" class="app-float" href="https://github.com/mathspathshalak12-creator/-maths-pathshala/releases/download/v1.0/Maths-Pathshala.apk">
-<span class="app-float-icon">📲</span>
-<span class="app-float-text">Download App</span>
-</a>
 <script>
   // ==== EDIT THESE TWO LINES ====
   const ADMISSION_FORM_LINK = "admission.html";
@@ -4990,7 +4988,8 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   const waMessage = encodeURIComponent("Hi, I want to register my child for Maths Pathshala classes.");
   const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${waMessage}`;
 
-  const heroWa=document.getElementById('hero-wa'); if(heroWa) heroWa.href = waLink;
+  const demoMessage = encodeURIComponent('Hi Maths Pathshala, I would like to book a free demo. Class: __. Preferred mode (offline in Kalyanpur or online): __.');
+  document.getElementById('hero-demo').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${demoMessage}`;
   const reviewsWa=document.getElementById('reviews-wa'); if(reviewsWa) reviewsWa.href=waLink;
   document.getElementById('register-wa').href = waLink;
   document.getElementById('float-wa').href = waLink;
@@ -5075,6 +5074,10 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   })();
 </script>
 <script type="module">
+  import { createExamPortal } from "./js/exams/student.mjs";
+  import { monthlyBillingRecords } from "./js/student/billing.mjs";
+  import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
+  import { renderMonthlyFeeStatus } from "./js/student/fee-status.mjs";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -5093,6 +5096,12 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   const fbApp = initializeApp(firebaseConfig);
   const auth = getAuth(fbApp);
   const db = getFirestore(fbApp);
+  const cloudExams = createExamPortal({ app:fbApp, auth, changed:() => {
+    if(auth.currentUser?.email) void loadStudentDashboard(auth.currentUser.email);
+  } });
+  const programmeLinks = document.getElementById('programme-enquiries');
+  setupProgrammeLinks(programmeLinks, defaultServices);
+  readServices(db, { doc, getDoc }).then(services => setupProgrammeLinks(programmeLinks, services));
 
   // Keep student/admin authentication persistent on desktop browsers.
   // This prevents an accidental logout when the page is refreshed or the browser is reopened.
@@ -5529,6 +5538,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 
     } else {
       if(dashboardAutoRefreshTimer){ clearInterval(dashboardAutoRefreshTimer); dashboardAutoRefreshTimer = null; }
+      cloudExams.reset();
       isLoggedIn = false;
       document.body.classList.remove('student-logged-in');
       studentDashboard.style.display = 'none';
@@ -5900,14 +5910,20 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 
     const data=docSnap.data();
     mpRenderAssignedTests(data.assignedTests||[],data.testScores||[]);
+    const cloudExamItems = await cloudExams.sync();
+    const examShortcut = document.getElementById('cloud-exams-shortcut');
+    if (examShortcut) examShortcut.textContent = cloudExamItems.some(item => item.state === 'started')
+      ? 'Resume Test' : cloudExamItems.some(item => item.state === 'live') ? 'Attempt Test' : 'Tests';
+    if (auth.currentUser?.email?.toLowerCase() !== canonicalEmail) return;
+    data.testScores = [...(Array.isArray(data.testScores) ? data.testScores : []),
+      ...cloudExams.scoreRows().filter(score => !data.testScores?.some?.(old => old.testId === score.testId))];
     foundContent.style.display='block';
     notFoundContent.style.display='none';
     document.getElementById('dash-name').textContent=data.name||'Student'; document.getElementById('dash-avatar').textContent=(data.name||'S').trim().charAt(0).toUpperCase();
     const avatar=document.getElementById('dash-avatar'); if(avatar&&data.photoURL){avatar.innerHTML=`<img src="${dashEscapeHtml(data.photoURL)}" alt="Student profile" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`; }
     currentStudentClass=data.class||null; currentStudentBatchName=data.batchName||null;
     const bh=document.getElementById('dash-batch-highlight'); const bhText=[data.class?`Class ${data.class}`:'',data.batchName||'',data.batchTiming||''].filter(Boolean).join(' · '); bh.textContent=bhText?`🎓 ${bhText}`:''; bh.style.display=bhText?'inline-block':'none';
-    const feeBadge=document.getElementById('dash-fee-badge'); feeBadge.textContent=data.feeStatus||'Due'; feeBadge.className='dash-fee-badge '+(data.feeStatus==='Paid'?'dash-fee-paid':'dash-fee-due');
-    const monthlyFeeList=document.getElementById('dash-monthly-fee-list'); monthlyFeeList.innerHTML=''; const mf=Array.isArray(data.monthlyFees)?data.monthlyFees.slice().sort((a,b)=>(b.monthKey||'').localeCompare(a.monthKey||'')):[]; monthlyFeeList.innerHTML=mf.length?mf.slice(0,6).map(m=>`<li><span>${dashEscapeHtml(m.monthLabel||monthLabel(m.monthKey))}${m.status==='Paid'&&m.paymentDate?`<small style="display:block;font-size:10px;color:#B9C2D6;margin-top:2px;">Paid on ${dashEscapeHtml(m.paymentDate)}</small>`:''}</span><span class="${m.status==='Paid'?'att-present':'att-absent'}">${dashEscapeHtml(m.status)}</span></li>`).join(''):'<li style="color:#B9C2D6">No monthly records yet</li>';
+    renderMonthlyFeeStatus(document.getElementById('dash-monthly-fee-list'), monthlyBillingRecords(data));
     const syncedNextTest=mpP3NextTest(data);
     if(syncedNextTest.raw && auth.currentUser){
       const signature=auth.currentUser.email.toLowerCase()+'|'+syncedNextTest.raw;
@@ -5933,7 +5949,12 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
     document.getElementById('dash-kpi-streak').textContent=streak?`🔥 ${streak}`:'—';
     renderDailyAttendance(log);
     const stats=data.batchStats||{};
-    const recent=stats.recentTest||{};
+    const latestCloud = cloudExamItems.find(item => item.score);
+    const previousRecent = stats.recentTest||{};
+    const cloudIsLatest = latestCloud && (!previousRecent.date ||
+      parsePortalDate(latestCloud.score.date)?.getTime() >= parsePortalDate(previousRecent.date)?.getTime());
+    const recent = cloudIsLatest ? { name:latestCloud.score.name, date:latestCloud.score.date,
+      rank:latestCloud.rank, size:latestCloud.size } : previousRecent;
     const rank=recent.rank&&recent.size?`#${recent.rank}`:'—';
     document.getElementById('dash-kpi-rank').textContent=rank;
     document.getElementById('dash-kpi-rank-sub').textContent=recent.name?(recent.rank&&recent.size?`${recent.name} · ${recent.rank} of ${recent.size}`:`Latest: ${recent.name}`):'Based on the latest test';
@@ -6153,13 +6174,13 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
     if(nav){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<span>✎</span>Test Centre';nav.insertBefore(b,nav.children[2]||null);}
     const mobile=root.querySelector('.mp-dash-mobile-nav'); if(mobile){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<span>✎</span><small>Tests</small>';mobile.insertBefore(b,mobile.children[1]||null);}
     const main=root.querySelector('.mp-dash-main'); if(!main)return;
-    const panel=document.createElement('section');panel.id='mp-test-centre';panel.className='mp-student-test-centre';panel.innerHTML=`<div class="mp-test-head"><div><span class="mp-test-kicker">MATHS PATHSHALA · ASSESSMENTS</span><h2>Test Centre</h2><p>Attempt your assigned tests in a focused, distraction-free space.</p></div><div class="mp-test-head-icon">✦</div></div><div id="mp-test-list" class="mp-test-list"><div class="mp-test-empty">Your assigned tests will appear here.</div></div><div id="mp-test-stage" class="mp-test-stage" hidden></div>`;
+    const panel=document.createElement('section');panel.id='mp-test-centre';panel.className='mp-student-test-centre';panel.innerHTML=`<div class="mp-test-head"><div><span class="mp-test-kicker">MATHS PATHSHALA · ASSESSMENTS</span><h2>Test Centre</h2><p>Attempt your assigned tests in a focused, distraction-free space.</p></div><div class="mp-test-head-icon">✦</div></div><div id="cloud-exam-portal"></div><div id="mp-test-list" class="mp-test-list"><div class="mp-test-empty">Your assigned tests will appear here.</div></div><div id="mp-test-stage" class="mp-test-stage" hidden></div>`;
     const anchor=main.querySelector('#dash-found-content'); if(anchor)anchor.after(panel);else main.appendChild(panel);
   }
   function mpRenderAssignedTests(tests, scores=[]){
     mpEnsureTestCentre(); const list=document.getElementById('mp-test-list'); if(!list)return;
     const items=Array.isArray(tests)?tests:[];
-    if(!items.length){list.innerHTML='<div class="mp-test-empty">No online tests assigned yet. Your teacher will publish them here.</div>';return;}
+    if(!items.length){list.replaceChildren();return;}
     list.innerHTML=items.map((t,i)=>{const count=Array.isArray(t.questions)?t.questions.length:0;const result=(Array.isArray(scores)?scores:[]).find(x=>x.testId===t.id);const done=!!(t.attempted||result);return `<article class="mp-test-card"><div class="mp-test-card-icon">${t.questionMode==='image'?'▧':'✎'}</div><div class="mp-test-card-info"><span class="mp-test-chip">${mpTestEsc(t.subject||'Assessment')}</span><h3>${mpTestEsc(t.title||'Online Test')}</h3><p>${mpTestEsc(t.topic||'Practice assessment')} · ${count} questions · ${Number(t.durationMinutes)||30} min</p><small>${mpTestEsc(t.date||'Flexible attempt')} ${t.time?'· '+mpTestEsc(t.time):''}</small></div><button type="button" class="mp-test-start" data-mp-start-test="${i}">${done?'View Result':'Start Test'} <span>→</span></button></article>`;}).join('');
     list.querySelectorAll('[data-mp-start-test]').forEach(b=>b.addEventListener('click',()=>{const t=items[Number(b.dataset.mpStartTest)],r=(Array.isArray(scores)?scores:[]).find(x=>x.testId===t.id);if(r){const stage=document.getElementById('mp-test-stage');stage.hidden=false;list.hidden=true;stage.innerHTML=`<div class="mp-test-result"><div class="mp-test-result-icon">✓</div><span>RESULT PUBLISHED</span><h2>${mpTestEsc(t.title||'Test')}</h2><div class="mp-test-score">${Number(r.score)||0}<small> / ${Number(r.max)||0}</small></div><p>${Number(r.max)>0?Math.round(Number(r.score)/Number(r.max)*100):0}% · ${mpTestEsc(r.date||'')}</p><button type="button" id="mp-test-back">Back to Test Centre</button></div>`;stage.querySelector('#mp-test-back').onclick=()=>{stage.hidden=true;list.hidden=false;};}else mpStartTest(t);}));
   }
