@@ -1,0 +1,21 @@
+#homework-section,#attendance-section,#branding-section,#youtube-section,
+#notes-management-section,#legacy-payment-controls,#legacy-score-controls,
+#legacy-test-reminder,#legacy-fee-controls,#batch-insights-card,
+#legacy-notes-controls,#fees-section,[href="#communication-section"] {
+  display:none !important;
+}
+#admin-screen.workspace-mode-admission #services-admin,
+#admin-screen.workspace-mode-admission #collections-section { display:none; }
+.collections-row {
+  display:grid;
+  grid-template-columns:minmax(150px,2fr) repeat(3,minmax(88px,1fr)) auto auto;
+  gap:8px;
+  align-items:center;
+  padding:12px 0;
+  border-bottom:1px solid #dce5df;
+}
+.collections-row button { margin:0; }
+@media(max-width:780px) {
+  .collections-row { grid-template-columns:1fr 1fr; }
+  .collections-row strong { grid-column:1/-1; }
+}

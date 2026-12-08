@@ -1,0 +1,59 @@
+.mp-programme-links {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));
+  gap:14px;
+  margin:24px 0;
+}
+.mp-programme-link {
+  display:grid;
+  gap:8px;
+  padding:20px;
+  border:1px solid #cbded6;
+  border-radius:16px;
+  color:#153e38;
+  background:#f8fffc;
+  text-decoration:none;
+}
+.mp-programme-link:hover,.mp-programme-link:focus-visible {
+  border-color:#18675b;
+  background:#e9f6f0;
+}
+.mp-programme-link span { font-size:.9rem; }
+#student-dashboard #student-portal-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:14px 0;
+}
+#student-portal-actions button {
+  padding:10px 15px;
+  border:1px solid #aaccc0;
+  border-radius:10px;
+  background:#f0faf5;
+  color:#143b34;
+  cursor:pointer;
+}
+#student-dashboard #panel-fees .payment-history-list li { min-height:42px; }
+.cloud-exam-form {
+  display:grid;
+  gap:12px;
+  padding:18px;
+  border:1px solid #a9c6bc;
+  border-radius:14px;
+  background:#f1faf6;
+  color:#173b33;
+}
+.cloud-exam-form .mp-test-start { justify-self:start; margin:0; }
+.cloud-exam-form input:not([type=radio]) {
+  display:block;
+  max-width:100%;
+  border:1px solid #7d9c93;
+  border-radius:7px;
+  padding:9px;
+  background:#fff;
+  color:#173b33;
+}
+.cloud-exam-question { min-width:0; padding:10px; border:1px solid #afc9c1; border-radius:8px; }
+.cloud-exam-question legend { white-space:pre-wrap; }
+.cloud-exam-question label { display:flex; align-items:flex-start; gap:9px; margin:7px 0; }
+.cloud-exam-clock { color:#0d6351; }
