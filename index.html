@@ -5074,7 +5074,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   })();
 </script>
 <script type="module">
-  import { createExamPortal } from "./js/exams/student.mjs";
+  import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
   import { renderMonthlyFeeStatus } from "./js/student/fee-status.mjs";
@@ -5096,9 +5096,11 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   const fbApp = initializeApp(firebaseConfig);
   const auth = getAuth(fbApp);
   const db = getFirestore(fbApp);
-  const cloudExams = createExamPortal({ app:fbApp, auth, changed:() => {
-    if(auth.currentUser?.email) void loadStudentDashboard(auth.currentUser.email);
-  } });
+  const cloudExams = cloudExamsEnabled
+    ? (await import('./js/exams/student.mjs')).createExamPortal({ app:fbApp, auth, changed:() => {
+        if(auth.currentUser?.email) void loadStudentDashboard(auth.currentUser.email);
+      } })
+    : null;
   const programmeLinks = document.getElementById('programme-enquiries');
   setupProgrammeLinks(programmeLinks, defaultServices);
   readServices(db, { doc, getDoc }).then(services => setupProgrammeLinks(programmeLinks, services));
@@ -5538,7 +5540,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 
     } else {
       if(dashboardAutoRefreshTimer){ clearInterval(dashboardAutoRefreshTimer); dashboardAutoRefreshTimer = null; }
-      cloudExams.reset();
+      cloudExams?.reset();
       isLoggedIn = false;
       document.body.classList.remove('student-logged-in');
       studentDashboard.style.display = 'none';
@@ -5910,13 +5912,13 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 
     const data=docSnap.data();
     mpRenderAssignedTests(data.assignedTests||[],data.testScores||[]);
-    const cloudExamItems = await cloudExams.sync();
+    const cloudExamItems = cloudExams ? await cloudExams.sync() : [];
     const examShortcut = document.getElementById('cloud-exams-shortcut');
     if (examShortcut) examShortcut.textContent = cloudExamItems.some(item => item.state === 'started')
       ? 'Resume Test' : cloudExamItems.some(item => item.state === 'live') ? 'Attempt Test' : 'Tests';
     if (auth.currentUser?.email?.toLowerCase() !== canonicalEmail) return;
     data.testScores = [...(Array.isArray(data.testScores) ? data.testScores : []),
-      ...cloudExams.scoreRows().filter(score => !data.testScores?.some?.(old => old.testId === score.testId))];
+      ...(cloudExams?.scoreRows() || []).filter(score => !data.testScores?.some?.(old => old.testId === score.testId))];
     foundContent.style.display='block';
     notFoundContent.style.display='none';
     document.getElementById('dash-name').textContent=data.name||'Student'; document.getElementById('dash-avatar').textContent=(data.name||'S').trim().charAt(0).toUpperCase();
@@ -6180,7 +6182,10 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   function mpRenderAssignedTests(tests, scores=[]){
     mpEnsureTestCentre(); const list=document.getElementById('mp-test-list'); if(!list)return;
     const items=Array.isArray(tests)?tests:[];
-    if(!items.length){list.replaceChildren();return;}
+    if(!items.length){
+      list.innerHTML = cloudExamsEnabled ? '' : '<div class="mp-test-empty">No Test Assigned</div>';
+      return;
+    }
     list.innerHTML=items.map((t,i)=>{const count=Array.isArray(t.questions)?t.questions.length:0;const result=(Array.isArray(scores)?scores:[]).find(x=>x.testId===t.id);const done=!!(t.attempted||result);return `<article class="mp-test-card"><div class="mp-test-card-icon">${t.questionMode==='image'?'▧':'✎'}</div><div class="mp-test-card-info"><span class="mp-test-chip">${mpTestEsc(t.subject||'Assessment')}</span><h3>${mpTestEsc(t.title||'Online Test')}</h3><p>${mpTestEsc(t.topic||'Practice assessment')} · ${count} questions · ${Number(t.durationMinutes)||30} min</p><small>${mpTestEsc(t.date||'Flexible attempt')} ${t.time?'· '+mpTestEsc(t.time):''}</small></div><button type="button" class="mp-test-start" data-mp-start-test="${i}">${done?'View Result':'Start Test'} <span>→</span></button></article>`;}).join('');
     list.querySelectorAll('[data-mp-start-test]').forEach(b=>b.addEventListener('click',()=>{const t=items[Number(b.dataset.mpStartTest)],r=(Array.isArray(scores)?scores:[]).find(x=>x.testId===t.id);if(r){const stage=document.getElementById('mp-test-stage');stage.hidden=false;list.hidden=true;stage.innerHTML=`<div class="mp-test-result"><div class="mp-test-result-icon">✓</div><span>RESULT PUBLISHED</span><h2>${mpTestEsc(t.title||'Test')}</h2><div class="mp-test-score">${Number(r.score)||0}<small> / ${Number(r.max)||0}</small></div><p>${Number(r.max)>0?Math.round(Number(r.score)/Number(r.max)*100):0}% · ${mpTestEsc(r.date||'')}</p><button type="button" id="mp-test-back">Back to Test Centre</button></div>`;stage.querySelector('#mp-test-back').onclick=()=>{stage.hidden=true;list.hidden=false;};}else mpStartTest(t);}));
   }

@@ -12,11 +12,20 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-CYkQT6y-.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-Db8Ew4-8.css">
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
-    <div id="root"></div>
+    <div id="root">
+      <main class="mx-auto max-w-xl space-y-4 p-6">
+        <h1 class="text-2xl font-bold">Maths Pathshala Test Panel</h1>
+        <p>Online test publishing and automatic grading are unavailable on the current setup.</p>
+        <a class="font-semibold underline" href="../admin.html">Return to Admin</a>
+      </main>
+    </div>
+    <script type="module">
+      import { cloudExamsEnabled } from '../js/exams/config.mjs';
+      if (cloudExamsEnabled) import('./assets/index-CYkQT6y-.js');
+    </script>
   </body>
 </html>
 
