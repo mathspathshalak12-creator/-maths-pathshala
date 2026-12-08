@@ -1,0 +1,27 @@
+body:has(.exam-drafts) { background:#edf5f1; }
+.exam-drafts {
+  max-width:960px; margin:0 auto; padding:28px 16px 60px;
+  color:#17352e; font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+}
+.exam-drafts header { background:#174b40; color:#fff; border-radius:18px; padding:22px; margin-bottom:16px; }
+.exam-drafts h1 { font-size:clamp(24px,5vw,34px); font-weight:800; margin:8px 0; }
+.exam-drafts h2,.exam-drafts legend { font-weight:750; font-size:1.06rem; }
+.exam-drafts a { text-decoration:underline; }
+.exam-drafts form,.exam-drafts article,.exam-drafts fieldset {
+  display:grid; gap:12px; border:1px solid #c7ded4; border-radius:14px; padding:15px;
+  margin:10px 0; background:#fff; min-width:0;
+}
+.exam-drafts .draft-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:12px; }
+.exam-drafts label { display:grid; gap:4px; font-weight:650; }
+.exam-drafts input,.exam-drafts textarea,.exam-drafts select {
+  box-sizing:border-box; width:100%; min-width:0; padding:9px; border:1px solid #a8c7ba;
+  border-radius:8px; color:#17352e; background:#fff; font:inherit; font-weight:400;
+}
+.exam-drafts button {
+  border:1px solid #126454; border-radius:9px; background:#126454; color:#fff;
+  padding:9px 13px; cursor:pointer; font-weight:750; width:max-content; max-width:100%;
+}
+.exam-drafts button:disabled { opacity:.55; cursor:wait; }
+.exam-drafts .draft-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.exam-drafts .draft-secondary { background:#f2faf6; color:#175448; }
+.exam-drafts [role=status] { padding:8px 0; min-height:2rem; }
