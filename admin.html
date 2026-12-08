@@ -452,7 +452,7 @@
   }
 </style>
 
-<link rel="stylesheet" href="css/admin-update.css">
+<link rel="stylesheet" href="css/admin-update.css?v=fee-cards">
 </head>
 <body>
 <div class="mp-admin-brandline">
@@ -542,9 +542,11 @@
 
     <section class="card" id="collections-section">
       <h2>Monthly Fees</h2>
-      <p>Set a billing plan once, then record each payment against its month.</p>
+      <p>Choose a month, find the student and open Record Payment. Set a Monthly Plan only if you want automatic dues.</p>
       <label for="collections-month">Billing month</label>
       <input type="month" id="collections-month">
+      <label for="collections-search">Find a student</label>
+      <input type="search" id="collections-search" placeholder="Name, email or batch">
       <label><input type="checkbox" id="collections-due-only"> Show only students whose fee is due</label>
       <p id="collections-totals"></p>
       <div id="collections-rows"></div>
@@ -1154,7 +1156,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import { mountCollections } from "./js/admin/collections.mjs";
+  import { mountCollections } from "./js/admin/collections.mjs?v=fee-cards";
   import { mountServicesEditor } from "./js/admin/services-editor.mjs";
   import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
