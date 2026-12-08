@@ -1,4 +1,4 @@
-import { billingStatus, isMonth, todayInIndia } from '../student/billing.mjs';
+import { billingStatus, isMonth, todayInIndia } from '../student/billing.mjs?v=manual-month';
 
 export function mountCollections({ db, api, refreshStudents, getStudents }) {
   const { collection, doc, getDoc, getDocs, runTransaction, deleteField } = api;
@@ -107,9 +107,12 @@ export function mountCollections({ db, api, refreshStudents, getStudents }) {
         const row = document.createElement('div');
         row.className = 'collections-row';
         const title = document.createElement('strong');
-        const payment = finance.payments?.[month];
+        const monthRecord = finance.monthRecords?.[month] || finance.payments?.[month];
+        const payments = Object.entries(finance.payments || {})
+          .filter(([key]) => !Object.hasOwn(finance.monthRecords || {}, key))
+          .concat(Object.entries(finance.monthRecords || {}).filter(([,item]) => item.status === 'Paid'));
         const history = [...(finance.legacyPayments || []), ...(Array.isArray(data.feeHistory) ? data.feeHistory : [])];
-        collected += Object.values(finance.payments || {}).filter(item => item?.date?.slice(0, 7) === month)
+        collected += payments.map(([,item]) => item).filter(item => item?.date?.slice(0, 7) === month)
           .reduce((sum,item) => sum + (Number(item.amount) || 0),0);
         collected += history.filter(item => item?.isoDate?.slice(0, 7) === month)
           .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
@@ -118,7 +121,7 @@ export function mountCollections({ db, api, refreshStudents, getStudents }) {
         title.textContent = [data.name || id, data.batchName].filter(Boolean).join(' · ');
         const monthly = document.createElement('p');
         monthly.textContent = showMonth(month) + ' · ' + (status || (plan.startMonth ? 'Not due' : 'No monthly status recorded'));
-        if (payment) monthly.textContent += ' · ' + rupees.format(payment.amount);
+        if (monthRecord) monthly.textContent += ' · ' + rupees.format(monthRecord.amount);
         row.append(title, monthly);
 
         const planPanel = details(plan.startMonth ? 'Edit monthly plan' : 'Set monthly plan (optional)');
@@ -145,88 +148,75 @@ export function mountCollections({ db, api, refreshStudents, getStudents }) {
           }));
         });
         planPanel.append(planFields,save);
-        row.append(planPanel);
 
-        if (status !== 'Paid' && month <= today.slice(0, 7)) {
-          const paymentPanel = details('Record Payment');
-          const paymentAmount = input('number', 'Amount received', plan.startMonth && month >= plan.startMonth ? finance.amount : '');
-          paymentAmount.min = '1';
-          paymentAmount.step = '0.01';
-          const paidOn = input('date', 'Payment date', today);
-          paidOn.max = today;
-          const paymentFields = document.createElement('div');
-          paymentFields.className = 'fee-card-fields';
-          paymentFields.append(label('Amount received (₹)',paymentAmount),label('Payment date',paidOn));
-          const existing = history.some(item => item?.isoDate?.slice(0,7) === month);
-          const linkOld = input('checkbox','Use existing payment');
-          const legacyOption = label('This payment is already in older records. Mark the month Paid only.', linkOld);
-          legacyOption.className = 'fee-card-checkbox';
-          if (existing) {
-            linkOld.checked = true;
-            paymentAmount.disabled = true;
-            paidOn.disabled = true;
-          }
-          linkOld.addEventListener('change',() => {
-            paymentAmount.disabled = linkOld.checked;
-            paidOn.disabled = linkOld.checked;
-          });
-          const paid = button('Save as Paid', async () => {
-            const useLegacy = linkOld.checked;
-            const paidAmount = Number(paymentAmount.value);
-            const date = paidOn.value;
-            if (!useLegacy && (!Number.isFinite(paidAmount) || paidAmount <= 0 || !date || date > todayInIndia())) {
-              throw new Error('Enter a positive payment amount and a valid payment date.');
-            }
-            await updateStudent(id, (current, saved) => {
-              const billing = current.billing || {};
-              if (billing.paid?.[month] || saved.payments?.[month] ||
-                  current.monthlyFees?.some(row => row?.monthKey === month && String(row.status).toLowerCase() === 'paid')) {
-                throw new Error('This month is already marked Paid.');
-              }
-              const student = { billing:{ ...billing, paid:{ ...(billing.paid || {}), [month]:true } } };
-              if (useLegacy) {
-                const recorded = [...(saved.legacyPayments || []), ...(current.feeHistory || [])];
-                if (!recorded.length) throw new Error('No older payment record exists for this student.');
-                return { finance:{}, student };
-              }
-              return {
-                finance:{ payments:{ ...(saved.payments || {}), [month]:{ amount:paidAmount, date } } },
-                student,
-              };
-            });
-          });
-          paymentPanel.append(paymentFields);
-          if (history.length) paymentPanel.append(legacyOption);
-          paymentPanel.append(paid);
-          row.append(paymentPanel);
+
+        const editor = details('Set or edit this month');
+        const recordAmount = input('number', 'Month amount in rupees', monthRecord?.amount ??
+          (plan.startMonth && month >= plan.startMonth ? finance.amount : ''));
+        recordAmount.min = '0.01';
+        recordAmount.step = '0.01';
+        const date = input('date', 'Payment date', monthRecord?.date || today);
+        date.max = today;
+        const statusSelect = document.createElement('select');
+        statusSelect.setAttribute('aria-label','Month status');
+        for (const [value,text] of [['','Choose status'],['Paid','Paid'],['Due','Unpaid / Due']]) {
+          const option = document.createElement('option');
+          option.value = value;
+          option.textContent = text;
+          statusSelect.append(option);
         }
+        statusSelect.value = status;
+        const fields = document.createElement('div');
+        fields.className = 'fee-card-fields';
+        const dateLabel = label('Date received',date);
+        function syncDate() {
+          dateLabel.hidden = statusSelect.value !== 'Paid';
+          dateLabel.style.display = dateLabel.hidden ? 'none' : '';
+        }
+        statusSelect.addEventListener('change',syncDate);
+        syncDate();
+        fields.append(label('Amount (₹)',recordAmount),label('Status',statusSelect),dateLabel);
+        editor.append(fields,button('Save Month',async () => {
+          const savedStatus = statusSelect.value;
+          const enteredAmount = Number(recordAmount.value);
+          const paidOn = date.value;
+          if (!['Paid','Due'].includes(savedStatus) || !Number.isFinite(enteredAmount) || enteredAmount <= 0) {
+            throw new Error('Enter the amount and choose Paid or Unpaid / Due.');
+          }
+          if (savedStatus === 'Paid' && (!paidOn || paidOn > todayInIndia())) {
+            throw new Error('Choose a payment date up to today.');
+          }
+          await updateStudent(id,(current,previous) => {
+            const billing = current.billing || {};
+            const saved = { amount:enteredAmount, status:savedStatus, date:savedStatus === 'Paid' ? paidOn : '' };
+            return {
+              finance:{ monthRecords:{ ...(previous.monthRecords || {}), [month]:saved } },
+              student:{ billing:{ ...billing, monthStatuses:{ ...(billing.monthStatuses || {}), [month]:savedStatus } } },
+            };
+          });
+        }));
+        row.append(editor);
 
-        const historyItems = [...history.map(item => ({ date:item?.date || item?.isoDate, amount:item?.amount })),
-          ...Object.entries(finance.payments || {}).map(([billingMonth, item]) => ({
-            date:billingMonth + ' · paid ' + item.date, amount:item.amount,
-          }))];
-        const historicalStatuses = Array.isArray(data.monthlyFees) ? data.monthlyFees.filter(item => isMonth(item?.monthKey)) : [];
-        if (historyItems.length || historicalStatuses.length || data.feeStatus) {
-          const historyPanel = details('Previous records (' + (historyItems.length + historicalStatuses.length) + ')');
-          if (data.feeStatus) {
-            const legacy = document.createElement('p');
-            legacy.textContent = 'Previous overall status: ' + data.feeStatus + ' (no month attached)';
-            historyPanel.append(legacy);
-          }
+        const historyItems = [...history.map(item => ({ label:item?.date || item?.isoDate, amount:item?.amount })),
+          ...Object.entries(finance.payments || {}).filter(([key]) => !Object.hasOwn(finance.monthRecords || {}, key))
+            .map(([key,item]) => ({ label:showMonth(key),amount:item.amount })),
+          ...Object.entries(finance.monthRecords || {}).map(([key,item]) => ({ label:showMonth(key),amount:item.amount }))];
+        const historyPanel = details('Previous records');
+        if (historyItems.length) {
           const list = document.createElement('ul');
-          for (const item of historicalStatuses.slice().sort((a,b)=>b.monthKey.localeCompare(a.monthKey))) {
-            const entry = document.createElement('li');
-            entry.textContent = showMonth(item.monthKey) + ' · ' + item.status;
-            list.append(entry);
-          }
           for (const item of historyItems) {
+            if (!Number.isFinite(Number(item.amount))) continue;
             const entry = document.createElement('li');
-            entry.textContent = (item.date || 'Date unavailable') + ' · ' + rupees.format(Number(item.amount) || 0);
+            entry.textContent = (item.label || 'Date unavailable') + ' · ' + rupees.format(Number(item.amount));
             list.append(entry);
           }
           historyPanel.append(list);
-          row.append(historyPanel);
+        } else {
+          const empty = document.createElement('p');
+          empty.textContent = 'No previous amounts recorded.';
+          historyPanel.append(empty);
         }
+        row.append(historyPanel,planPanel);
         return row;
       }).filter(Boolean);
       totals.textContent = 'Recorded collections for this month: ' + rupees.format(collected) + ' · Students due: ' + due;

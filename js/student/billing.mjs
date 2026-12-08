@@ -9,6 +9,8 @@ export function todayInIndia(now = new Date()) {
 }
 
 export function billingStatus(plan, month, existing, today = todayInIndia()) {
+  const manual = plan?.monthStatuses?.[month];
+  if (manual === 'Paid' || manual === 'Due') return manual;
   const persisted = String(existing?.status || '').trim().toLowerCase();
   if (persisted === 'paid') return 'Paid';
   if (!isMonth(month) || !isMonth(plan?.startMonth) || month < plan.startMonth ||
@@ -29,6 +31,9 @@ export function monthlyBillingRecords(data, today = todayInIndia()) {
   const billing = data.billing || {};
   for (const [monthKey, paid] of Object.entries(billing.paid || {})) {
     if (isMonth(monthKey) && paid === true) records.set(monthKey, { monthKey, status:'Paid' });
+  }
+  for (const [monthKey,status] of Object.entries(billing.monthStatuses || {})) {
+    if (isMonth(monthKey) && (status === 'Paid' || status === 'Due')) records.set(monthKey, { monthKey, status });
   }
   const latest = today.slice(0, 7);
   if (isMonth(billing.startMonth) && billing.startMonth <= latest) {
