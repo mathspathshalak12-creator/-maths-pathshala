@@ -7,7 +7,7 @@ const app = initializeApp({
   authDomain:'maths-pathshala.firebaseapp.com',
   projectId:'maths-pathshala',
   appId:'1:848136078985:web:385a3d6602550de113e858',
-});
+}, 'MathsPathshalaAdmin');
 const auth = getAuth(app);
 const db = getFirestore(app);
 const draftsRef = doc(db,'siteSettings','parikshaDrafts');
@@ -166,7 +166,10 @@ onAuthStateChanged(auth,async user => {
   const session = ++generation;
   const main = shell();
   if (user?.email?.toLowerCase() !== 'mathspathshala.k12@gmail.com') {
-    main.append(node('p','Open this page after signing in through the Maths Pathshala admin page.'));
+    main.append(node('p','Sign in once through Admin, then return here.'));
+    const link = node('a','Go to Admin Sign In');
+    link.href = '../admin.html';
+    main.append(link);
     return;
   }
   async function refresh(notice = '') {
