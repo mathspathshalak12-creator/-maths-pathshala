@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, getDocFromServer, runTransaction, serverTimestamp, updateDoc }
+import { collection, doc, getDocs, getDocFromServer, runTransaction, serverTimestamp, updateDoc, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { examKey } from './spark-keys.mjs';
 
@@ -14,6 +14,28 @@ const action = (text,handler,cls='spark-test-button') => {
   button.addEventListener('click',handler);
   return button;
 };
+
+export async function encodeAnswerCopy(file) {
+  if (file.size > 4*1024*1024) throw new Error('Choose a file up to 4 MB.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const head = Array.from(bytes.slice(0,12));
+  const ascii = String.fromCharCode(...head);
+  const type = ascii.startsWith('%PDF-') ? 'application/pdf'
+    : head[0]===255 && head[1]===216 && head[2]===255 ? 'image/jpeg'
+    : head.slice(0,8).join(',')==='137,80,78,71,13,10,26,10' ? 'image/png'
+    : ascii.startsWith('RIFF') && ascii.slice(8)==='WEBP' ? 'image/webp' : '';
+  if (!type) throw new Error('Choose a valid PDF, JPG, PNG or WebP.');
+  const extension = { 'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp' }[type];
+  const name = (file.name.split('.').slice(0,-1).join('.').replace(/[^a-zA-Z0-9 ._-]/g,'').slice(0,95) || 'answer-copy')+'.'+extension;
+  const parts=[];
+  for(let start=0;start<bytes.length;start+=480000) {
+    const chunk=bytes.subarray(start,start+480000);
+    let binary='';
+    for(let i=0;i<chunk.length;i+=8192) binary+=String.fromCharCode(...chunk.subarray(i,i+8192));
+    parts.push(btoa(binary));
+  }
+  return { meta:{name,type,parts:parts.length}, parts };
+}
 
 export function mountSparkTests({ db, auth, examId = null, attemptPage = null }) {
   let owner, active, timer, url, busy = false;
@@ -67,7 +89,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       const attempt = test.attempt;
       if (attempt?.submittedAt) {
         description.append(element('p',typeof attempt.score==='number'
-          ? 'Score: '+attempt.score+' / '+test.maxScore : 'Submitted · Result pending'));
+          ? 'Score: '+attempt.score+' / '+test.maxScore+(attempt.rank ? ' · Batch rank #'+attempt.rank+' of '+attempt.rankSize : '') : 'Submitted · Result pending'));
       } else if (test.live && Date.now()<ends(test)) {
         description.append(element('p',test.durationMinutes+' min · '+(test.kind==='pdf'?'PDF paper':'Question paper')));
         if (Number.isFinite(starts(test))) description.append(element('p',indiaTime(starts(test))+' – '+indiaTime(ends(test))));
@@ -133,6 +155,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       scoreRows = rows.filter(item=>item.attempt?.submittedAt && typeof item.attempt.score==='number').map(item=>({
         testId:item.id,name:item.title,score:item.attempt.score,max:item.maxScore,
         date:item.attempt.submittedAt.toDate().toISOString().slice(0,10),
+        submittedMs:item.attempt.submittedAt.toMillis(),rank:item.attempt.rank,size:item.attempt.rankSize,
       }));
       list();
       return scoreRows;
@@ -305,10 +328,41 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       input.value=run.writtenResponse;
       input.addEventListener('input',()=>{run.writtenResponse=input.value;save();});
       label.append(input);fields.append(label);
+      const uploadLabel=element('label','Attach answer copy (PDF or photo, up to 4 MB)');
+      const upload=element('input');
+      upload.type='file';
+      upload.accept='.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';
+      const copyStatus=element('p');
+      copyStatus.setAttribute('role','status');
+      uploadLabel.append(upload);
+      fields.append(uploadLabel,copyStatus);
+      upload.addEventListener('change',()=>{
+        const file=upload.files?.[0];
+        run.answerCopy=undefined;
+        if (!file) {run.copyTask=undefined;copyStatus.textContent='';return;}
+        copyStatus.textContent='Preparing answer copy…';
+        const task=encodeAnswerCopy(file).then(copy=>{
+          if(run.copyTask!==task) return;
+          run.answerCopy=copy;
+          copyStatus.textContent=copy.meta.name+' · Ready to submit';
+        }).catch(error=>{
+          if(run.copyTask!==task) return;
+          upload.value='';
+          copyStatus.textContent=error.message;
+        });
+        run.copyTask=task;
+      });
     }
     for (const [i,q] of (run.questions||[]).entries()) {
       const group=element('fieldset',null,'cloud-exam-question');
       group.append(element('legend',(i+1)+'. '+q.prompt+' ('+q.marks+' marks)'));
+      if (typeof q.image==='string' && /^data:image\/(?:png|jpeg|webp);base64,/i.test(q.image)) {
+        const image = element('img');
+        image.src=q.image;
+        image.alt='Question '+(i+1)+' attachment';
+        image.style.cssText='max-width:100%;max-height:420px;object-fit:contain;display:block;margin:0 0 12px;border-radius:8px';
+        group.append(image);
+      }
       const store=data=>{run.answers[q.id]=data;save();markAnswered(i,q.id);updateCount();};
       if (q.type==='mcq') {
         for (const option of q.options) {
@@ -339,8 +393,17 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       if (drawer) drawer.close();
       status.textContent='Submitting…';
       try {
-        await updateDoc(ownAttempt(run.test.id,run.uid),{ submittedAt:serverTimestamp(),
-          answers:run.answers,writtenResponse:run.writtenResponse });
+        if (run.copyTask) await run.copyTask;
+        const ref = ownAttempt(run.test.id,run.uid);
+        const response = { submittedAt:serverTimestamp(), answers:run.answers,writtenResponse:run.writtenResponse };
+        if (run.answerCopy) {
+          const batch=writeBatch(db);
+          batch.update(ref,{...response,answerCopy:run.answerCopy.meta});
+          run.answerCopy.parts.forEach((base64,i)=>batch.set(doc(ref,'answerCopy',String(i)),{base64}));
+          await batch.commit();
+        } else {
+          await updateDoc(ref,response);
+        }
         if (active!==run) return;
         try {sessionStorage.removeItem(run.key);} catch {}
         if (url) URL.revokeObjectURL(url);

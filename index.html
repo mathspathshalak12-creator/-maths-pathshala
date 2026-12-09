@@ -5075,7 +5075,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   })();
 </script>
 <script type="module">
-  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=median-window";
+  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=batch-ranks-copy";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
@@ -5956,12 +5956,15 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
     document.getElementById('dash-kpi-streak').textContent=streak?`🔥 ${streak}`:'—';
     renderDailyAttendance(log);
     const stats=data.batchStats||{};
-    const latestCloud = cloudExamItems.find(item => item.score);
+    const latestOnline = [...cloudExamItems.filter(item=>item.score).map(item=>({
+      name:item.score.name,date:item.score.date,rank:item.rank,size:item.size,
+    })), ...sparkScores].sort((a,b)=>
+      (b.submittedMs || parsePortalDate(b.date)?.getTime() || 0) -
+      (a.submittedMs || parsePortalDate(a.date)?.getTime() || 0))[0];
     const previousRecent = stats.recentTest||{};
-    const cloudIsLatest = latestCloud && (!previousRecent.date ||
-      parsePortalDate(latestCloud.score.date)?.getTime() >= parsePortalDate(previousRecent.date)?.getTime());
-    const recent = cloudIsLatest ? { name:latestCloud.score.name, date:latestCloud.score.date,
-      rank:latestCloud.rank, size:latestCloud.size } : previousRecent;
+    const onlineIsLatest = latestOnline && (!previousRecent.date ||
+      (latestOnline.submittedMs || parsePortalDate(latestOnline.date)?.getTime()) >= parsePortalDate(previousRecent.date)?.getTime());
+    const recent = onlineIsLatest ? latestOnline : previousRecent;
     const rank=recent.rank&&recent.size?`#${recent.rank}`:'—';
     document.getElementById('dash-kpi-rank').textContent=rank;
     document.getElementById('dash-kpi-rank-sub').textContent=recent.name?(recent.rank&&recent.size?`${recent.name} · ${recent.rank} of ${recent.size}`:`Latest: ${recent.name}`):'Based on the latest test';
