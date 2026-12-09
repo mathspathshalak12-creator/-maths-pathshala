@@ -5075,7 +5075,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   })();
 </script>
 <script type="module">
-  import { mountSparkTests } from "./js/exams/spark-student.mjs";
+  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=workspace";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
@@ -5098,7 +5098,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   const fbApp = initializeApp(firebaseConfig);
   const auth = getAuth(fbApp);
   const db = getFirestore(fbApp);
-  const sparkTests = mountSparkTests({ db,auth });
+  const sparkTests = mountSparkTests({ db,auth,attemptPage:"./attempt/" });
   const cloudExams = cloudExamsEnabled
     ? (await import('./js/exams/student.mjs')).createExamPortal({ app:fbApp, auth, changed:() => {
         if(auth.currentUser?.email) void loadStudentDashboard(auth.currentUser.email);

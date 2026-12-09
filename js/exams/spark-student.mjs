@@ -15,7 +15,7 @@ const action = (text,handler,cls='spark-test-button') => {
   return button;
 };
 
-export function mountSparkTests({ db, auth }) {
+export function mountSparkTests({ db, auth, examId = null, attemptPage = null }) {
   let owner, active, timer, url, busy = false;
   let tests = [], scoreRows = [];
   const root = () => document.getElementById('cloud-exam-portal');
@@ -35,6 +35,22 @@ export function mountSparkTests({ db, auth }) {
 
   function list() {
     if (active || busy || !root()) return;
+    if (examId) {
+      const test = tests.find(item => item.id === examId);
+      if (!test) { root().replaceChildren(element('p','This test is not assigned to your account.','cloud-exam-form')); return; }
+      if (test.attempt?.submittedAt) {
+        const card = element('section',null,'cloud-exam-form');
+        card.append(element('h3','Test submitted'),element('p',test.title),element('p',
+          typeof test.attempt.score==='number' ? 'Score: '+test.attempt.score+' / '+test.maxScore : 'Your answers are recorded. Result pending.'));
+        const link = element('a','Return to Dashboard','spark-test-button');
+        link.href='../';
+        card.append(link); root().replaceChildren(card); return;
+      }
+      if (!test.live) { root().replaceChildren(element('p','This test is closed.','cloud-exam-form')); return; }
+      if (test.attempt) void resume(test,test.attempt);
+      else unlock(test);
+      return;
+    }
     const box = element('div',null,'spark-tests');
     for (const test of tests) {
       const row = element('article',null,'mp-test-card');
@@ -46,10 +62,18 @@ export function mountSparkTests({ db, auth }) {
           ? 'Score: '+attempt.score+' / '+test.maxScore : 'Submitted · Result pending'));
       } else if (test.live) {
         description.append(element('p',test.durationMinutes+' min · '+(test.kind==='pdf'?'PDF paper':'Question paper')));
-        row.append(description,action(attempt ? 'Resume Test' : 'Attempt Test',() => {
-          if (attempt) void resume(test,attempt);
-          else unlock(test);
-        }));
+        if (attemptPage) {
+          const link = element('a',attempt ? 'Resume Test' : 'Attempt Test','spark-test-button');
+          const destination = new URL(attemptPage,location.href);
+          destination.searchParams.set('test',test.id);
+          link.href = destination.href;
+          row.append(description,link);
+        } else {
+          row.append(description,action(attempt ? 'Resume Test' : 'Attempt Test',() => {
+            if (attempt) void resume(test,attempt);
+            else unlock(test);
+          }));
+        }
         box.append(row);
         continue;
       } else {
@@ -68,9 +92,10 @@ export function mountSparkTests({ db, auth }) {
     if (!user?.email) { reset(); return []; }
     if (owner?.uid !== user.uid) { reset(); owner = user; }
     try {
-      const snapshot = await getDocs(collection(db,'sparkCatalog',user.email.toLowerCase(),'tests'));
+      const catalog = collection(db,'sparkCatalog',user.email.toLowerCase(),'tests');
+      const entries = examId ? [await getDocFromServer(doc(catalog,examId))].filter(item=>item.exists()) : (await getDocs(catalog)).docs;
       if (!isCurrent(user.uid)) return [];
-      const rows = await Promise.all(snapshot.docs.map(async item => {
+      const rows = await Promise.all(entries.map(async item => {
         const attempt = await getDocFromServer(ownAttempt(item.id,user.uid));
         return { id:item.id, ...item.data(), attempt:attempt.data() };
       }));
@@ -83,6 +108,7 @@ export function mountSparkTests({ db, auth }) {
       list();
       return scoreRows;
     } catch(error) {
+      if (examId && isCurrent(user.uid)) root()?.replaceChildren(element('p','Could not load this test. Check your connection and reload this page.','cloud-exam-form'));
       if (error.code !== 'permission-denied') console.warn('Assigned test refresh:',error);
       return scoreRows;
     }
@@ -104,7 +130,7 @@ export function mountSparkTests({ db, auth }) {
     message.setAttribute('role','status');
     const button = element('button','Unlock','spark-test-button');
     button.type = 'submit';
-    form.append(element('h3',test.title),label,button,action('Back',() => { active = undefined; list(); }),message);
+    form.append(element('h3',test.title),label,button,action('Back',() => { if (examId) location.assign('../'); else { active = undefined; list(); } }),message);
     form.addEventListener('submit',async event => {
       event.preventDefault();
       if (button.disabled) return;
@@ -188,8 +214,37 @@ export function mountSparkTests({ db, auth }) {
     const status=element('p');status.setAttribute('role','status');
     const submit=element('button','Submit Test','spark-test-button');
     submit.type='submit';
-    const fields=element('fieldset');
-    form.append(element('h3',run.test.title),clock,fields);
+    const fields=element('fieldset',null,'spark-attempt-fields');
+    const header=element('div',null,'spark-attempt-header');
+    const heading=element('h3',run.test.title);
+    header.append(heading,clock);
+    form.append(header,fields);
+    const groups = [];
+    const questionNav = element('nav',null,'spark-question-nav');
+    questionNav.setAttribute('aria-label','Question navigator');
+    const questionButtons = [];
+    let selected = 0;
+    const questionCount = (run.questions || []).length;
+    const controls = element('div',null,'spark-attempt-actions');
+    const previous = action('Previous',()=>showQuestion(selected-1));
+    const next = action('Next',()=>showQuestion(selected+1));
+    const progress = element('span',null,'spark-question-count');
+    function showQuestion(index) {
+      if (index < 0 || index >= questionCount) return;
+      selected = index;
+      groups.forEach((group,i)=>{group.hidden=i!==selected;});
+      questionButtons.forEach((button,i)=>{
+        if(i===selected) button.setAttribute('aria-current','step');
+        else button.removeAttribute('aria-current');
+      });
+      progress.textContent = 'Question '+(selected+1)+' of '+questionCount;
+      previous.disabled = selected === 0;
+      next.disabled = selected === questionCount-1;
+    }
+    function markAnswered(i,id) {
+      const value=run.answers[id];
+      questionButtons[i]?.classList.toggle('spark-answered',Boolean(value?.selectedOptionId||value?.textAnswer?.trim()));
+    }
     function save() {
       try { sessionStorage.setItem(run.key,JSON.stringify({ answers:run.answers,writtenResponse:run.writtenResponse })); } catch {}
     }
@@ -212,7 +267,7 @@ export function mountSparkTests({ db, auth }) {
     for (const [i,q] of (run.questions||[]).entries()) {
       const group=element('fieldset',null,'cloud-exam-question');
       group.append(element('legend',(i+1)+'. '+q.prompt+' ('+q.marks+' marks)'));
-      const store=data=>{run.answers[q.id]=data;save();};
+      const store=data=>{run.answers[q.id]=data;save();markAnswered(i,q.id);};
       if (q.type==='mcq') {
         for (const option of q.options) {
           const label=element('label');
@@ -227,6 +282,12 @@ export function mountSparkTests({ db, auth }) {
         input.value=run.answers[q.id]?.textAnswer||'';
         input.addEventListener('input',()=>store({textAnswer:input.value}));group.append(input);
       }
+      groups.push(group);
+      const jump=action(String(i+1),()=>showQuestion(i),'spark-question-jump');
+      jump.setAttribute('aria-label','Question '+(i+1));
+      questionButtons.push(jump);
+      markAnswered(i,q.id);
+      questionNav.append(jump);
       fields.append(group);
     }
     async function send() {
@@ -252,6 +313,12 @@ export function mountSparkTests({ db, auth }) {
       const seconds=Math.max(0,Math.ceil((run.deadline-Date.now())/1000));
       clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' remaining';
       if (!seconds) void send();
+    }
+    if (examId && questionCount) {
+      form.insertBefore(questionNav,fields);
+      controls.append(previous,progress,next);
+      form.append(controls);
+      showQuestion(0);
     }
     form.append(submit,status);
     form.addEventListener('submit',event=>{event.preventDefault();if (confirm('Submit your answers?')) void send();});
