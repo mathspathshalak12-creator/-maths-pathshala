@@ -101,10 +101,17 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         const item=element('article',null,'spark-review-question');
         const status=r.manuallyOverridden?'Manual evaluation':!r.isAttempted?'Unanswered':r.isCorrect?'Correct':'Incorrect';
         item.append(element('p',(r.section||q?.section?'Section '+(r.section||q.section)+' · ':'')+'Question '+(i+1),'spark-review-number'));
-        item.append(element('h4',r.questionPrompt||q?.prompt||'Question'));
-        if(q?.image && /^data:image\/(?:png|jpeg|webp);base64,/i.test(q.image)){
-          const img=element('img');img.src=q.image;img.alt='Question attachment';img.className='spark-review-image';item.append(img);
+        const prompt = String(r.questionPrompt||'').trim() || String(q?.prompt||'').trim();
+        const validImage = value => typeof value==='string' && /^data:image\/(?:png|jpeg|webp);base64,/i.test(value);
+        const image = [r.questionImage,q?.image].find(validImage);
+        if(prompt)item.append(element('h4',prompt));
+        if(image){
+          const img=element('img');img.src=image;img.alt='Original question '+(i+1);img.className='spark-review-image';img.loading='lazy';
+          img.style.maxWidth='100%';img.style.height='auto';
+          img.addEventListener('error',()=>item.append(element('p','Question image could not load. Please ask your teacher to republish the review.','mp-test-empty')));
+          item.append(img);
         }
+        if(!prompt&&!image)item.append(element('p','Original question is missing from this saved review. Ask your teacher to republish this test result.','mp-test-empty'));
         const options=Array.isArray(r.options)&&r.options.length?r.options:Array.isArray(q?.options)?q.options:[];
         const selected=String(r.selectedOptionId||raw[r.questionId]?.selectedOptionId||'');
         let correct=canShowKey&&review.length?String(r.correctOptionId||''):'';
