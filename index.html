@@ -4054,7 +4054,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 #student-dashboard #dash-notices:not(:empty){margin-bottom:10px}
 </style>
 <link rel="stylesheet" href="css/portal-update.css?v=student-refresh">
-<link rel="stylesheet" href="css/spark-tests.css">
+<link rel="stylesheet" href="css/spark-tests.css?v=paper-review-1">
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -4091,10 +4091,8 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 </div>
 </div>
 <div id="dash-found-content">
-<div id="mp-latest-response-sheet" aria-label="Latest Test Response Sheet" style="margin:14px 0;min-width:0;scroll-margin-top:20px"><section class="cloud-exam-form"><h3>Latest Test Response Sheet</h3><p>Loading your submitted tests…</p></section></div>
 <div id="student-portal-actions" aria-label="Student shortcuts">
   <button type="button" id="cloud-exams-shortcut" data-dash-target="mp-test-centre">Tests</button>
-  <button type="button" data-dash-target="mp-latest-response-sheet">Answer Sheet</button>
   <button type="button" data-dash-target="panel-notices">Notices</button>
   <button type="button" data-dash-target="panel-fees">Monthly Fees</button>
 </div>
@@ -5077,7 +5075,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   })();
 </script>
 <script type="module">
-  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=response-sheet-visibility-2";
+  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=paper-review-1";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
@@ -6188,7 +6186,6 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
     const main=root.querySelector('.mp-dash-main'); if(!main)return;
     const panel=document.createElement('section');panel.id='mp-test-centre';panel.className='mp-student-test-centre';panel.innerHTML=`<div class="mp-test-head"><div><span class="mp-test-kicker">MATHS PATHSHALA · ASSESSMENTS</span><h2>Test Centre</h2><p>Attempt your assigned tests in a focused, distraction-free space.</p></div><div class="mp-test-head-icon">✦</div></div><div id="cloud-exam-portal"></div><div id="mp-test-list" class="mp-test-list"><div class="mp-test-empty">Your assigned tests will appear here.</div></div><div id="mp-test-stage" class="mp-test-stage" hidden></div>`;
     const anchor=main.querySelector('#dash-found-content'); if(anchor)anchor.after(panel);else main.appendChild(panel);
-    if(anchor&&!document.getElementById('mp-latest-response-sheet')){const review=document.createElement('div');review.id='mp-latest-response-sheet';anchor.prepend(review);}
   }
   function mpRenderAssignedTests(tests, scores=[]){
     mpEnsureTestCentre(); const list=document.getElementById('mp-test-list'); if(!list)return;
