@@ -358,7 +358,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     }
     for (const [i,q] of (run.questions||[]).entries()) {
       const group=element('fieldset',null,'cloud-exam-question');
-      group.append(element('legend',(i+1)+'. '+q.prompt+' ('+q.marks+' marks)'));
+      group.append(element('legend',(q.section?'Section '+q.section+' · ':'')+(i+1)+'. '+q.prompt+' ('+q.marks+' marks)'));
       if (typeof q.image==='string' && /^data:image\/(?:png|jpeg|webp);base64,/i.test(q.image)) {
         const image = element('img');
         image.src=q.image;
@@ -367,7 +367,9 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         group.append(image);
       }
       const store=data=>{run.answers[q.id]=data;save();markAnswered(i,q.id);updateCount();};
-      if (q.type==='mcq') {
+      if (q.evaluation==='manual') {
+        group.append(element('p','Solve this question on your hard-copy answer sheet. Your teacher will enter your marks after checking.','spark-instructions'));
+      } else if (q.type==='mcq') {
         for (const option of q.options) {
           const label=element('label');
           const input=element('input');input.type='radio';input.name=q.id;
