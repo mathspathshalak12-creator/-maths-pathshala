@@ -83,6 +83,9 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     }
     const box = element('div',null,'spark-tests');
     for (const test of tests) {
+      // Closed/expired catalog records stay in Firestore for score and rank history,
+      // but must not appear in the active Test Centre, even after submission.
+      if (!test.live || Date.now() >= ends(test)) continue;
       const row = element('article',null,'mp-test-card');
       const description = element('div',null,'mp-test-card-info');
       description.append(element('h3',test.title));
