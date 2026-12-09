@@ -67,6 +67,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
           const destination = new URL(attemptPage,location.href);
           destination.searchParams.set('test',test.id);
           link.href = destination.href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
           row.append(description,link);
         } else {
           row.append(description,action(attempt ? 'Resume Test' : 'Attempt Test',() => {
