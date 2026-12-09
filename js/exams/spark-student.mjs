@@ -39,7 +39,7 @@ export async function encodeAnswerCopy(file) {
 
 export function mountSparkTests({ db, auth, examId = null, attemptPage = null }) {
   let owner, active, timer, url, busy = false;
-  let tests = [], scoreRows = [];
+  let tests = [], scoreRows = [], reviewLoadError = false, refreshTask;
   const expandedReviews = new Map();
   const root = () => document.getElementById('cloud-exam-portal');
   const clearTimer = () => { clearInterval(timer); timer = undefined; };
@@ -50,6 +50,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     owner = active = undefined;
     tests = [];
     scoreRows = [];
+    reviewLoadError = false;
+    refreshTask = undefined;
     expandedReviews.clear();
     root()?.replaceChildren();
     document.getElementById('mp-latest-response-sheet')?.replaceChildren();
@@ -59,6 +61,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
   const isCurrent = uid => owner?.uid === uid && auth.currentUser?.uid === uid;
   const ends = test => test.endsAt?.toMillis?.() ?? Infinity;
   const starts = test => test.startsAt?.toMillis?.() ?? -Infinity;
+  const millis = value => { const n = value?.toMillis?.() ?? (typeof value==='number' ? value : Date.parse(value)); return Number.isFinite(n)?n:0; };
+  const dateKey = value => new Date(millis(value)).toISOString().slice(0,10);
   const indiaTime = value => new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(value)+' IST';
 
   // A submitted student's own copy is read-only. Correct answers remain hidden
@@ -154,6 +158,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     if (examId) {
       const test = tests.find(item => item.id === examId);
       if (!test) { root().replaceChildren(element('p','This test is not assigned to your account.','cloud-exam-form')); return; }
+      if (test.attemptUnavailable) { root().replaceChildren(element('p','Could not verify your attempt. Please refresh before proceeding.','cloud-exam-form'),action('Retry',()=>void refresh())); return; }
       if (test.attempt?.submittedAt) {
         const card = element('section',null,'cloud-exam-form');
         card.append(element('h3','Test submitted'),element('p',test.title),element('p',
@@ -181,6 +186,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       const description = element('div',null,'mp-test-card-info');
       description.append(element('h3',test.title));
       const attempt = test.attempt;
+      if (test.attemptUnavailable) { row.append(description,element('p','Attempt status unavailable. Refresh to retry.')); box.append(row); continue; }
       if (attempt?.submittedAt) {
         description.append(element('p',typeof attempt.score==='number'
           ? 'Score: '+attempt.score+' / '+test.maxScore+(attempt.rank ? ' · Batch rank #'+attempt.rank+' of '+attempt.rankSize : '') : 'Submitted · Result pending'));
@@ -232,11 +238,17 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       card.append(element('h3',test.title),element('p','Absent · 0 / '+test.maxScore+' · Batch rank #'+test.absentResult.rank+' of '+test.absentResult.rankSize));box.append(card);
     }
     const submitted = tests.filter(t=>t.attempt?.submittedAt)
-      .sort((a,b)=>b.attempt.submittedAt.toMillis()-a.attempt.submittedAt.toMillis());
+      .sort((a,b)=>millis(b.attempt.submittedAt)-millis(a.attempt.submittedAt));
     const latest = submitted[0];
     const dashboard=document.getElementById('mp-latest-response-sheet');
     dashboard?.replaceChildren();
     if(latest && dashboard) dashboard.append(submissionCard(latest,'dashboard',true));
+    if(!latest && dashboard) {
+      const status=element('section',null,'cloud-exam-form');
+      status.append(element('h3','Latest Test Response Sheet'),element('p',reviewLoadError?'Could not read one or more submitted tests. Refresh to retry. If marks are visible but this persists, ask your teacher to check answer-sheet access.':'No online submission is available for review in your assigned tests. Manually recorded marks alone do not contain an answer sheet.'),action('Refresh Answer Sheet',()=>void refresh()));
+      dashboard.append(status);
+    }
+    if(reviewLoadError && latest && dashboard) dashboard.append(element('p','Some older tests could not be read. Refresh to retry.','mp-test-empty'));
     for(const test of submitted) box.append(submissionCard(test,'centre',test===latest));
     const legacy = document.getElementById('mp-test-list');
     if (legacy?.textContent.trim() === 'No Test Assigned') legacy.hidden = box.childElementCount>0;
@@ -247,29 +259,45 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const user = auth.currentUser;
     if (!user?.email) { reset(); return []; }
     if (owner?.uid !== user.uid) { reset(); owner = user; }
-    try {
-      const catalog = collection(db,'sparkCatalog',user.email.toLowerCase(),'tests');
-      const entries = examId ? [await getDocFromServer(doc(catalog,examId))].filter(item=>item.exists()) : (await getDocs(catalog)).docs;
-      if (!isCurrent(user.uid)) return [];
-      const rows = await Promise.all(entries.map(async item => {
-        const attempt = await getDocFromServer(ownAttempt(item.id,user.uid));
-        return { id:item.id, ...item.data(), attempt:attempt.data() };
-      }));
-      if (!isCurrent(user.uid)) return [];
-      tests = rows;
-      scoreRows = rows.filter(item=>item.attempt?.submittedAt && typeof item.attempt.score==='number').map(item=>({
-        testId:item.id,name:item.title,score:item.attempt.score,max:item.maxScore,
-        date:item.attempt.submittedAt.toDate().toISOString().slice(0,10),
-        submittedMs:item.attempt.submittedAt.toMillis(),rank:item.attempt.rank,size:item.attempt.rankSize,
-      }));
-      scoreRows.push(...rows.filter(t=>t.absentResult&&!t.attempt?.submittedAt).map(t=>({testId:t.id,name:t.title+' (Absent)',score:0,max:t.maxScore,date:t.absentResult.publishedAt.toDate().toISOString().slice(0,10),submittedMs:t.absentResult.publishedAt.toMillis(),rank:t.absentResult.rank,size:t.absentResult.rankSize,absent:true})));
-      list();
-      return scoreRows;
-    } catch(error) {
-      if (examId && isCurrent(user.uid)) root()?.replaceChildren(element('p','Could not load this test. Check your connection and reload this page.','cloud-exam-form'));
-      if (error.code !== 'permission-denied') console.warn('Assigned test refresh:',error);
-      return scoreRows;
-    }
+    if (refreshTask) return refreshTask;
+    const task = (async () => {
+      try {
+        const catalog = collection(db,'sparkCatalog',user.email.toLowerCase(),'tests');
+        const entries = examId ? [await getDocFromServer(doc(catalog,examId))].filter(item=>item.exists()) : (await getDocs(catalog)).docs;
+        if (!isCurrent(user.uid)) return [];
+        const previous = new Map(tests.map(t=>[t.id,t]));
+        const rows = await Promise.all(entries.map(async item => {
+          const entry = { id:item.id, ...item.data() };
+          try {
+            const attempt = await getDocFromServer(ownAttempt(item.id,user.uid));
+            return { ...entry, attempt:attempt.data() };
+          } catch(error) {
+            console.warn('Assigned attempt unavailable:',item.id,error.code||error.message);
+            return { ...entry, attempt:previous.get(item.id)?.attempt, attemptUnavailable:true };
+          }
+        }));
+        if (!isCurrent(user.uid)) return [];
+        reviewLoadError = rows.some(row=>row.attemptUnavailable);
+        tests = rows;
+        scoreRows = rows.filter(item=>item.attempt?.submittedAt && typeof item.attempt.score==='number').map(item=>({
+          testId:item.id,name:item.title,score:item.attempt.score,max:item.maxScore,
+          date:dateKey(item.attempt.submittedAt),submittedMs:millis(item.attempt.submittedAt),rank:item.attempt.rank,size:item.attempt.rankSize,
+        }));
+        scoreRows.push(...rows.filter(t=>t.absentResult&&!t.attempt?.submittedAt).map(t=>({testId:t.id,name:t.title+' (Absent)',score:0,max:t.maxScore,date:dateKey(t.absentResult.publishedAt),submittedMs:millis(t.absentResult.publishedAt),rank:t.absentResult.rank,size:t.absentResult.rankSize,absent:true})));
+        list();
+        return scoreRows;
+      } catch(error) {
+        if (!isCurrent(user.uid)) return [];
+        reviewLoadError = true;
+        console.warn('Assigned test catalog unavailable:',error.code||error.message);
+        if (examId) root()?.replaceChildren(element('p','Could not load this test. Check your connection and reload this page.','cloud-exam-form'));
+        else list();
+        return scoreRows;
+      }
+    })();
+    refreshTask=task;
+    try { return await task; }
+    finally { if(refreshTask===task) refreshTask=undefined; }
   }
 
   function unlock(test) {
