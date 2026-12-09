@@ -251,7 +251,15 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
           run.pdf=chunks.map(part=>Uint8Array.from(atob(part.data().base64),x=>x.charCodeAt(0)));
         } else {
           const questions=await getDocFromServer(doc(paperRef(test.id),'paper','questions'));
-          run.questions=questions.data()?.questions||[];
+          const content=questions.data();
+          if(Number.isInteger(content?.partCount)&&content.partCount>0&&content.partCount<=100){
+            const parts=await Promise.all(Array.from({length:content.partCount},(_,i)=>getDocFromServer(doc(paperRef(test.id),'paper','questions-'+i))));
+            if(parts.some(p=>!p.exists()||!Array.isArray(p.data()?.questions)))throw new Error('A question paper section could not be loaded.');
+            run.questions=parts.flatMap(p=>p.data().questions);
+          } else {
+            if(!Array.isArray(content?.questions))throw new Error('Question paper could not be loaded.');
+            run.questions=content.questions;
+          }
         }
       }
       if (isCurrent(uid) && active===run) renderAttempt(run);
