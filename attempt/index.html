@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <meta name="robots" content="noindex">
   <title>Test Workspace | Maths Pathshala</title>
   <link rel="stylesheet" href="../css/spark-tests.css">
-  <link rel="stylesheet" href="../css/attempt-page.css">
+  <link rel="stylesheet" href="../css/attempt-page.css?v=scheduled-exam">
 </head>
 <body>
   <header class="exam-top">
@@ -20,7 +20,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
     import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-    import { mountSparkTests } from '../js/exams/spark-student.mjs?v=workspace';
+    import { mountSparkTests } from '../js/exams/spark-student.mjs?v=scheduled-exam';
     const app = initializeApp({
       apiKey:'AIzaSyB3fzWzwiTxHJi1M3OQI3hgZJpi6lq-eww',
       authDomain:'maths-pathshala.firebaseapp.com',
