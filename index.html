@@ -5075,7 +5075,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   })();
 </script>
 <script type="module">
-  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=question-image-review-2";
+  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=republication-3";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
@@ -5922,8 +5922,10 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
     if (examShortcut) examShortcut.textContent = cloudExamItems.some(item => item.state === 'started')
       ? 'Resume Test' : cloudExamItems.some(item => item.state === 'live') ? 'Attempt Test' : 'Tests';
     if (auth.currentUser?.email?.toLowerCase() !== canonicalEmail) return;
-    data.testScores = [...(Array.isArray(data.testScores) ? data.testScores : []),
-      ...[...(cloudExams?.scoreRows() || []), ...sparkScores].filter(score => !data.testScores?.some?.(old => old.testId === score.testId))];
+    // Released online results are authoritative after re-publication.
+    const onlineScores = [...(cloudExams?.scoreRows() || []), ...sparkScores];
+    const onlineIds = new Set(onlineScores.map(score=>score.testId).filter(Boolean));
+    data.testScores = [...(Array.isArray(data.testScores) ? data.testScores : []).filter(old=>!onlineIds.has(old.testId)), ...new Map(onlineScores.map((score,index)=>[score.testId||'online-'+index,score])).values()];
     foundContent.style.display='block';
     notFoundContent.style.display='none';
     document.getElementById('dash-name').textContent=data.name||'Student'; document.getElementById('dash-avatar').textContent=(data.name||'S').trim().charAt(0).toUpperCase();
