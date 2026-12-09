@@ -41,6 +41,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
   let owner, active, timer, url, busy = false;
   let tests = [], scoreRows = [], reviewLoadError = false, refreshTask;
   const expandedReviews = new Map();
+  const reviewPapers = new Map();
+  const reviewLoads = new Map();
   const root = () => document.getElementById('cloud-exam-portal');
   const clearTimer = () => { clearInterval(timer); timer = undefined; };
   function reset() {
@@ -53,8 +55,10 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     reviewLoadError = false;
     refreshTask = undefined;
     expandedReviews.clear();
+    reviewPapers.clear();
+    reviewLoads.clear();
     root()?.replaceChildren();
-    document.getElementById('mp-latest-response-sheet')?.replaceChildren();
+
   }
   const paperRef = id => doc(db,'sparkTests',id);
   const ownAttempt = (id,uid) => doc(paperRef(id),'attempts',uid);
@@ -70,40 +74,97 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
   function submissionCard(test, placement = 'centre', latest = false) {
     const attempt = test.attempt;
     const card = element('section',null,'cloud-exam-form');
-    card.append(element('h3',latest ? 'Latest Test Response Sheet' : 'Submitted Answer Copy'),
-      element('p',test.title),element('p',typeof attempt.score==='number'
+    card.classList.add('spark-review-card');
+    card.append(element('h3',test.title||'Submitted Test'),
+      element('p',typeof attempt.score==='number'
         ? 'Score: '+attempt.score+' / '+test.maxScore : 'Submitted · Result pending'));
     const details = element('details');
     const key = placement+':'+test.id;
-    details.open = expandedReviews.get(key) ?? latest;
+    details.open = expandedReviews.get(key) ?? false;
     details.addEventListener('toggle',()=>expandedReviews.set(key,details.open));
-    details.append(element('summary','View Answer Copy / Response Sheet'));
+    details.append(element('summary','Review Your Answer Copy','spark-review-toggle'));
+    const reviewBody=element('div',null,'spark-review-body');
+    details.append(reviewBody);
     const canShowKey = (!test.live || Date.now()>=ends(test)) && typeof attempt.score==='number';
     const review = Array.isArray(attempt.responseSheet) ? attempt.responseSheet : [];
-    if (review.length) {
-      for (const [i,r] of review.entries()) {
-        const item=element('article',null,'mp-test-card');
-        const body=element('div',null,'mp-test-card-info');
-        body.append(element('h3','Q'+(i+1)+'. '+(r.questionPrompt||'')),
-          element('p','Your answer: '+(r.selectedOptionText||r.textAnswer||(r.manuallyOverridden?'Manual evaluation':'Not attempted'))));
-        if (canShowKey) {
-          body.append(element('p','Correct answer: '+(r.correctAnswerDisplay||'—')),
-            element('p',(r.manuallyOverridden?'Manual marks':!r.isAttempted?'Unanswered':r.isCorrect?'Correct':'Incorrect')+' · '+r.marksAwarded+' / '+r.maxMarks));
-          item.style.borderLeft='4px solid '+(r.manuallyOverridden?'#64748b':!r.isAttempted?'#94a3b8':r.isCorrect?'#16a34a':'#dc2626');
+    function drawReview(paper = []) {
+      reviewBody.replaceChildren();
+      const byId = new Map(paper.map(q=>[String(q.id),q]));
+      const raw = attempt.answers || {};
+      const rows = review.length ? review : paper.map(q=>({
+        questionId:q.id,questionPrompt:q.prompt,questionType:q.type,section:q.section,
+        selectedOptionId:raw[q.id]?.selectedOptionId,textAnswer:raw[q.id]?.textAnswer,
+        maxMarks:q.marks,isAttempted:!!(raw[q.id]?.selectedOptionId||raw[q.id]?.textAnswer)
+      }));
+      for(const [i,r] of rows.entries()){
+        const q=byId.get(String(r.questionId));
+        const item=element('article',null,'spark-review-question');
+        const status=r.manuallyOverridden?'Manual evaluation':!r.isAttempted?'Unanswered':r.isCorrect?'Correct':'Incorrect';
+        item.append(element('p',(r.section||q?.section?'Section '+(r.section||q.section)+' · ':'')+'Question '+(i+1),'spark-review-number'));
+        item.append(element('h4',r.questionPrompt||q?.prompt||'Question'));
+        if(q?.image && /^data:image\/(?:png|jpeg|webp);base64,/i.test(q.image)){
+          const img=element('img');img.src=q.image;img.alt='Question attachment';img.className='spark-review-image';item.append(img);
         }
-        item.append(body); details.append(item);
+        const options=Array.isArray(r.options)&&r.options.length?r.options:Array.isArray(q?.options)?q.options:[];
+        const selected=String(r.selectedOptionId||raw[r.questionId]?.selectedOptionId||'');
+        let correct=canShowKey&&review.length?String(r.correctOptionId||''):'';
+        if(!correct&&canShowKey&&review.length&&r.correctAnswerDisplay){
+          const matches=options.filter(o=>String(o.text)===String(r.correctAnswerDisplay));
+          if(matches.length===1)correct=String(matches[0].id);
+        }
+        if(options.length){
+          for(const [j,opt] of options.entries()){
+            const id=String(opt.id),chosen=selected!==''&&id===selected,right=correct!==''&&id===correct;
+            const row=element('div',null,'spark-review-option'+(right?' is-correct':chosen&&canShowKey&&review.length?' is-wrong':chosen?' is-selected':''));
+            row.append(element('span',String.fromCharCode(65+j)+'.','spark-review-letter'),element('span',String(opt.text||'')));
+            if(chosen||right)row.append(element('strong',right?(chosen?'✓ Your answer · Correct':'✓ Correct answer'):(canShowKey&&review.length?'✗ Your answer':'● Your answer'),'spark-review-tag'));
+            item.append(row);
+          }
+        }else{
+          const selectedLabel=/^[a-d]$/i.test(selected)?'Option '+selected.toUpperCase()+': ':'';
+          item.append(element('p','Your answer: '+(r.selectedOptionText?selectedLabel+r.selectedOptionText:r.textAnswer||selectedLabel.replace(/: $/,'')||(r.manuallyOverridden?'Manual evaluation':'Not attempted'))));
+        }
+        if(canShowKey&&review.length){
+          if(!options.length||!correct)item.append(element('p','Correct answer: '+(r.correctAnswerDisplay||'—'),'spark-review-key'));
+          item.append(element('p',status+' · '+r.marksAwarded+' / '+r.maxMarks+' marks','spark-review-status'));
+        }
+        reviewBody.append(item);
       }
-    } else {
-      const responses = Object.entries(attempt.answers || {});
-      if (responses.length) {
-        details.append(element('p',responses.length+' recorded online response'+(responses.length===1?'':'s')+'.'));
-        for (const [questionId,response] of responses) {
-          const row=element('p');
-          row.textContent='Question reference '+questionId+': '+(response?.textAnswer || (response?.selectedOptionId ? 'Selected option (reference '+response.selectedOptionId+')' : 'Not attempted'));
-          details.append(row);
-        }
+      if(!rows.length){
+        for(const [id,response] of Object.entries(raw))reviewBody.append(element('p','Question reference '+id+': '+(response?.textAnswer||response?.selectedOptionId||'Not attempted')));
+      }
+      if(review.some(r=>r.questionType==='mcq'&&!r.options?.length&&!byId.get(String(r.questionId))?.options?.length)){
+        reviewBody.append(element('p','Full option list is unavailable for this older result. Ask your teacher to republish the result if needed.','mp-test-empty'));
       }
     }
+    drawReview(reviewPapers.get(test.id)||[]);
+    async function loadOriginalPaper(){
+      if(!details.open||!canShowKey||test.kind==='pdf'||reviewPapers.has(test.id))return;
+      const uid=auth.currentUser?.uid;
+      if(!uid||!isCurrent(uid))return;
+      let task=reviewLoads.get(test.id);
+      if(!task){
+        task=(async()=>{
+          try{
+            const snap=await getDocFromServer(doc(paperRef(test.id),'paper','questions'));
+            const content=snap.data();
+            if(Array.isArray(content?.questions))return content.questions;
+            if(Number.isInteger(content?.partCount)&&content.partCount>0&&content.partCount<=100){
+              const parts=await Promise.all(Array.from({length:content.partCount},(_,i)=>getDocFromServer(doc(paperRef(test.id),'paper','questions-'+i))));
+              if(parts.every(p=>Array.isArray(p.data()?.questions)))return parts.flatMap(p=>p.data().questions);
+            }
+          }catch(error){console.warn('Original paper not available for review:',error.code||error.message);}
+          return [];
+        })();
+        reviewLoads.set(test.id,task);
+      }
+      const paper=await task;
+      if(!isCurrent(uid))return;
+      reviewPapers.set(test.id,paper);
+      drawReview(paper);
+    }
+    details.addEventListener('toggle',()=>void loadOriginalPaper());
+    if(details.open)void loadOriginalPaper();
     if (typeof attempt.writtenResponse==='string' && attempt.writtenResponse.trim()) {
       const written=element('p',attempt.writtenResponse);
       written.style.whiteSpace='pre-wrap';
@@ -154,7 +215,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
 
   function list() {
     if (active || busy || !root()) return;
-    if(!examId&&!document.getElementById('mp-latest-response-sheet')){const home=document.getElementById('dash-found-content');if(home){const slot=element('div');slot.id='mp-latest-response-sheet';home.prepend(slot);}}
+
     if (examId) {
       const test = tests.find(item => item.id === examId);
       if (!test) { root().replaceChildren(element('p','This test is not assigned to your account.','cloud-exam-form')); return; }
@@ -165,7 +226,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
           typeof test.attempt.score==='number' ? 'Score: '+test.attempt.score+' / '+test.maxScore : 'Your answers are recorded. Result pending.'));
         const link = element('a','Return to Dashboard','spark-test-button');
         link.href='../';
-        card.append(link); root().replaceChildren(card,submissionCard(test,'attempt',true)); return;
+        link.textContent='Return to Test Centre'; link.href='../#mp-test-centre';
+        card.append(link); root().replaceChildren(card); return;
       }
       if (!test.live || Date.now() >= ends(test)+15000) { root().replaceChildren(element('p','This test is closed.','cloud-exam-form')); return; }
       if (Date.now() < starts(test)) {
@@ -181,7 +243,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     for (const test of tests) {
       // Closed/expired catalog records stay in Firestore for score and rank history,
       // but must not appear in the active Test Centre, even after submission.
-      if (!test.live || Date.now() >= ends(test)) continue;
+      if (test.attempt?.submittedAt || !test.live || Date.now() >= ends(test)) continue;
       const row = element('article',null,'mp-test-card');
       const description = element('div',null,'mp-test-card-info');
       description.append(element('h3',test.title));
@@ -239,17 +301,11 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     }
     const submitted = tests.filter(t=>t.attempt?.submittedAt)
       .sort((a,b)=>millis(b.attempt.submittedAt)-millis(a.attempt.submittedAt));
-    const latest = submitted[0];
-    const dashboard=document.getElementById('mp-latest-response-sheet');
-    dashboard?.replaceChildren();
-    if(latest && dashboard) dashboard.append(submissionCard(latest,'dashboard',true));
-    if(!latest && dashboard) {
-      const status=element('section',null,'cloud-exam-form');
-      status.append(element('h3','Latest Test Response Sheet'),element('p',reviewLoadError?'Could not read one or more submitted tests. Refresh to retry. If marks are visible but this persists, ask your teacher to check answer-sheet access.':'No online submission is available for review in your assigned tests. Manually recorded marks alone do not contain an answer sheet.'),action('Refresh Answer Sheet',()=>void refresh()));
-      dashboard.append(status);
+    if(submitted.length){
+      box.append(element('h3','Submitted Tests · Answer Review','spark-review-heading'));
+      for(const test of submitted)box.append(submissionCard(test,'centre',false));
     }
-    if(reviewLoadError && latest && dashboard) dashboard.append(element('p','Some older tests could not be read. Refresh to retry.','mp-test-empty'));
-    for(const test of submitted) box.append(submissionCard(test,'centre',test===latest));
+    if(reviewLoadError)box.append(element('p','Some tests could not be loaded. Refresh to retry.','mp-test-empty'),action('Refresh Tests',()=>void refresh()));
     const legacy = document.getElementById('mp-test-list');
     if (legacy?.textContent.trim() === 'No Test Assigned') legacy.hidden = box.childElementCount>0;
     root().replaceChildren(box);
