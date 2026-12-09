@@ -17,3 +17,23 @@
   .spark-pdf { height:43vh; }
   .spark-test-button { min-height:40px; }
 }
+
+/* Read-only paper review, isolated from live exam form styles. */
+.spark-review-card{min-width:0;overflow-wrap:anywhere;gap:10px;background:#fff;}
+.spark-review-heading{color:#173b33;margin:12px 0 0;font-size:1.1rem;}
+.spark-review-toggle{cursor:pointer;font-weight:750;color:#fff;background:#136451;border-radius:9px;padding:12px 15px;min-height:44px;line-height:1.4;}
+.spark-review-body{display:grid;gap:14px;margin-top:12px;}
+.spark-review-question{display:grid;gap:8px;padding:clamp(12px,2.5vw,20px);min-width:0;background:#fff;border:1px solid #cbded6;border-radius:12px;color:#172f3b;}
+.spark-review-question h4{margin:0;white-space:pre-wrap;font-size:1rem;line-height:1.5;}
+.spark-review-number{font-size:.82rem;font-weight:750;color:#45665f;}
+.spark-review-option{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #d4dce1;border-radius:9px;background:#f8fafc;color:#233944;min-width:0;white-space:pre-wrap;}
+.spark-review-option>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere;}
+.spark-review-letter{font-weight:700;flex:none;}
+.spark-review-tag{font-size:.78rem;line-height:1.4;max-width:45%;text-align:right;}
+.spark-review-option.is-correct{border-color:#15803d;background:#e9f8ee;color:#14532d;}
+.spark-review-option.is-wrong{border-color:#dc2626;background:#fff0f0;color:#991b1b;}
+.spark-review-option.is-selected{border-color:#2563eb;background:#eef5ff;color:#1e40af;}
+.spark-review-status{font-weight:700;color:#37544d;}
+.spark-review-key{color:#166534;font-weight:700;}
+.spark-review-image{display:block;max-width:100%;max-height:420px;object-fit:contain;border-radius:8px;}
+@media(max-width:480px){.spark-review-option{flex-wrap:wrap;gap:6px;}.spark-review-tag{max-width:100%;margin-left:22px;flex-basis:100%;text-align:left;}}
