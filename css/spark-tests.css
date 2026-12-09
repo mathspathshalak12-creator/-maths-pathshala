@@ -1,0 +1,19 @@
+.spark-tests { display:grid; gap:12px; }
+.spark-test-button {
+  display:inline-flex; align-items:center; width:max-content; max-width:100%;
+  padding:10px 15px; border:0; border-radius:9px; cursor:pointer;
+  background:#136451; color:#fff; text-decoration:none; font-weight:700;
+}
+.spark-test-button:disabled { opacity:.6; cursor:wait; }
+.spark-instructions { color:#173b33; white-space:pre-wrap; overflow-wrap:anywhere; }
+.spark-timer {
+  position:sticky; top:10px; z-index:2; justify-self:end;
+  padding:8px 12px; border-radius:8px; background:#0b4b3c; color:#fff;
+}
+.spark-pdf { width:100%; height:55vh; min-height:300px; border:1px solid #aac9c0; margin:8px 0; }
+.cloud-exam-form textarea { width:100%; min-height:150px; display:block; padding:8px; color:#173b33; background:#fff; }
+@media(max-width:620px) {
+  .spark-tests .mp-test-card { display:grid; gap:8px; }
+  .spark-pdf { height:43vh; }
+  .spark-test-button { min-height:40px; }
+}

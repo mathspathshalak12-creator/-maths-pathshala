@@ -4054,6 +4054,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 #student-dashboard #dash-notices:not(:empty){margin-bottom:10px}
 </style>
 <link rel="stylesheet" href="css/portal-update.css?v=student-refresh">
+<link rel="stylesheet" href="css/spark-tests.css">
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -5074,6 +5075,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   })();
 </script>
 <script type="module">
+  import { mountSparkTests } from "./js/exams/spark-student.mjs";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
@@ -5096,6 +5098,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   const fbApp = initializeApp(firebaseConfig);
   const auth = getAuth(fbApp);
   const db = getFirestore(fbApp);
+  const sparkTests = mountSparkTests({ db,auth });
   const cloudExams = cloudExamsEnabled
     ? (await import('./js/exams/student.mjs')).createExamPortal({ app:fbApp, auth, changed:() => {
         if(auth.currentUser?.email) void loadStudentDashboard(auth.currentUser.email);
@@ -5541,6 +5544,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
     } else {
       if(dashboardAutoRefreshTimer){ clearInterval(dashboardAutoRefreshTimer); dashboardAutoRefreshTimer = null; }
       cloudExams?.reset();
+      sparkTests.reset();
       isLoggedIn = false;
       document.body.classList.remove('student-logged-in');
       studentDashboard.style.display = 'none';
@@ -5913,12 +5917,13 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
     const data=docSnap.data();
     mpRenderAssignedTests(data.assignedTests||[],data.testScores||[]);
     const cloudExamItems = cloudExams ? await cloudExams.sync() : [];
+    const sparkScores = await sparkTests.refresh();
     const examShortcut = document.getElementById('cloud-exams-shortcut');
     if (examShortcut) examShortcut.textContent = cloudExamItems.some(item => item.state === 'started')
       ? 'Resume Test' : cloudExamItems.some(item => item.state === 'live') ? 'Attempt Test' : 'Tests';
     if (auth.currentUser?.email?.toLowerCase() !== canonicalEmail) return;
     data.testScores = [...(Array.isArray(data.testScores) ? data.testScores : []),
-      ...(cloudExams?.scoreRows() || []).filter(score => !data.testScores?.some?.(old => old.testId === score.testId))];
+      ...[...(cloudExams?.scoreRows() || []), ...sparkScores].filter(score => !data.testScores?.some?.(old => old.testId === score.testId))];
     foundContent.style.display='block';
     notFoundContent.style.display='none';
     document.getElementById('dash-name').textContent=data.name||'Student'; document.getElementById('dash-avatar').textContent=(data.name||'S').trim().charAt(0).toUpperCase();
