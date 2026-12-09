@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Test Workspace | Maths Pathshala</title>
+  <link rel="stylesheet" href="../css/spark-tests.css">
+  <link rel="stylesheet" href="../css/attempt-page.css">
+</head>
+<body>
+  <header class="exam-top">
+    <div class="exam-brand"><span aria-hidden="true">∑</span><div><strong>Maths Pathshala</strong><small>Test Workspace</small></div></div>
+    <a href="../" id="exam-back">← Dashboard</a>
+  </header>
+  <main class="exam-main">
+    <div id="cloud-exam-portal"><p class="cloud-exam-form" role="status">Loading your test…</p></div>
+  </main>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+    import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+    import { mountSparkTests } from '../js/exams/spark-student.mjs?v=workspace';
+    const app = initializeApp({
+      apiKey:'AIzaSyB3fzWzwiTxHJi1M3OQI3hgZJpi6lq-eww',
+      authDomain:'maths-pathshala.firebaseapp.com',
+      projectId:'maths-pathshala',
+      appId:'1:848136078985:web:385a3d6602550de113e858',
+    });
+    const auth=getAuth(app),db=getFirestore(app);
+    const examId=new URLSearchParams(location.search).get('test');
+    const root=document.getElementById('cloud-exam-portal');
+    if (!examId || !/^[A-Za-z0-9_-]{1,90}$/.test(examId)) {
+      root.innerHTML='<p class="cloud-exam-form">Open an assigned test from your Student Dashboard.</p>';
+    } else {
+      const portal=mountSparkTests({db,auth,examId});
+      onAuthStateChanged(auth,user=>{
+        if (user?.email) void portal.refresh();
+        else {
+          portal.reset();
+          root.innerHTML='<div class="cloud-exam-form"><h3>Student sign-in required</h3><p>Sign in on the Maths Pathshala homepage, then reopen the test from your dashboard.</p><a class="spark-test-button" href="../">Go to Student Login</a></div>';
+        }
+      });
+    }
+  </script>
+</body>
+</html>
