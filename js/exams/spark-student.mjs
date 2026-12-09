@@ -32,6 +32,9 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
   const paperRef = id => doc(db,'sparkTests',id);
   const ownAttempt = (id,uid) => doc(paperRef(id),'attempts',uid);
   const isCurrent = uid => owner?.uid === uid && auth.currentUser?.uid === uid;
+  const ends = test => test.endsAt?.toMillis?.() ?? Infinity;
+  const starts = test => test.startsAt?.toMillis?.() ?? -Infinity;
+  const indiaTime = value => new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(value)+' IST';
 
   function list() {
     if (active || busy || !root()) return;
@@ -46,7 +49,12 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         link.href='../';
         card.append(link); root().replaceChildren(card); return;
       }
-      if (!test.live) { root().replaceChildren(element('p','This test is closed.','cloud-exam-form')); return; }
+      if (!test.live || Date.now() >= ends(test)+15000) { root().replaceChildren(element('p','This test is closed.','cloud-exam-form')); return; }
+      if (Date.now() < starts(test)) {
+        root().replaceChildren(element('p','Test opens '+indiaTime(starts(test))+'.','cloud-exam-form'));
+        timer=setTimeout(()=>void refresh(),Math.min(starts(test)-Date.now()+500,2147483647));
+        return;
+      }
       if (test.attempt) void resume(test,test.attempt);
       else unlock(test);
       return;
@@ -60,8 +68,14 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       if (attempt?.submittedAt) {
         description.append(element('p',typeof attempt.score==='number'
           ? 'Score: '+attempt.score+' / '+test.maxScore : 'Submitted · Result pending'));
-      } else if (test.live) {
+      } else if (test.live && Date.now()<ends(test)) {
         description.append(element('p',test.durationMinutes+' min · '+(test.kind==='pdf'?'PDF paper':'Question paper')));
+        if (Number.isFinite(starts(test))) description.append(element('p',indiaTime(starts(test))+' – '+indiaTime(ends(test))));
+        if (Date.now()<starts(test)) {
+          row.append(description,element('span','Upcoming','spark-upcoming'));
+          box.append(row);
+          continue;
+        }
         if (attemptPage) {
           const link = element('a',attempt ? 'Resume Test' : 'Attempt Test','spark-test-button');
           const destination = new URL(attemptPage,location.href);
@@ -181,7 +195,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     if (attempt.submittedAt) { active=undefined;void refresh();return; }
     busy=true;
     const key='spark-exam:'+uid+':'+test.id;
-    const deadline=attempt.startedAt.toMillis()+test.durationMinutes*60000;
+    const deadline=Math.min(attempt.startedAt.toMillis()+test.durationMinutes*60000,ends(test));
     const run = { deadline,test,key,answers:{},writtenResponse:'',uid };
     try { Object.assign(run,JSON.parse(sessionStorage.getItem(key)||'{}')); } catch {}
     const loading=element('p','Loading paper…','mp-test-empty');
@@ -225,21 +239,34 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const questionNav = element('nav',null,'spark-question-nav');
     questionNav.setAttribute('aria-label','Question navigator');
     const questionButtons = [];
+    const flagged = new Set(run.flags || []);
     let selected = 0;
     const questionCount = (run.questions || []).length;
     const controls = element('div',null,'spark-attempt-actions');
     const previous = action('Previous',()=>showQuestion(selected-1));
     const next = action('Next',()=>showQuestion(selected+1));
     const progress = element('span',null,'spark-question-count');
+    const mark = action('Mark for review',()=>{
+      if(flagged.has(selected)) flagged.delete(selected); else flagged.add(selected);
+      save();showQuestion(selected);
+    },'spark-question-jump spark-mark');
+    const answerCount=element('p',null,'spark-answer-count');
+    function updateCount() {
+      const count=(run.questions||[]).filter(q=>run.answers[q.id]?.selectedOptionId||run.answers[q.id]?.textAnswer?.trim()).length;
+      answerCount.textContent=count+' of '+questionCount+' answered';
+    }
     function showQuestion(index) {
       if (index < 0 || index >= questionCount) return;
       selected = index;
       groups.forEach((group,i)=>{group.hidden=i!==selected;});
       questionButtons.forEach((button,i)=>{
+        button.classList.toggle('spark-flagged',flagged.has(i));
         if(i===selected) button.setAttribute('aria-current','step');
         else button.removeAttribute('aria-current');
       });
       progress.textContent = 'Question '+(selected+1)+' of '+questionCount;
+      mark.textContent = flagged.has(selected) ? 'Marked for review' : 'Mark for review';
+      mark.setAttribute('aria-pressed',String(flagged.has(selected)));
       previous.disabled = selected === 0;
       next.disabled = selected === questionCount-1;
     }
@@ -248,7 +275,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       questionButtons[i]?.classList.toggle('spark-answered',Boolean(value?.selectedOptionId||value?.textAnswer?.trim()));
     }
     function save() {
-      try { sessionStorage.setItem(run.key,JSON.stringify({ answers:run.answers,writtenResponse:run.writtenResponse })); } catch {}
+      try { sessionStorage.setItem(run.key,JSON.stringify({ answers:run.answers,writtenResponse:run.writtenResponse,flags:[...flagged] })); } catch {}
     }
     if (run.pdf) {
       if (url) URL.revokeObjectURL(url);
@@ -269,7 +296,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     for (const [i,q] of (run.questions||[]).entries()) {
       const group=element('fieldset',null,'cloud-exam-question');
       group.append(element('legend',(i+1)+'. '+q.prompt+' ('+q.marks+' marks)'));
-      const store=data=>{run.answers[q.id]=data;save();markAnswered(i,q.id);};
+      const store=data=>{run.answers[q.id]=data;save();markAnswered(i,q.id);updateCount();};
       if (q.type==='mcq') {
         for (const option of q.options) {
           const label=element('label');
@@ -317,10 +344,14 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       if (!seconds) void send();
     }
     if (examId && questionCount) {
-      form.insertBefore(questionNav,fields);
-      controls.append(previous,progress,next);
-      form.append(controls);
-      showQuestion(0);
+      const sidebar=element('aside',null,'spark-attempt-sidebar');
+      sidebar.append(element('h4','Question Navigator'),answerCount,questionNav);
+      const box=element('div',null,'spark-attempt-question');
+      box.append(progress,fields,mark,controls);
+      const layout=element('div',null,'spark-workspace-grid');
+      layout.append(box,sidebar);form.append(layout);
+      controls.append(previous,next);
+      updateCount();showQuestion(0);
     }
     form.append(submit,status);
     form.addEventListener('submit',event=>{event.preventDefault();if (confirm('Submit your answers?')) void send();});
