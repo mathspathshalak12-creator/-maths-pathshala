@@ -114,10 +114,10 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         }
         if(options.length){
           for(const [j,opt] of options.entries()){
-            const id=String(opt.id),chosen=selected!==''&&id===selected,right=correct!==''&&id===correct;
-            const row=element('div',null,'spark-review-option'+(right?' is-correct':chosen&&canShowKey&&review.length?' is-wrong':chosen?' is-selected':''));
+            const id=String(opt.id),chosen=selected!==''&&id===selected,right=(correct!==''&&id===correct)||(!correct&&chosen&&canShowKey&&review.length&&r.isCorrect===true);
+            const row=element('div',null,'spark-review-option'+(right?' is-correct':chosen&&canShowKey&&review.length&&r.isCorrect===false?' is-wrong':chosen?' is-selected':''));
             row.append(element('span',String.fromCharCode(65+j)+'.','spark-review-letter'),element('span',String(opt.text||'')));
-            if(chosen||right)row.append(element('strong',right?(chosen?'✓ Your answer · Correct':'✓ Correct answer'):(canShowKey&&review.length?'✗ Your answer':'● Your answer'),'spark-review-tag'));
+            if(chosen||right)row.append(element('strong',right?(chosen?'✓ Your answer · Correct':'✓ Correct answer'):(canShowKey&&review.length&&r.isCorrect===false?'✗ Your answer':'● Your answer'),'spark-review-tag'));
             item.append(row);
           }
         }else{
