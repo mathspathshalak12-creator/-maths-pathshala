@@ -303,8 +303,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       box.append(row);
     }
     for(const test of tests.filter(t=>t.absentResult&&!t.attempt?.submittedAt)){
-      const card=element('article',null,'mp-test-card');
-      card.append(element('h3',test.title),element('p','Absent · 0 / '+test.maxScore+' · Batch rank #'+test.absentResult.rank+' of '+test.absentResult.rankSize));box.append(card);
+      const card=submissionCard({...test,attempt:{score:0,responseSheet:test.absentResult.responseSheet||[],answers:{}}},'absent');
+      card.prepend(element('p','Absent · Batch rank #'+test.absentResult.rank+' of '+test.absentResult.rankSize));box.append(card);
     }
     const submitted = tests.filter(t=>t.attempt?.submittedAt)
       .sort((a,b)=>millis(b.attempt.submittedAt)-millis(a.attempt.submittedAt));
