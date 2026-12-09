@@ -83,6 +83,19 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
           link.href = destination.href;
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
+          link.addEventListener('click',event => {
+            if (event.defaultPrevented || event.button !== 0 || event.ctrlKey ||
+                event.metaKey || event.shiftKey || event.altKey) return;
+            const nativeWindow = [window.median?.window,window.gonative?.window]
+              .find(bridge => typeof bridge?.open === 'function');
+            if (!nativeWindow) return;
+            try {
+              nativeWindow.open(destination.href,'blank');
+              event.preventDefault();
+            } catch (error) {
+              console.warn('Could not open the Median exam window:',error);
+            }
+          });
           row.append(description,link);
         } else {
           row.append(description,action(attempt ? 'Resume Test' : 'Attempt Test',() => {
