@@ -322,6 +322,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     async function send() {
       if (run.sending || active!==run) return;
       run.sending=true;submit.disabled=true;fields.disabled=true;clearTimer();
+      const drawer=form.querySelector('dialog[open]');
+      if (drawer) drawer.close();
       status.textContent='Submitting…';
       try {
         await updateDoc(ownAttempt(run.test.id,run.uid),{ submittedAt:serverTimestamp(),
@@ -346,14 +348,35 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     if (examId && questionCount) {
       const sidebar=element('aside',null,'spark-attempt-sidebar');
       sidebar.append(element('h4','Question Navigator'),answerCount,questionNav);
+      const drawer=element('dialog',null,'spark-palette-sheet');
+      drawer.setAttribute('aria-label','Question Navigator');
+      const drawerBar=element('div',null,'spark-palette-bar');
+      const drawerBody=element('div',null,'spark-palette-body');
+      drawerBar.append(element('strong','Jump to a question'),action('Close',()=>drawer.close()));
+      drawer.append(drawerBar,drawerBody);
+      const jumpMenu=action('Questions',()=>{
+        drawerBody.append(sidebar);
+        drawer.showModal();
+      },'spark-test-button spark-mobile-palette');
+      jumpMenu.setAttribute('aria-haspopup','dialog');
+      drawer.addEventListener('close',()=>layout.append(sidebar));
+      questionNav.addEventListener('click',event=>{
+        if(drawer.open && event.target.closest('button')) drawer.close();
+      });
       const box=element('div',null,'spark-attempt-question');
       box.append(progress,fields,mark,controls);
       const layout=element('div',null,'spark-workspace-grid');
-      layout.append(box,sidebar);form.append(layout);
-      controls.append(previous,next);
+      layout.append(box,sidebar);form.append(layout,drawer);
+      controls.append(previous,jumpMenu,next);
       updateCount();showQuestion(0);
     }
-    form.append(submit,status);
+    if (examId) {
+      header.append(submit);
+      form.classList.add('spark-live-attempt');
+      form.append(status);
+    } else {
+      form.append(submit,status);
+    }
     form.addEventListener('submit',event=>{event.preventDefault();if (confirm('Submit your answers?')) void send();});
     root()?.replaceChildren(form);
     clearTimer();timer=setInterval(tick,250);tick();
