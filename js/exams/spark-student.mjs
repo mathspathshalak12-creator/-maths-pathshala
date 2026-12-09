@@ -50,6 +50,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     tests = [];
     scoreRows = [];
     root()?.replaceChildren();
+    document.getElementById('mp-latest-response-sheet')?.replaceChildren();
   }
   const paperRef = id => doc(db,'sparkTests',id);
   const ownAttempt = (id,uid) => doc(paperRef(id),'attempts',uid);
@@ -60,6 +61,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
 
   function list() {
     if (active || busy || !root()) return;
+    if(!examId&&!document.getElementById('mp-latest-response-sheet')){const home=document.getElementById('dash-found-content');if(home){const slot=element('div');slot.id='mp-latest-response-sheet';home.prepend(slot);}}
     if (examId) {
       const test = tests.find(item => item.id === examId);
       if (!test) { root().replaceChildren(element('p','This test is not assigned to your account.','cloud-exam-form')); return; }
@@ -157,7 +159,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
           item.style.borderLeft='4px solid '+(r.manuallyOverridden?'#64748b':!r.isAttempted?'#94a3b8':r.isCorrect?'#16a34a':'#dc2626'); item.append(body);details.append(item);
         });
       }else{
-        details.append(element('p','Correct answers and question-wise marks will appear after your teacher publishes the response sheet.'));
+        details.append(element('p','This result has no published question review yet. Ask your teacher to publish updated results for this paper.'));
       }
       card.append(details,action('Refresh Result',()=>void refresh()));box.append(card); const dashboard=document.getElementById('mp-latest-response-sheet'); if(dashboard)dashboard.replaceChildren(card.cloneNode(true)); const refreshButton=dashboard?.querySelector('button'); if(refreshButton)refreshButton.addEventListener('click',()=>void refresh());
     }
