@@ -4091,8 +4091,10 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 </div>
 </div>
 <div id="dash-found-content">
+<div id="mp-latest-response-sheet" aria-label="Latest Test Response Sheet" style="margin:14px 0;min-width:0;scroll-margin-top:20px"><section class="cloud-exam-form"><h3>Latest Test Response Sheet</h3><p>Loading your submitted tests…</p></section></div>
 <div id="student-portal-actions" aria-label="Student shortcuts">
   <button type="button" id="cloud-exams-shortcut" data-dash-target="mp-test-centre">Tests</button>
+  <button type="button" data-dash-target="mp-latest-response-sheet">Answer Sheet</button>
   <button type="button" data-dash-target="panel-notices">Notices</button>
   <button type="button" data-dash-target="panel-fees">Monthly Fees</button>
 </div>
@@ -5075,7 +5077,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   })();
 </script>
 <script type="module">
-  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=student-answer-copy-1";
+  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=response-sheet-visibility-2";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
