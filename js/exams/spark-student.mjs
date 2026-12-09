@@ -136,6 +136,10 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       row.append(description);
       box.append(row);
     }
+    for(const test of tests.filter(t=>t.absentResult&&!t.attempt?.submittedAt)){
+      const card=element('article',null,'mp-test-card');
+      card.append(element('h3',test.title),element('p','Absent · 0 / '+test.maxScore+' · Batch rank #'+test.absentResult.rank+' of '+test.absentResult.rankSize));box.append(card);
+    }
     const latest = tests.filter(t=>t.attempt?.submittedAt).sort((a,b)=>b.attempt.submittedAt.toMillis()-a.attempt.submittedAt.toMillis())[0];
     if(latest){
       const card=element('section',null,'cloud-exam-form');
@@ -180,6 +184,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         date:item.attempt.submittedAt.toDate().toISOString().slice(0,10),
         submittedMs:item.attempt.submittedAt.toMillis(),rank:item.attempt.rank,size:item.attempt.rankSize,
       }));
+      scoreRows.push(...rows.filter(t=>t.absentResult&&!t.attempt?.submittedAt).map(t=>({testId:t.id,name:t.title+' (Absent)',score:0,max:t.maxScore,date:t.absentResult.publishedAt.toDate().toISOString().slice(0,10),submittedMs:t.absentResult.publishedAt.toMillis(),rank:t.absentResult.rank,size:t.absentResult.rankSize,absent:true})));
       list();
       return scoreRows;
     } catch(error) {
