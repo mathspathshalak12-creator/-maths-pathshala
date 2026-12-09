@@ -141,24 +141,25 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       card.append(element('h3',test.title),element('p','Absent · 0 / '+test.maxScore+' · Batch rank #'+test.absentResult.rank+' of '+test.absentResult.rankSize));box.append(card);
     }
     const latest = tests.filter(t=>t.attempt?.submittedAt).sort((a,b)=>b.attempt.submittedAt.toMillis()-a.attempt.submittedAt.toMillis())[0];
+    document.getElementById('mp-latest-response-sheet')?.replaceChildren();
     if(latest){
       const card=element('section',null,'cloud-exam-form');
       card.append(element('h3','Latest Test Response Sheet'),element('p',latest.title));
       const attempt=latest.attempt;
       card.append(element('p',typeof attempt.score==='number'?'Score: '+attempt.score+' / '+latest.maxScore:'Result pending'));
-      const details=element('details');
+      const details=element('details'); details.open=true;
       details.append(element('summary','View Response Sheet'));
       if(typeof attempt.score==='number' && Array.isArray(attempt.responseSheet) && attempt.responseSheet.length){
         attempt.responseSheet.forEach((r,i)=>{
           const item=element('article',null,'mp-test-card');
           const body=element('div',null,'mp-test-card-info');
           body.append(element('h3','Q'+(i+1)+'. '+(r.questionPrompt||'')),element('p','Your answer: '+(r.selectedOptionText||r.textAnswer||(r.manuallyOverridden?'Manual evaluation':'Not attempted'))),element('p','Correct answer: '+(r.correctAnswerDisplay||'—')),element('p',(r.manuallyOverridden?'Manual marks':!r.isAttempted?'Unanswered':r.isCorrect?'Correct':'Incorrect')+' · '+r.marksAwarded+' / '+r.maxMarks));
-          item.append(body);details.append(item);
+          item.style.borderLeft='4px solid '+(r.manuallyOverridden?'#64748b':!r.isAttempted?'#94a3b8':r.isCorrect?'#16a34a':'#dc2626'); item.append(body);details.append(item);
         });
       }else{
         details.append(element('p','Correct answers and question-wise marks will appear after your teacher publishes the response sheet.'));
       }
-      card.append(details,action('Refresh Result',()=>void refresh()));box.append(card);
+      card.append(details,action('Refresh Result',()=>void refresh()));box.append(card); const dashboard=document.getElementById('mp-latest-response-sheet'); if(dashboard)dashboard.replaceChildren(card.cloneNode(true)); const refreshButton=dashboard?.querySelector('button'); if(refreshButton)refreshButton.addEventListener('click',()=>void refresh());
     }
     const legacy = document.getElementById('mp-test-list');
     if (legacy?.textContent.trim() === 'No Test Assigned') legacy.hidden = box.childElementCount>0;
