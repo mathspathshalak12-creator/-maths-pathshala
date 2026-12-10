@@ -4055,6 +4055,29 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 </style>
 <link rel="stylesheet" href="css/portal-update.css?v=student-refresh">
 <link rel="stylesheet" href="css/spark-tests.css?v=paper-review-1">
+<style id="mp-device-layout-final">
+/* Keep the original Median wrapper and browser layout on the same responsive CSS. */
+body > header > nav{box-sizing:border-box;width:100%;max-width:1240px;align-items:center}
+body > header > nav > .logo{min-width:0}
+body > header > nav > #student-login-btn{display:inline-flex!important;align-items:center;justify-content:center;flex:none;white-space:nowrap;min-height:44px;box-sizing:border-box}
+@media(max-width:1150px){
+body > header > nav{position:relative!important;display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important;gap:8px!important;padding:10px 12px!important;min-height:64px!important;max-width:100%!important}
+body > header > nav > .navlinks,body > header > nav > a.nav-cta:not(#student-login-btn){display:none!important}
+body > header > nav > .logo{flex:1 1 0%!important;min-width:0!important;white-space:normal!important;line-height:1.15!important;font-size:clamp(13px,3.5vw,19px)!important;gap:5px!important}
+body > header > nav > #student-login-btn{position:static!important;transform:none!important;margin:0!important;padding:8px 11px!important;font-size:12px!important;line-height:1.2!important;min-height:44px!important}
+body > header > nav > #hamburger-btn{display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;padding:0!important;margin:0!important}
+body > header > nav > #mobile-menu{display:none!important}
+body > header > nav > #mobile-menu.show{display:block!important;position:absolute!important;top:100%!important;left:0!important;right:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;max-height:75vh!important;overflow-y:auto!important;padding:12px 16px!important;background:#103b3a!important;z-index:1000}
+body > header > nav > #mobile-menu a{display:block!important;width:100%!important;box-sizing:border-box!important;white-space:normal!important;color:#fff!important;padding:12px 8px!important}
+body > header > nav > #mobile-menu a.nav-cta{display:flex!important;justify-content:center!important;min-height:44px!important}
+}
+@media(max-width:360px){body > header > nav{padding:8px!important;gap:5px!important}body > header > nav > .logo:before{display:none!important}body > header > nav > #student-login-btn{padding:7px!important;font-size:11px!important}}
+#login-modal{box-sizing:border-box!important;padding:12px!important;overflow-y:auto!important;overscroll-behavior:contain}
+#login-modal .login-modal-card{box-sizing:border-box!important;width:100%!important;max-width:400px!important;max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;padding:24px 20px!important;margin:auto!important}
+#login-modal input{box-sizing:border-box!important;max-width:100%!important;width:100%!important;min-height:48px!important;font-size:16px!important}
+#login-modal #login-submit-btn{display:flex!important;justify-content:center!important;min-height:46px!important;width:100%!important;box-sizing:border-box!important}
+#login-modal #login-msg{overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -4268,9 +4291,9 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 <div class="popup-badge">Student login</div>
 <h3>Log in to your dashboard</h3>
 <label style="margin-top:16px;">Email</label>
-<input id="login-email-input" placeholder="you@example.com" type="email"/>
+<input id="login-email-input" placeholder="you@example.com" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"/>
 <label>Password</label>
-<input id="login-password-input" placeholder="Enter your password" type="password"/>
+<input id="login-password-input" placeholder="Enter your password" type="password" autocomplete="current-password"/>
 <span class="forgot-pw-link" id="forgot-pw-link">Forgot password?</span>
 <button class="btn btn-primary" id="login-submit-btn" style="justify-content:center;">Login</button>
 <div class="login-msg" id="login-msg"></div>
@@ -5449,8 +5472,11 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
     if(e.target === loginModal){ loginModal.classList.remove('show'); }
   });
 
+  let studentLoginInFlight = false;
+  let studentLoginRetryAfter = 0;
   async function submitStudentLogin(){
-    await authPersistenceReady;
+    if(studentLoginInFlight) return;
+    if(Date.now() < studentLoginRetryAfter){ showLoginMsg('Login temporarily limited by Firebase. Please try again later.', 'error'); return; }
     const email = document.getElementById('login-email-input').value.trim().toLowerCase();
     const password = document.getElementById('login-password-input').value;
     if(!email || !password){
@@ -5459,14 +5485,17 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
     }
 
     const btn = document.getElementById('login-submit-btn');
+    studentLoginInFlight = true;
     btn.disabled = true; btn.textContent = "Logging in...";
     try{
+      await authPersistenceReady;
       await signInWithEmailAndPassword(auth, email, password);
       loginModal.classList.remove('show');
       showLoginMsg('', '');
     }catch(err){
       console.error('Student login error:', err);
       const code = String(err?.code || '');
+      if(code === 'auth/too-many-requests') studentLoginRetryAfter = Date.now() + 60000;
       const message =
         code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found'
           ? 'Login failed — please check your email and password.'
@@ -5477,12 +5506,13 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
               : 'Login failed — ' + (err?.message || 'please try again.');
       showLoginMsg(message, 'error');
     }finally{
+      studentLoginInFlight = false;
       btn.disabled = false; btn.textContent = "Login";
     }
   }
   document.getElementById('login-submit-btn').addEventListener('click', submitStudentLogin);
   document.getElementById('login-password-input').addEventListener('keydown', (e) => {
-    if(e.key === 'Enter') submitStudentLogin();
+    if(e.key === 'Enter' && !e.repeat){ e.preventDefault(); submitStudentLogin(); }
   });
 
   document.getElementById('forgot-pw-link').addEventListener('click', () => {
