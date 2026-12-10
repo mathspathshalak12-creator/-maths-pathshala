@@ -504,6 +504,7 @@
         <a href="#student-directory" class="student-nav-item">Students</a>
         <a href="#attendance-calendar-section" class="student-nav-item">Attendance</a>
         <a href="#collections-section" class="student-nav-item">Fees</a>
+        <a href="#teacher-note-form" class="student-nav-item">Teacher Notes</a>
         <a href="#students-section" class="student-nav-item">Notices</a>
       </nav>
       <div class="sidebar-note">Primary focus: <b>Offline coaching</b><br>Class 9–10: PCM · Class 11–12: Mathematics<br>Home tuition: Classes 1–8 all subjects · Classes 9–10 PCM</div>
@@ -795,6 +796,27 @@
     </div>
 
     <div class="card" id="students-section">
+      <form id="teacher-note-form">
+        <h2>Teacher Notes</h2>
+        <label for="tn-audience">Send to</label>
+        <select id="tn-audience"><option value="batch">One batch</option><option value="selected">Selected students</option><option value="all">All students</option></select>
+        <div id="tn-batch-fields" class="row2">
+          <label>Class<select id="tn-class"><option value="">Choose class</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+          <label>Batch<select id="tn-batch"><option value="">Choose batch</option></select></label>
+        </div>
+        <div id="tn-selected" hidden>
+          <label for="tn-search">Find a student by name or email</label>
+          <input id="tn-search" list="tn-roster" autocomplete="off"><datalist id="tn-roster"></datalist>
+          <button type="button" class="btn btn-secondary" id="tn-add">Add student</button>
+          <ul id="tn-people"></ul>
+        </div>
+        <label for="tn-message">Message from the teacher</label>
+        <textarea id="tn-message" required rows="3" maxlength="1500"></textarea>
+        <label for="tn-until">Show through (optional)</label><input type="date" id="tn-until">
+        <button class="btn" id="tn-send">Send to batch</button>
+        <button type="button" class="btn btn-secondary" hidden id="tn-cancel">Cancel edit</button>
+      </form>
+      <hr style="margin:24px 0">
       <h2>Post a Notice</h2>
       <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Choose who should see this — everyone, or just one batch.</p>
       <label>Send to</label>
@@ -2618,6 +2640,96 @@
   document.getElementById('mp-p3-send-notice')?.addEventListener('click',mpP3Publish);
   document.getElementById('mp-p3-save-communication')?.addEventListener('click',mpP3Communication);
 
+  const tn = key => document.getElementById('tn-' + key);
+  const selectedPeople = new Set();
+  let editingTeacherNote = null;
+
+  function updateTeacherForm(){
+    const scope = tn('audience').value;
+    tn('batch-fields').style.display = scope === 'batch' && !editingTeacherNote ? 'grid' : 'none';
+    tn('selected').hidden = scope !== 'selected' || !!editingTeacherNote;
+    tn('audience').disabled = !!editingTeacherNote;
+    tn('cancel').hidden = !editingTeacherNote;
+    tn('send').textContent = editingTeacherNote ? 'Save note' : scope === 'selected'
+      ? 'Send to ' + selectedPeople.size + ' selected' : scope === 'all' ? 'Send to all students' : 'Send to batch';
+    tn('people').replaceChildren();
+    for(const email of selectedPeople){
+      const row = document.createElement('li');
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.onclick = () => { selectedPeople.delete(email); updateTeacherForm(); };
+      row.append(email + ' ', remove);
+      tn('people').append(row);
+    }
+  }
+
+  function resetTeacherNoteForm(){
+    editingTeacherNote = null;
+    document.getElementById('teacher-note-form').reset();
+    selectedPeople.clear();
+    populateTargetBatchSelect('tn-class','tn-batch');
+    updateTeacherForm();
+  }
+
+  function editTeacherNote(id,data){
+    editingTeacherNote = id;
+    tn('audience').value = data.audience;
+    tn('message').value = data.message;
+    tn('until').value = data.showThrough || '';
+    updateTeacherForm();
+    tn('message').focus();
+  }
+  tn('audience').onchange = updateTeacherForm;
+  tn('class').onchange = () => populateTargetBatchSelect('tn-class','tn-batch');
+  tn('search').oninput = () => {
+    const term = tn('search').value.trim().toLowerCase();
+    const matches = term ? allStudentsCache.filter(s => (s.data.name + ' ' + s.id).toLowerCase().includes(term)).slice(0,30) : [];
+    tn('roster').replaceChildren(...matches.map(s => new Option(s.data.name || s.id,s.id)));
+  };
+  tn('add').onclick = () => {
+    const email = tn('search').value.trim().toLowerCase();
+    if(!allStudentsCache.some(s => s.id.toLowerCase() === email)) return showToast('Choose a student from the results.');
+    selectedPeople.add(email);
+    tn('search').value = '';
+    updateTeacherForm();
+  };
+  tn('cancel').onclick = resetTeacherNoteForm;
+  document.getElementById('teacher-note-form').onsubmit = async event => {
+    event.preventDefault();
+    if(tn('send').disabled) return;
+    const message = tn('message').value.trim();
+    if(!message) return showToast('Enter a message.');
+    const fields = {message,showThrough:tn('until').value};
+    const audience = tn('audience').value;
+    const targetClass = audience === 'batch' ? tn('class').value : '';
+    const targetBatch = audience === 'batch' ? tn('batch').value : '';
+    tn('send').disabled = true;
+    try{
+      if(editingTeacherNote){
+        await updateDoc(doc(db,'notices',editingTeacherNote),fields);
+      }else{
+        if(audience === 'batch' && (!targetClass || !targetBatch)) return showToast('Choose a class and batch.');
+        const recipients = audience === 'selected' ? [...selectedPeople] : [...new Set(getTargetEmails(targetClass,targetBatch).map(x => x.toLowerCase()))];
+        if(!recipients.length) return showToast('Choose an audience with enrolled students.');
+        const notes = collection(db,'notices');
+        const payload = {...fields,kind:'teacherNote',title:'From your teacher',createdAt:serverTimestamp(),audience,targetClass,targetBatch};
+        if(audience === 'selected'){
+          if(recipients.length > 500) return showToast('Choose up to 500 individuals per send, or select a batch.');
+          const batch = writeBatch(db);
+          for(const email of recipients) batch.set(doc(notes),{...payload,recipientEmails:[email]});
+          await batch.commit();
+        }else{
+          await addDoc(notes,{...payload,recipientEmails:recipients});
+        }
+      }
+      resetTeacherNoteForm();
+      showToast('Teacher note saved.');
+      await loadNotices();
+    }catch(error){ showToast('Could not save teacher note: ' + error.message); }
+    finally{ tn('send').disabled = false; }
+  };
+
   let editingNoticeId = null;
 
   function resetNoticeForm(){
@@ -2664,7 +2776,7 @@
           setDoc(doc(db, 'notices', docSnap.id), { recipientEmails: recipients }, { merge:true }).catch(()=>{});
         }
         const dateStr = data.createdAt ? data.createdAt.toDate().toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '';
-        const targetStr = data.targetClass
+        const targetStr = data.kind === 'teacherNote' && data.audience === 'selected' ? data.recipientEmails.join(', ') : data.targetClass
           ? `Class ${data.targetClass}${data.targetBatch ? ' · ' + data.targetBatch : ' (all batches)'}`
           : 'All students';
         const item = document.createElement('div');
@@ -2673,7 +2785,7 @@
           <div>
             <div class="notice-title">${escapeHtml(data.title)}</div>
             <div class="notice-msg">${escapeHtml(data.message)}</div>
-            <div class="notice-date">${dateStr} · <span style="color:var(--amber-dark);font-weight:600;">${targetStr}</span></div>
+            <div class="notice-date">${dateStr} · <span style="color:var(--amber-dark);font-weight:600;">${escapeHtml(targetStr)}</span></div>
           </div>
           <div style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
             <button type="button" class="notice-edit-btn" style="color:var(--navy);font-size:12px;cursor:pointer;font-weight:600;background:none;border:none;">Edit</button>
@@ -2681,7 +2793,8 @@
           </div>
         `;
         item.querySelector('.notice-edit-btn')?.addEventListener('click', () => {
-          startNoticeEdit(docSnap.id, data);
+          if(data.kind === 'teacherNote') editTeacherNote(docSnap.id,data);
+          else startNoticeEdit(docSnap.id, data);
         });
         item.querySelector('.notice-delete').addEventListener('click', async () => {
           await deleteDoc(doc(db, "notices", docSnap.id));
@@ -2784,6 +2897,7 @@
   // BATCH CORE — single source of truth for every admin dropdown
   // =========================
   function refreshAllBatchDependentDropdowns(){
+    populateTargetBatchSelect('tn-class','tn-batch');
     try { updateBatchDropdown(); } catch(e){ console.warn('Student batch dropdown refresh failed:', e); }
     try { populateTargetBatchSelect('notice-target-class','notice-target-batch'); } catch(e){ console.warn('Notice batch dropdown refresh failed:', e); }
     try { populateTargetBatchSelect('homework-target-class','homework-target-batch'); } catch(e){ console.warn('Homework batch dropdown refresh failed:', e); }

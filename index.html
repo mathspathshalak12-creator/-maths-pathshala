@@ -4053,7 +4053,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 #student-dashboard .mp-p3-notification-list:empty{display:none}
 #student-dashboard #dash-notices:not(:empty){margin-bottom:10px}
 </style>
-<link rel="stylesheet" href="css/portal-update.css?v=student-refresh">
+<link rel="stylesheet" href="css/portal-update.css?v=student-focus-1">
 <link rel="stylesheet" href="css/spark-tests.css?v=paper-review-1">
 <style id="mp-device-layout-final">
 /* Keep the original Median wrapper and browser layout on the same responsive CSS. */
@@ -4127,6 +4127,12 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 </div>
 <div id="dash-found-content">
+<div class="student-focus">
+  <section class="focus-today"><h2>Today</h2><p id="focus-task">Your learning plan</p>
+    <button type="button" data-dash-target="panel-learning-hub" id="focus-open">Open Learning Hub</button>
+  </section>
+  <section class="focus-note"><h2>From your teacher</h2><div id="focus-notes" aria-live="polite"></div></section>
+</div>
 <div id="student-portal-actions" aria-label="Student shortcuts">
   <button type="button" id="cloud-exams-shortcut" data-dash-target="mp-test-centre">Tests</button>
   <button type="button" data-dash-target="panel-notices">Notices</button>
@@ -4154,7 +4160,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <div id="mp-p2-upcoming-tests"><div class="mp-p2-empty">No upcoming tests scheduled.</div></div>
 </div>
 <div class="mp-p2-card">
-<div class="mp-p2-head"><div><h4>📝 Homework</h4><p>Assignments and due dates.</p></div><span class="mp-p2-pill" id="mp-p2-homework-count">0 active</span></div>
+<div id="student-homework" class="mp-p2-head"><div><h4>📝 Homework</h4><p>Assignments and due dates.</p></div><span class="mp-p2-pill" id="mp-p2-homework-count">0 active</span></div>
 <div class="mp-p2-study-plan" id="mp-p2-homework-snapshot"><div class="mp-p2-empty">No active homework.</div></div>
 </div>
 <div class="mp-p2-card">
@@ -4226,9 +4232,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 <nav class="mp-dash-mobile-nav" aria-label="Mobile dashboard navigation">
   <button type="button" class="is-active" data-dash-target="dash-found-content"><span>⌂</span><small>Home</small></button>
-  <button type="button" data-dash-target="panel-learning-hub"><span>▤</span><small>Learning</small></button>
-  <button type="button" data-dash-target="panel-performance"><span>▥</span><small>Results</small></button>
-  <button type="button" data-dash-target="panel-daily"><span>▦</span><small>Attendance</small></button>
+  <button type="button" data-dash-target="student-homework"><span>▤</span><small>Homework</small></button>
+  <button type="button" data-dash-target="panel-performance"><span>▥</span><small>Progress</small></button>
 </nav>
 </div>
 </div>
@@ -5111,7 +5116,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   })();
 </script>
 <script type="module">
-  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=republication-3";
+  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=student-focus-1";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
@@ -5586,6 +5591,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
     } else {
       if(dashboardAutoRefreshTimer){ clearInterval(dashboardAutoRefreshTimer); dashboardAutoRefreshTimer = null; }
+      document.getElementById('focus-notes').replaceChildren();
+      document.getElementById('dash-found-content').style.display='none';
       cloudExams?.reset();
       sparkTests.reset();
       isLoggedIn = false;
@@ -5646,14 +5653,36 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     popup.setAttribute('aria-hidden','true');
   }
 
+  function renderTeacherNotes(notes){
+    const host = document.getElementById('focus-notes');
+    host.replaceChildren();
+    if(!notes.length){ host.textContent = 'No current teacher notes.'; return; }
+    notes.sort((a,b) => Number(b.audience === 'selected') - Number(a.audience === 'selected'));
+    const more = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'More notes (' + (notes.length - 1) + ')';
+    more.append(summary);
+    notes.forEach((note,index) => {
+      const entry = document.createElement('article');
+      const label = document.createElement('small');
+      const date = note.createdAt?.toDate?.().toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+      label.textContent = [note.audience === 'selected' ? 'Just for you' : note.audience === 'batch' ? 'Batch note' : 'Institute update',date].filter(Boolean).join(' · ');
+      const body = document.createElement('p');
+      body.textContent = note.message;
+      entry.append(label,body);
+      (index ? more : host).append(entry);
+    });
+    if(notes.length > 1) host.append(more);
+  }
+
   async function loadNotices(){
     const box = document.getElementById('dash-notices');
     try{
-      if(!auth.currentUser || !currentStudentClass){ box.innerHTML = ''; return; }
+      if(!auth.currentUser){ box.innerHTML = ''; return; }
       const email = auth.currentUser.email.toLowerCase();
       const q = query(collection(db, "notices"), where("recipientEmails", "array-contains", email));
       const snap = await getDocs(q);
-      if(snap.empty){ box.innerHTML = ''; return; }
+      if(auth.currentUser?.email?.toLowerCase() !== email) return;
       box.innerHTML = '';
       let shown = 0;
       let latestForStudent = null;
@@ -5662,7 +5691,10 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
         const bt = b.data().createdAt?.toMillis?.() || 0;
         return bt - at;
       });
+      const today = new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
+      renderTeacherNotes(docs.map(d => d.data()).filter(n => n.kind === 'teacherNote' && noticeMatchesCurrentStudent(n) && (!n.showThrough || n.showThrough >= today)));
       docs.forEach(docSnap => {
+        if(docSnap.data().kind === 'teacherNote') return;
         if(shown >= 3) return;
         const data = docSnap.data();
         if(!noticeMatchesCurrentStudent(data)) return;
@@ -5696,6 +5728,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       }
     } catch(err){
       box.innerHTML = '';
+      document.getElementById('focus-notes').textContent = 'Teacher notes could not load. Tap Refresh to retry.';
     }
   }
 
@@ -5977,6 +6010,20 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const bh=document.getElementById('dash-batch-highlight'); const bhText=[data.class?`Class ${data.class}`:'',data.batchName||'',data.batchTiming||''].filter(Boolean).join(' · '); bh.textContent=bhText?`🎓 ${bhText}`:''; bh.style.display=bhText?'inline-block':'none';
     renderMonthlyFeeStatus(document.getElementById('dash-monthly-fee-list'), monthlyBillingRecords(data));
     const syncedNextTest=mpP3NextTest(data);
+    const sparkFocus = sparkTests.dashboardFocus();
+    const liveExam = cloudExamItems.find(item => item.state === 'started' || item.state === 'live');
+    const legacyExam = (Array.isArray(data.assignedTests) ? data.assignedTests : []).find(t => !t.attempted && !data.testScores.some(s => s.testId === t.id));
+    const pending = cloudExamItems.find(item => item.state === 'submitted');
+    let task = {text:syncedNextTest.raw || 'Check your homework and study material.',button:'Open Learning Hub',target:'panel-learning-hub'};
+    if(sparkFocus?.active) task = sparkFocus;
+    else if(liveExam || legacyExam) task = {text:'Test available · ' + ((liveExam || legacyExam).title || 'Assigned test'),button:'Open Test Centre'};
+    else if(sparkFocus) task = sparkFocus;
+    else if(pending) task = {text:'Submitted · ' + pending.title,button:pending.score ? 'View result' : 'Open Test Centre',target:pending.score ? 'panel-performance' : 'mp-test-centre'};
+    document.getElementById('focus-task').textContent = task.text;
+    const action = document.getElementById('focus-open');
+    action.dataset.activeExam = String(!!(sparkFocus?.active || liveExam || legacyExam));
+    action.textContent = task.button;
+    action.dataset.dashTarget = task.target || 'mp-test-centre';
     if(syncedNextTest.raw && auth.currentUser){
       const signature=auth.currentUser.email.toLowerCase()+'|'+syncedNextTest.raw;
       if(!popupAlreadyShown('test', signature)){
@@ -5996,8 +6043,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const currentMonthCounted=currentMonthLog.filter(e=>e.status==='Present'||e.status==='Absent').length;
     const currentMonthPct=currentMonthCounted?Math.round(currentMonthPresent/currentMonthCounted*100):0;
     const streak=calculateStreak(currentMonthLog);
-    animateNumberTo(document.getElementById('dash-kpi-attendance'), currentMonthLog.length?currentMonthPct:0, currentMonthLog.length?'%':'—', !currentMonthLog.length);
-    document.getElementById('dash-kpi-attendance-sub').textContent=currentMonthLog.length?monthLabel(currentMonthKey):'No classes yet this month';
+    animateNumberTo(document.getElementById('dash-kpi-attendance'), currentMonthCounted?currentMonthPct:0, currentMonthCounted?'%':'—', !currentMonthCounted);
+    document.getElementById('dash-kpi-attendance-sub').textContent=currentMonthCounted ? currentMonthPresent + ' of ' + currentMonthCounted + ' marked classes attended' : 'Attendance pending';
     document.getElementById('dash-kpi-streak').textContent=streak?`🔥 ${streak}`:'—';
     renderDailyAttendance(log);
     const stats=data.batchStats||{};
@@ -6187,6 +6234,13 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     }
 
     const hw=Array.isArray(homeworkItems)?homeworkItems.filter(h=>{const n=mpP2DayDiff(h.dueDate);return !h.dueDate||n===null||n>=0;}).slice(0,4):[];
+    const dueToday = homeworkItems.find(h => mpP2DayDiff(h.dueDate) === 0);
+    const focusAction = document.getElementById('focus-open');
+    if(dueToday && focusAction.dataset.activeExam === 'false'){
+      document.getElementById('focus-task').textContent = 'Due today · ' + (dueToday.title || 'Homework');
+      focusAction.textContent = 'View homework';
+      focusAction.dataset.dashTarget = 'student-homework';
+    }
     const hc=document.getElementById('mp-p2-homework-count'); if(hc) hc.textContent=`${hw.length} active`;
     const hb=document.getElementById('mp-p2-homework-snapshot');
     if(hb){
@@ -6201,19 +6255,19 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   }
 
   async function refreshPhase2LearningHub(){
-    if(!auth.currentUser) return;
+    const email = auth.currentUser?.email?.toLowerCase();
+    if(!email) return;
     try{
-      const snap=await getDoc(doc(db,'students',auth.currentUser.email.toLowerCase()));
+      const snap=await getDoc(doc(db,'students',email));
       if(!snap.exists()) return;
       const data=snap.data()||{};
-      const email=auth.currentUser.email.toLowerCase();
       let homeworkItems=[];
       try{
         const q=query(collection(db,'homework'),where('recipientEmails','array-contains',email));
         const hs=await getDocs(q);
-        homeworkItems=hs.docs.map(d=>d.data()).filter(matchesStudentTarget).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)).slice(0,8);
+        homeworkItems=hs.docs.map(d=>d.data()).filter(matchesStudentTarget).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
       }catch(e){ console.warn('Phase 2 homework snapshot unavailable',e); }
-      renderPhase2LearningHub(data,homeworkItems);
+      if(auth.currentUser?.email?.toLowerCase() === email) renderPhase2LearningHub(data,homeworkItems);
     }catch(err){console.warn('Phase 2 learning hub unavailable',err);}
   }
   window.mpRefreshPhase2LearningHub=refreshPhase2LearningHub;
@@ -6355,6 +6409,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const targetId=button.getAttribute('data-dash-target');
     const target=document.getElementById(targetId);
     if(!target) return;
+    if(button.id === 'focus-open' && target.matches('.spark-review-card')) target.querySelector('details').open = true;
     target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
     root.querySelectorAll('.mp-dash-side-links button,.mp-dash-mobile-nav button').forEach(item=>item.classList.toggle('is-active',item.getAttribute('data-dash-target')===targetId));
   });

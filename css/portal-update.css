@@ -100,3 +100,22 @@ body.student-logged-in #student-dashboard { background:#eef5f2 !important; }
   #student-dashboard #student-portal-actions { gap:6px; }
   #student-dashboard #student-portal-actions button { padding:9px 12px; }
 }
+
+#student-dashboard .student-focus {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  margin-bottom:16px;
+}
+.student-focus section { padding:18px; border-radius:16px; overflow-wrap:anywhere; }
+.student-focus h2 { margin:0 0 8px; font-size:1.1rem; }
+.student-focus p { margin:6px 0 12px; white-space:pre-line; line-height:1.5; }
+.focus-today { background:#173958; color:white; }
+.focus-today button { background:white; color:#173958; border:0; border-radius:9px; padding:10px 14px; font-weight:700; cursor:pointer; }
+.focus-note { color:#493916; border:1px solid #e5d6b3; background:#fffaf0; }
+.focus-note summary { cursor:pointer; font-weight:600; }
+.focus-note details article { border-top:1px solid #e5d6b3; padding-top:8px; }
+@media(max-width:680px){
+  #student-dashboard .student-focus {grid-template-columns:1fr;}
+  body.student-logged-in #student-dashboard .mp-dash-mobile-nav {grid-template-columns:repeat(4,minmax(0,1fr))!important;}
+}

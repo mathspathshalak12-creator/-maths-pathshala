@@ -75,6 +75,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const attempt = test.attempt;
     const card = element('section',null,'cloud-exam-form');
     card.classList.add('spark-review-card');
+    if(placement === 'centre') card.id = 'review-' + test.id;
     card.append(element('h3',test.title||'Submitted Test'),
       element('p',typeof attempt.score==='number'
         ? 'Score: '+attempt.score+' / '+test.maxScore : 'Submitted · Result pending'));
@@ -665,5 +666,16 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     clearTimer();timer=setInterval(tick,250);tick();
   }
 
-  return { refresh,reset };
+  function dashboardFocus(){
+    const now = Date.now();
+    const open = tests.filter(t => !t.attemptUnavailable && !t.attempt?.submittedAt && t.live && starts(t)<=now && now<ends(t));
+    const current = open.find(t => t.attempt) || open[0];
+    if(current) return {active:true,text:(current.attempt ? 'In progress · ' : 'Live test · ') + current.title,button:'Open Test Centre'};
+    const upcoming = tests.filter(t => t.live && !t.attempt?.submittedAt && starts(t)>now).sort((a,b)=>starts(a)-starts(b))[0];
+    if(upcoming) return {text:upcoming.title + ' · ' + indiaTime(starts(upcoming)),button:'View test schedule'};
+    const last = tests.filter(t => t.attempt?.submittedAt).sort((a,b)=>millis(b.attempt.submittedAt)-millis(a.attempt.submittedAt))[0];
+    if(last) return {target:'review-' + last.id,text:last.title + ' · Submitted ' + indiaTime(millis(last.attempt.submittedAt)),button:last.attempt.responseSheet?.length ? 'Review my answers' : 'View submission'};
+    return null;
+  }
+  return { refresh,reset,dashboardFocus };
 }
