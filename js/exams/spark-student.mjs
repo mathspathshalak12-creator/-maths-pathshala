@@ -698,5 +698,10 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     if(last) return {target:'review-' + last.id,text:last.title + ' · Submitted ' + indiaTime(millis(last.attempt.submittedAt)),button:last.attempt.responseSheet?.length ? 'Review my answers' : 'View submission'};
     return null;
   }
-  return { refresh,reset,dashboardFocus };
+  function weekSchedule(){
+    return tests.filter(t => t.live && !t.attempt?.submittedAt && Number.isFinite(starts(t)) && Date.now() < ends(t))
+      .map(t => ({title:t.title,kind:'Test',date:new Date(starts(t)).toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'}),
+        time:new Date(starts(t)).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}),target:'mp-test-centre'}));
+  }
+  return { refresh,reset,dashboardFocus,weekSchedule };
 }

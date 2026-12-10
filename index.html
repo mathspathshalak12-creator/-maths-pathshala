@@ -4053,7 +4053,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 #student-dashboard .mp-p3-notification-list:empty{display:none}
 #student-dashboard #dash-notices:not(:empty){margin-bottom:10px}
 </style>
-<link rel="stylesheet" href="css/portal-update.css?v=student-focus-2">
+<link rel="stylesheet" href="css/portal-update.css?v=study-week-1">
 <link rel="stylesheet" href="css/spark-tests.css?v=paper-review-1">
 <style id="mp-device-layout-final">
 /* Keep the original Median wrapper and browser layout on the same responsive CSS. */
@@ -4094,7 +4094,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
-<div id="student-dashboard">
+<div id="student-dashboard" class="study-desk">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="mp-icon-home" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></symbol><symbol id="mp-icon-tests" viewBox="0 0 24 24"><path d="M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 13l2 2 5-5"/></symbol><symbol id="mp-icon-book" viewBox="0 0 24 24"><path d="M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2z M12 6v15"/></symbol><symbol id="mp-icon-chart" viewBox="0 0 24 24"><path d="M3 3v17h18 M6 15l5-5 4 2 5-7"/></symbol><symbol id="mp-icon-note" viewBox="0 0 24 24"><path d="M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4"/></symbol><symbol id="mp-icon-bell" viewBox="0 0 24 24"><path d="M4 17l2-3v-4a6 6 0 0 1 12 0v4l2 3z M10 20q2 3 4 0"/></symbol><symbol id="mp-icon-calendar" viewBox="0 0 24 24"><path d="M3 6h18v15H3z M7 3v6 M17 3v6 M3 11h18"/></symbol><symbol id="mp-icon-fees" viewBox="0 0 24 24"><path d="M3 6h18v14H3z M3 10h18 M15 16h3"/></symbol></svg>
 <div class="wrap">
 <div class="student-lms-shell mp-premium-dashboard-shell">
@@ -4129,7 +4129,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 <div id="dash-found-content">
 <div class="student-focus">
-  <section class="focus-today"><svg class="focus-curve" aria-hidden="true" viewBox="0 0 140 100"><path d="M0 83h140 M70 0v100 M5 8Q70 157 135 8"/></svg><h2>Today</h2><p id="focus-task">Your learning plan</p>
+  <section class="focus-today"><svg class="focus-curve" aria-hidden="true" viewBox="0 0 140 100"><path d="M0 83h140 M70 0v100 M5 8Q70 157 135 8"/></svg><div class="desk-dateline"><h2>Today</h2><time id="desk-date"></time></div><p id="focus-task">Your learning plan</p>
     <button type="button" data-dash-target="panel-learning-hub" id="focus-open">Open Learning Hub</button>
   </section>
   <section class="focus-note"><h2><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-note"/></svg>From your teacher</h2><div id="focus-notes" aria-live="polite"></div></section>
@@ -4145,6 +4145,11 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <div class="student-kpi kpi-clickable" data-scroll-target="panel-daily"><span>Current streak</span><strong id="dash-kpi-streak">—</strong><small>Consecutive present classes</small></div>
 <div class="student-kpi kpi-clickable" data-scroll-target="panel-performance"><span>Recent test rank</span><strong id="dash-kpi-rank">—</strong><small id="dash-kpi-rank-sub">Based on the latest test</small></div>
 </div>
+<section class="desk-week" aria-labelledby="desk-week-title">
+  <div class="desk-week-head"><h2 id="desk-week-title">My week</h2><span id="desk-week-range"></span></div>
+  <div id="desk-week-days" aria-label="Choose a day"></div>
+  <div id="desk-week-agenda" aria-live="polite">Loading your schedule…</div>
+</section>
 <div class="student-main-grid">
 <div class="student-panel student-panel-wide" id="panel-notices" hidden>
 <div class="student-panel-head"><div><span class="panel-kicker">ANNOUNCEMENTS</span><h3>Notices &amp; Updates</h3></div></div>
@@ -4212,11 +4217,11 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 <button class="mp-att-cal-btn mp-att-today-btn" id="mp-att-today" type="button">Today</button>
 </div>
+<div class="mp-att-summary" id="mp-att-summary"></div>
 <div class="mp-att-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
 <div class="mp-att-grid" id="mp-att-grid"></div>
-<div class="mp-att-summary" id="mp-att-summary"></div>
 <div class="mp-att-legend">
-<span>🟢 Present</span><span>🔴 Absent</span><span>⚪ No Class</span><span>🟡 Not Recorded</span>
+<span>✓ Present</span><span>× Absent</span><span>– No class</span><span>· Not recorded</span>
 </div>
 </div>
 </div>
@@ -5117,7 +5122,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   })();
 </script>
 <script type="module">
-  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=student-focus-2";
+  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=study-week-1";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
@@ -5883,7 +5888,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
     const counted=present+absent;
     const pct=counted?Math.round(present/counted*100):0;
-    summary.innerHTML=`<span>✓ Present: ${present}</span><span>✕ Absent: ${absent}</span><span>⚪ No Class: ${noClass}</span><span>🟡 Not Recorded: ${unmarked}</span><span>Attendance: ${pct}%</span>`;
+    summary.innerHTML=`<strong>${counted ? pct+'%' : '—'}<small>Attendance</small></strong><span><b>${present}</b> Present</span><span><b>${absent}</b> Absent</span><span><b>${noClass}</b> No class</span><span><b>${unmarked}</b> Not recorded</span>`;
 
     const prev=document.getElementById('mp-att-prev');
     const next=document.getElementById('mp-att-next');
@@ -6005,6 +6010,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     data.testScores = [...(Array.isArray(data.testScores) ? data.testScores : []).filter(old=>!onlineIds.has(old.testId)), ...new Map(onlineScores.map((score,index)=>[score.testId||'online-'+index,score])).values()];
     foundContent.style.display='block';
     notFoundContent.style.display='none';
+    document.getElementById('desk-date').textContent = new Intl.DateTimeFormat('en-IN',{weekday:'short',day:'numeric',month:'short',timeZone:'Asia/Kolkata'}).format(new Date());
     const hour = Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
     document.getElementById('dash-greeting').textContent = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
     document.getElementById('dash-name').textContent=data.name||'Student'; document.getElementById('dash-avatar').textContent=(data.name||'S').trim().charAt(0).toUpperCase();
@@ -6223,9 +6229,68 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   }
   function mpP2SafeUrl(url){return /^https?:\/\//i.test(String(url||'').trim())?dashEscapeHtml(String(url).trim()):'';}
 
+  function renderStudyWeek(tests,homework){
+    const days = document.getElementById('desk-week-days');
+    const agenda = document.getElementById('desk-week-agenda');
+    const today = new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
+    const start = new Date(today + 'T12:00:00');
+    const scheduled = [...sparkTests.weekSchedule(), ...tests.map(t => ({...t,kind:'Test',target:'mp-p2-upcoming-tests'})),
+      ...homework.map(h => ({title:h.title,date:h.dueDate,kind:'Homework',target:'student-homework'}))];
+    const items = scheduled.map(item => ({...item,day:attendanceDateKey(mpP2ParseDate(item.date))})).filter(item => item.date && item.day);
+    const week = Array.from({length:7},(_,i) => {
+      const date = new Date(start);
+      date.setDate(start.getDate()+i);
+      return {date,key:attendanceDateKey(date)};
+    });
+    const label = date => date.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+    document.getElementById('desk-week-range').textContent = label(start) + ' – ' + label(week[6].date);
+    const owner = auth.currentUser?.uid;
+    const previous = days.dataset.owner === owner && days.dataset.selected;
+    const initial = week.find(d => d.key === previous) || week.find(d => items.some(i => i.day === d.key)) || week[0];
+    const focused = days.contains(document.activeElement) && document.activeElement.dataset.day;
+    days.dataset.owner = owner || '';
+    days.replaceChildren();
+    function select(key){
+      days.dataset.selected = key;
+      for(const button of days.children) button.setAttribute('aria-pressed',String(button.dataset.day === key));
+      agenda.replaceChildren();
+      const matches = items.filter(i => i.day === key);
+      for(const item of matches){
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.dashTarget = item.target;
+        const type = document.createElement('small');
+        type.textContent = item.kind;
+        const title = document.createElement('strong');
+        title.textContent = [item.title || item.kind,item.time].filter(Boolean).join(' · ');
+        button.append(type,title);
+        agenda.append(button);
+      }
+      if(!matches.length) agenda.textContent = 'No tests or homework scheduled for ' + label(new Date(key+'T12:00:00')) + '.';
+    }
+    for(const {date,key} of week){
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.day = key;
+      const count = items.filter(i => i.day === key).length;
+      button.classList.toggle('has-events',count > 0);
+      button.setAttribute('aria-label',label(date) + ', ' + count + ' scheduled');
+      const day = document.createElement('small');
+      day.textContent = date.toLocaleDateString('en-IN',{weekday:'short'});
+      const num = document.createElement('strong');
+      num.textContent = date.getDate();
+      button.append(day,num);
+      button.onclick = () => select(key);
+      days.append(button);
+      if(key === focused) button.focus({preventScroll:true});
+    }
+    select(initial.key);
+  }
+
   function renderPhase2LearningHub(data, homeworkItems){
     const tests=Array.isArray(data?.upcomingTests)?data.upcomingTests.slice():[];
     tests.sort((a,b)=>(mpP2ParseDate(a.date)?.getTime()||0)-(mpP2ParseDate(b.date)?.getTime()||0));
+    renderStudyWeek(tests,homeworkItems);
     const upcoming=tests.filter(t=>{const n=mpP2DayDiff(t.date);return n!==null&&n>=0;}).slice(0,6);
     const testBox=document.getElementById('mp-p2-upcoming-tests');
     const testCount=document.getElementById('mp-p2-test-count');
