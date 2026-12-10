@@ -4091,6 +4091,19 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 #seats-popup,#notice-popup{box-sizing:border-box!important;padding:12px!important;overflow-y:auto!important}
 #seats-popup .popup-card,#notice-popup .popup-card{box-sizing:border-box!important;max-width:min(520px,100%)!important;max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;overflow-y:auto!important;margin:auto!important}
 </style>
+<style id="mp-public-test-centre-style">
+#online-test-centre{padding:clamp(44px,6vw,76px) 0!important;background:#eef5f1;color:#183b3b;scroll-margin-top:92px}
+#online-test-centre .wrap{max-width:1080px;box-sizing:border-box}
+.mp-public-test-intro{max-width:740px;margin:0 auto 24px;text-align:center}
+.mp-public-test-intro h2{font-size:clamp(26px,4vw,40px);line-height:1.18;margin:12px 0}
+.mp-public-test-intro p,.mp-public-test-grid p{color:#45645d;line-height:1.65}
+.mp-public-test-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mp-public-test-grid article{min-width:0;padding:clamp(17px,3vw,26px);background:#fff;border:1px solid #d8e6de;border-radius:16px;box-shadow:0 8px 24px rgba(24,59,59,.06)}
+.mp-public-test-num{display:inline-block;font-weight:800;color:#895f19;background:#f9efd9;border-radius:8px;padding:5px 10px;margin-bottom:12px}
+.mp-public-test-grid h3{font-size:19px;margin-bottom:6px}
+.mp-public-test-note{text-align:center;font-weight:700;margin-top:22px;color:#235c51}
+@media(max-width:640px){.mp-public-test-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -4271,6 +4284,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       <div class="hero-ctas">
         <a class="btn btn-primary" id="hero-demo" href="admission.html" target="_blank" rel="noopener noreferrer">Book a Free Demo <span aria-hidden="true">→</span></a>
         <a class="btn btn-outline" href="#services">View Programmes</a>
+        <a class="btn btn-outline mp-test-centre-link" href="#online-test-centre">Online Test Centre <span aria-hidden="true">→</span></a>
       </div>
       <div class="mp-hero-proof">
         <div><strong>Class 9–12</strong><span>Academic programmes</span></div>
@@ -4380,6 +4394,17 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <p>Begin learning with guided lessons, practice material, regular tests and student-portal support.</p>
 </div>
 </div>
+</div>
+</section>
+<section id="online-test-centre" aria-labelledby="mp-public-test-title" class="mp-public-test-centre">
+<div class="wrap">
+<div class="mp-public-test-intro"><div class="section-tag">DIGITAL ASSESSMENTS</div><h2 id="mp-public-test-title">We have our own Online Test Centre.</h2><p>Maths Pathshala students can access assigned assessments, attempt online tests and review published results from their student dashboard.</p></div>
+<div class="mp-public-test-grid">
+<article><span class="mp-public-test-num">01</span><h3>Online assessments</h3><p>Attempt assigned objective and written assessments through your student portal.</p></article>
+<article><span class="mp-public-test-num">02</span><h3>Results &amp; performance</h3><p>Track published test scores and your academic progress.</p></article>
+<article><span class="mp-public-test-num">03</span><h3>Answer review</h3><p>Review available response sheets and correct answers after results are published.</p></article>
+</div>
+<p class="mp-public-test-note">Already enrolled? Use Student Login to access your Test Centre.</p>
 </div>
 </section>
 <section id="services">
