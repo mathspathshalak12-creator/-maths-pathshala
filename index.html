@@ -5449,8 +5449,14 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
     if(e.target === loginModal){ loginModal.classList.remove('show'); }
   });
 
+  let studentLoginInFlight = false;
+  let studentLoginRetryAfter = 0;
   async function submitStudentLogin(){
-    await authPersistenceReady;
+    if(studentLoginInFlight) return;
+    if(Date.now() < studentLoginRetryAfter){
+      showLoginMsg('Login temporarily limited by Firebase. Avoid repeated attempts and try again later.', 'error');
+      return;
+    }
     const email = document.getElementById('login-email-input').value.trim().toLowerCase();
     const password = document.getElementById('login-password-input').value;
     if(!email || !password){
@@ -5459,30 +5465,34 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
     }
 
     const btn = document.getElementById('login-submit-btn');
+    studentLoginInFlight = true;
     btn.disabled = true; btn.textContent = "Logging in...";
     try{
+      await authPersistenceReady;
       await signInWithEmailAndPassword(auth, email, password);
       loginModal.classList.remove('show');
       showLoginMsg('', '');
     }catch(err){
       console.error('Student login error:', err);
       const code = String(err?.code || '');
+      if(code === 'auth/too-many-requests') studentLoginRetryAfter = Date.now() + 60000;
       const message =
         code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found'
           ? 'Login failed — please check your email and password.'
           : code === 'auth/too-many-requests'
-            ? 'Too many attempts. Please wait a little and try again.'
+            ? 'Too many attempts. Firebase has temporarily limited login. Avoid repeated attempts and try again later.'
             : code === 'auth/network-request-failed'
               ? 'Network error. Please check your internet connection and try again.'
               : 'Login failed — ' + (err?.message || 'please try again.');
       showLoginMsg(message, 'error');
     }finally{
+      studentLoginInFlight = false;
       btn.disabled = false; btn.textContent = "Login";
     }
   }
   document.getElementById('login-submit-btn').addEventListener('click', submitStudentLogin);
   document.getElementById('login-password-input').addEventListener('keydown', (e) => {
-    if(e.key === 'Enter') submitStudentLogin();
+    if(e.key === 'Enter' && !e.repeat){ e.preventDefault(); submitStudentLogin(); }
   });
 
   document.getElementById('forgot-pw-link').addEventListener('click', () => {
