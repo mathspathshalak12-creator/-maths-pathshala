@@ -4053,7 +4053,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
 #student-dashboard .mp-p3-notification-list:empty{display:none}
 #student-dashboard #dash-notices:not(:empty){margin-bottom:10px}
 </style>
-<link rel="stylesheet" href="css/portal-update.css?v=student-focus-1">
+<link rel="stylesheet" href="css/portal-update.css?v=student-focus-2">
 <link rel="stylesheet" href="css/spark-tests.css?v=paper-review-1">
 <style id="mp-device-layout-final">
 /* Keep the original Median wrapper and browser layout on the same responsive CSS. */
@@ -4095,23 +4095,24 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
 <div id="student-dashboard">
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="mp-icon-home" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></symbol><symbol id="mp-icon-tests" viewBox="0 0 24 24"><path d="M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 13l2 2 5-5"/></symbol><symbol id="mp-icon-book" viewBox="0 0 24 24"><path d="M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2z M12 6v15"/></symbol><symbol id="mp-icon-chart" viewBox="0 0 24 24"><path d="M3 3v17h18 M6 15l5-5 4 2 5-7"/></symbol><symbol id="mp-icon-note" viewBox="0 0 24 24"><path d="M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4"/></symbol><symbol id="mp-icon-bell" viewBox="0 0 24 24"><path d="M4 17l2-3v-4a6 6 0 0 1 12 0v4l2 3z M10 20q2 3 4 0"/></symbol><symbol id="mp-icon-calendar" viewBox="0 0 24 24"><path d="M3 6h18v15H3z M7 3v6 M17 3v6 M3 11h18"/></symbol><symbol id="mp-icon-fees" viewBox="0 0 24 24"><path d="M3 6h18v14H3z M3 10h18 M15 16h3"/></symbol></svg>
 <div class="wrap">
 <div class="student-lms-shell mp-premium-dashboard-shell">
 <aside class="mp-dash-sidebar" aria-label="Student dashboard navigation">
   <div class="mp-dash-brand"><div class="mp-dash-brand-icon">∑</div><div><strong>Maths <span>Pathshala</span></strong><small>Learn · Practice · Grow</small></div></div>
   <nav class="mp-dash-side-links">
-    <button type="button" class="is-active" data-dash-target="dash-found-content"><span>⌂</span>Dashboard</button>
-    <button type="button" data-dash-target="panel-notices"><span>♧</span>Notices</button>
-    <button type="button" data-dash-target="panel-learning-hub"><span>▤</span>Learning</button>
-    <button type="button" data-dash-target="panel-performance"><span>▥</span>Results</button>
-    <button type="button" data-dash-target="panel-daily"><span>▦</span>Attendance</button>
-    <button type="button" data-dash-target="panel-fees"><span>₹</span>Fees</button>
+    <button type="button" class="is-active" data-dash-target="dash-found-content"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-home"/></svg>Dashboard</button>
+    <button type="button" data-dash-target="panel-notices"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-bell"/></svg>Notices</button>
+    <button type="button" data-dash-target="panel-learning-hub"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-book"/></svg>Learning</button>
+    <button type="button" data-dash-target="panel-performance"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-chart"/></svg>Results</button>
+    <button type="button" data-dash-target="panel-daily"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-calendar"/></svg>Attendance</button>
+    <button type="button" data-dash-target="panel-fees"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-fees"/></svg>Fees</button>
   </nav>
 </aside>
 <div class="mp-dash-main">
 <div class="student-lms-topbar">
 <div class="student-brand-lockup">
-<div class="student-brand-mark">∑</div>
+<div class="student-brand-mark">MP</div>
 <div><strong>Maths Pathshala</strong><span>Student Learning Portal</span></div>
 </div>
 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="dash-logout" id="dash-refresh-btn">↻ Refresh</button><button class="dash-logout mp-student-logout" id="mp-student-logout" type="button">↪ Logout</button></div>
@@ -4120,7 +4121,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <div class="student-identity">
 <div class="dash-avatar" id="dash-avatar">S</div>
 <div>
-<div class="dash-welcome">Welcome back, <span id="dash-name">Student</span></div>
+<div class="dash-welcome"><span id="dash-greeting">Welcome back</span>, <span id="dash-name">Student</span></div>
 <div class="dash-email" id="dash-email"></div>
 <span class="batch-highlight" id="dash-batch-highlight" style="display:none;"></span>
 </div>
@@ -4128,10 +4129,10 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 <div id="dash-found-content">
 <div class="student-focus">
-  <section class="focus-today"><h2>Today</h2><p id="focus-task">Your learning plan</p>
+  <section class="focus-today"><svg class="focus-curve" aria-hidden="true" viewBox="0 0 140 100"><path d="M0 83h140 M70 0v100 M5 8Q70 157 135 8"/></svg><h2>Today</h2><p id="focus-task">Your learning plan</p>
     <button type="button" data-dash-target="panel-learning-hub" id="focus-open">Open Learning Hub</button>
   </section>
-  <section class="focus-note"><h2>From your teacher</h2><div id="focus-notes" aria-live="polite"></div></section>
+  <section class="focus-note"><h2><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-note"/></svg>From your teacher</h2><div id="focus-notes" aria-live="polite"></div></section>
 </div>
 <div id="student-portal-actions" aria-label="Student shortcuts">
   <button type="button" id="cloud-exams-shortcut" data-dash-target="mp-test-centre">Tests</button>
@@ -4139,10 +4140,10 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   <button type="button" data-dash-target="panel-fees">Monthly Fees</button>
 </div>
 <div class="student-kpi-grid">
-<div class="student-kpi kpi-clickable" data-scroll-target="panel-daily"><span>This month's attendance</span><strong id="dash-kpi-attendance">—</strong><small id="dash-kpi-attendance-sub">Monthly view below</small></div>
+<button type="button" class="student-kpi kpi-clickable" data-scroll-target="panel-daily"><span>This month's attendance</span><i id="attendance-ring" aria-hidden="true"></i><strong id="dash-kpi-attendance">—</strong><small id="dash-kpi-attendance-sub">Monthly view below</small></button>
+<div class="student-kpi result-summary"><span>Latest test score</span><strong id="dash-kpi-latest-score">—</strong><small id="result-name">No result yet</small><div class="review-links"><button hidden type="button" id="result-copy">View answer copy</button><button hidden type="button" id="result-mistakes"></button><button type="button" id="result-performance" data-dash-target="panel-performance">View progress</button></div></div>
 <div class="student-kpi kpi-clickable" data-scroll-target="panel-daily"><span>Current streak</span><strong id="dash-kpi-streak">—</strong><small>Consecutive present classes</small></div>
 <div class="student-kpi kpi-clickable" data-scroll-target="panel-performance"><span>Recent test rank</span><strong id="dash-kpi-rank">—</strong><small id="dash-kpi-rank-sub">Based on the latest test</small></div>
-<div class="student-kpi kpi-clickable" data-scroll-target="panel-performance"><span>Latest test score</span><strong id="dash-kpi-latest-score">—</strong><small>Score in the most recent test</small></div>
 </div>
 <div class="student-main-grid">
 <div class="student-panel student-panel-wide" id="panel-notices" hidden>
@@ -4231,9 +4232,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 </div>
 <nav class="mp-dash-mobile-nav" aria-label="Mobile dashboard navigation">
-  <button type="button" class="is-active" data-dash-target="dash-found-content"><span>⌂</span><small>Home</small></button>
-  <button type="button" data-dash-target="student-homework"><span>▤</span><small>Homework</small></button>
-  <button type="button" data-dash-target="panel-performance"><span>▥</span><small>Progress</small></button>
+  <button type="button" class="is-active" data-dash-target="dash-found-content"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-home"/></svg><small>Home</small></button>
+  <button type="button" data-dash-target="student-homework"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-book"/></svg><small>Homework</small></button>
+  <button type="button" data-dash-target="panel-performance"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-chart"/></svg><small>Progress</small></button>
 </nav>
 </div>
 </div>
@@ -5116,7 +5117,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   })();
 </script>
 <script type="module">
-  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=student-focus-1";
+  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=student-focus-2";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
@@ -5666,7 +5667,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       const entry = document.createElement('article');
       const label = document.createElement('small');
       const date = note.createdAt?.toDate?.().toLocaleDateString('en-IN',{day:'numeric',month:'short'});
-      label.textContent = [note.audience === 'selected' ? 'Just for you' : note.audience === 'batch' ? 'Batch note' : 'Institute update',date].filter(Boolean).join(' · ');
+      label.textContent = ['Vipin Sir',note.audience === 'selected' ? 'Just for you' : note.audience === 'batch' ? 'Batch note' : 'Institute update',date].filter(Boolean).join(' · ');
       const body = document.createElement('p');
       body.textContent = note.message;
       entry.append(label,body);
@@ -6004,10 +6005,12 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     data.testScores = [...(Array.isArray(data.testScores) ? data.testScores : []).filter(old=>!onlineIds.has(old.testId)), ...new Map(onlineScores.map((score,index)=>[score.testId||'online-'+index,score])).values()];
     foundContent.style.display='block';
     notFoundContent.style.display='none';
+    const hour = Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'}).format(new Date()));
+    document.getElementById('dash-greeting').textContent = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
     document.getElementById('dash-name').textContent=data.name||'Student'; document.getElementById('dash-avatar').textContent=(data.name||'S').trim().charAt(0).toUpperCase();
     const avatar=document.getElementById('dash-avatar'); if(avatar&&data.photoURL){avatar.innerHTML=`<img src="${dashEscapeHtml(data.photoURL)}" alt="Student profile" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">`; }
     currentStudentClass=data.class||null; currentStudentBatchName=data.batchName||null;
-    const bh=document.getElementById('dash-batch-highlight'); const bhText=[data.class?`Class ${data.class}`:'',data.batchName||'',data.batchTiming||''].filter(Boolean).join(' · '); bh.textContent=bhText?`🎓 ${bhText}`:''; bh.style.display=bhText?'inline-block':'none';
+    const bh=document.getElementById('dash-batch-highlight'); const bhText=[data.class?`Class ${data.class}`:'',data.batchName||'',data.batchTiming||''].filter(Boolean).join(' · '); bh.textContent=bhText; bh.style.display=bhText?'inline-block':'none';
     renderMonthlyFeeStatus(document.getElementById('dash-monthly-fee-list'), monthlyBillingRecords(data));
     const syncedNextTest=mpP3NextTest(data);
     const sparkFocus = sparkTests.dashboardFocus();
@@ -6042,6 +6045,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const currentMonthPresent=currentMonthLog.filter(e=>e.status==='Present').length;
     const currentMonthCounted=currentMonthLog.filter(e=>e.status==='Present'||e.status==='Absent').length;
     const currentMonthPct=currentMonthCounted?Math.round(currentMonthPresent/currentMonthCounted*100):0;
+    document.getElementById('attendance-ring').style.setProperty('--attendance',currentMonthPct + '%');
     const streak=calculateStreak(currentMonthLog);
     animateNumberTo(document.getElementById('dash-kpi-attendance'), currentMonthCounted?currentMonthPct:0, currentMonthCounted?'%':'—', !currentMonthCounted);
     document.getElementById('dash-kpi-attendance-sub').textContent=currentMonthCounted ? currentMonthPresent + ' of ' + currentMonthCounted + ' marked classes attended' : 'Attendance pending';
@@ -6065,10 +6069,22 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     // The rank record is authoritative when it contains test name + date.
     const recentDateKey=attendanceDateKey(recent.date);
     const recentName=String(recent.name||'').trim().toLowerCase();
-    const latestScore=(recentDateKey && recentName)
+    const latestScore=scores.find(s => recent.testId && s.testId === recent.testId) || ((recentDateKey && recentName)
       ? (scores.find(s=>attendanceDateKey(s.date)===recentDateKey && String(s.name||'').trim().toLowerCase()===recentName) || null)
-      : (scores.slice().sort((a,b)=>(parsePortalDate(b.date)?.getTime()||0)-(parsePortalDate(a.date)?.getTime()||0) || String(b.name||'').localeCompare(String(a.name||'')))[0] || null);
-    if(document.getElementById('dash-kpi-latest-score')) document.getElementById('dash-kpi-latest-score').textContent=latestScore?scorePct(latestScore)+'%':'—';
+      : (scores.slice().sort((a,b)=>(parsePortalDate(b.date)?.getTime()||0)-(parsePortalDate(a.date)?.getTime()||0) || String(b.name||'').localeCompare(String(a.name||'')))[0] || null));
+    document.getElementById('dash-kpi-latest-score').textContent = latestScore ? latestScore.score + '/' + latestScore.max : '—';
+    document.getElementById('result-name').textContent = latestScore?.name || 'No result yet';
+    const copy = latestScore?.testId && document.getElementById('review-' + latestScore.testId);
+    const copyButton = document.getElementById('result-copy');
+    const mistakes = document.getElementById('result-mistakes');
+    copyButton.hidden = !copy;
+    document.getElementById('result-performance').hidden = !!copy;
+    mistakes.hidden = !(copy && copy.querySelector('.mistakes-filter'));
+    if(copy){
+      copyButton.dataset.dashTarget = copy.id;
+      mistakes.dataset.dashTarget = copy.id;
+      mistakes.textContent = copy.querySelector('.mistakes-filter')?.dataset.label || '';
+    }
     if(scores.length)renderScoreChart(scores); else if(window.scoreChartInstance)window.scoreChartInstance.destroy();
     renderPhase1Performance(scores, recent);
     renderStudentUpdates(data);
@@ -6280,8 +6296,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   function mpEnsureTestCentre(){
     const root=document.getElementById('student-dashboard'); if(!root||document.getElementById('mp-test-centre'))return;
     const nav=root.querySelector('.mp-dash-side-links');
-    if(nav){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<span>✎</span>Test Centre';nav.insertBefore(b,nav.children[2]||null);}
-    const mobile=root.querySelector('.mp-dash-mobile-nav'); if(mobile){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<span>✎</span><small>Tests</small>';mobile.insertBefore(b,mobile.children[1]||null);}
+    if(nav){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-tests"/></svg>Test Centre';nav.insertBefore(b,nav.children[2]||null);}
+    const mobile=root.querySelector('.mp-dash-mobile-nav'); if(mobile){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-tests"/></svg><small>Tests</small>';mobile.insertBefore(b,mobile.children[1]||null);}
     const main=root.querySelector('.mp-dash-main'); if(!main)return;
     const panel=document.createElement('section');panel.id='mp-test-centre';panel.className='mp-student-test-centre';panel.innerHTML=`<div class="mp-test-head"><div><span class="mp-test-kicker">MATHS PATHSHALA · ASSESSMENTS</span><h2>Test Centre</h2><p>Attempt your assigned tests in a focused, distraction-free space.</p></div><div class="mp-test-head-icon">✦</div></div><div id="cloud-exam-portal"></div><div id="mp-test-list" class="mp-test-list"><div class="mp-test-empty">Your assigned tests will appear here.</div></div><div id="mp-test-stage" class="mp-test-stage" hidden></div>`;
     const anchor=main.querySelector('#dash-found-content'); if(anchor)anchor.after(panel);else main.appendChild(panel);
@@ -6409,7 +6425,16 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const targetId=button.getAttribute('data-dash-target');
     const target=document.getElementById(targetId);
     if(!target) return;
-    if(button.id === 'focus-open' && target.matches('.spark-review-card')) target.querySelector('details').open = true;
+    if(target.matches('.spark-review-card')){
+      const filter = target.querySelector('.mistakes-filter');
+      if(filter){
+        filter.checked = button.id === 'result-mistakes';
+        filter.dispatchEvent(new Event('change'));
+      }
+      const details = target.querySelector('details');
+      details.open = true;
+      details.querySelector('summary').focus({preventScroll:true});
+    }
     target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
     root.querySelectorAll('.mp-dash-side-links button,.mp-dash-mobile-nav button').forEach(item=>item.classList.toggle('is-active',item.getAttribute('data-dash-target')===targetId));
   });

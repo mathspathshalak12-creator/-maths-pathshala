@@ -40,6 +40,7 @@ export async function encodeAnswerCopy(file) {
 export function mountSparkTests({ db, auth, examId = null, attemptPage = null }) {
   let owner, active, timer, url, busy = false;
   let tests = [], scoreRows = [], reviewLoadError = false, refreshTask;
+  const mistakesOnly = new Set();
   const expandedReviews = new Map();
   const reviewPapers = new Map();
   const reviewLoads = new Map();
@@ -54,6 +55,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     scoreRows = [];
     reviewLoadError = false;
     refreshTask = undefined;
+    mistakesOnly.clear();
     expandedReviews.clear();
     reviewPapers.clear();
     reviewLoads.clear();
@@ -88,6 +90,24 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     details.append(reviewBody);
     const canShowKey = (!test.live || Date.now()>=ends(test)) && typeof attempt.score==='number';
     const review = Array.isArray(attempt.responseSheet) ? attempt.responseSheet : [];
+    const incorrect = row => row.isAttempted === true && row.isCorrect === false && !row.manuallyOverridden;
+    const wrongCount = canShowKey && placement === 'centre' ? review.filter(incorrect).length : 0;
+    if(wrongCount){
+      const label = element('label',null,'review-filter-label');
+      const filter = element('input',null,'mistakes-filter');
+      filter.type = 'checkbox';
+      filter.dataset.label = 'Review ' + wrongCount + ' incorrect ' + (wrongCount === 1 ? 'answer' : 'answers');
+      filter.checked = mistakesOnly.has(key);
+      filter.onchange = () => {
+        if(filter.checked) mistakesOnly.add(key);
+        else mistakesOnly.delete(key);
+        drawReview(reviewPapers.get(test.id) || []);
+      };
+      label.append(filter,filter.dataset.label);
+      details.insertBefore(label,reviewBody);
+    }else{
+      mistakesOnly.delete(key);
+    }
     function drawReview(paper = []) {
       reviewBody.replaceChildren();
       const byId = new Map(paper.map(q=>[String(q.id),q]));
@@ -98,6 +118,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         maxMarks:q.marks,isAttempted:!!(raw[q.id]?.selectedOptionId||raw[q.id]?.textAnswer)
       }));
       for(const [i,r] of rows.entries()){
+        if(mistakesOnly.has(key) && !incorrect(r)) continue;
         const q=byId.get(String(r.questionId));
         const item=element('article',null,'spark-review-question');
         const status=r.manuallyOverridden?'Manual evaluation':!r.isAttempted?'Unanswered':r.isCorrect?'Correct':'Incorrect';
@@ -670,7 +691,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const now = Date.now();
     const open = tests.filter(t => !t.attemptUnavailable && !t.attempt?.submittedAt && t.live && starts(t)<=now && now<ends(t));
     const current = open.find(t => t.attempt) || open[0];
-    if(current) return {active:true,text:(current.attempt ? 'In progress · ' : 'Live test · ') + current.title,button:'Open Test Centre'};
+    if(current) return {active:true,text:(current.attempt ? 'In progress · ' : 'Live test · ') + current.title + (Number.isFinite(ends(current)) ? ' · Until ' + indiaTime(ends(current)) : ''),button:'Open Test Centre'};
     const upcoming = tests.filter(t => t.live && !t.attempt?.submittedAt && starts(t)>now).sort((a,b)=>starts(a)-starts(b))[0];
     if(upcoming) return {text:upcoming.title + ' · ' + indiaTime(starts(upcoming)),button:'View test schedule'};
     const last = tests.filter(t => t.attempt?.submittedAt).sort((a,b)=>millis(b.attempt.submittedAt)-millis(a.attempt.submittedAt))[0];

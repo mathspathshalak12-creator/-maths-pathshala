@@ -119,3 +119,31 @@ body.student-logged-in #student-dashboard { background:#eef5f2 !important; }
   #student-dashboard .student-focus {grid-template-columns:1fr;}
   body.student-logged-in #student-dashboard .mp-dash-mobile-nav {grid-template-columns:repeat(4,minmax(0,1fr))!important;}
 }
+
+body.student-logged-in #student-dashboard .student-hero-card {
+  display:block!important; min-height:0!important; padding:12px 2px!important;
+  background:transparent!important; border:0!important; box-shadow:none!important;
+}
+body.student-logged-in #student-dashboard .student-hero-card::before,
+body.student-logged-in #student-dashboard .student-hero-card::after {display:none!important;}
+body.student-logged-in #student-dashboard .dash-welcome,
+body.student-logged-in #student-dashboard .dash-welcome span {color:#152f50!important;}
+body.student-logged-in #student-dashboard .dash-email {color:#526477!important;}
+body.student-logged-in #student-dashboard .batch-highlight {background:#e8eff7!important; color:#243e5b!important;}
+body.student-logged-in #student-dashboard .student-brand-mark {border-radius:50%!important;background:#153758!important;color:white!important;font:700 13px Georgia,serif!important;}
+#student-dashboard .dash-line-icon {width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+body.student-logged-in #student-dashboard :is(.mp-dash-side-links,.mp-dash-mobile-nav) button.is-active {background:#dceafa!important;color:#173b60!important;}
+#student-dashboard .focus-today {position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(120deg,#102743,#184b70);color:#fff;}
+#student-dashboard .focus-curve {position:absolute;z-index:-1;right:-8px;bottom:-7px;width:32%;height:auto;fill:none;stroke:#9bbedd;stroke-width:1.4;opacity:.28;}
+#student-dashboard .student-focus section {padding:clamp(16px,2.3vw,26px);}
+#student-dashboard .focus-today h2,.focus-note h2 {font-size:1rem;}
+#student-dashboard #focus-task {font-size:clamp(1.12rem,2vw,1.55rem);font-weight:650;line-height:1.32;margin:12px 0 20px;max-width:34ch;}
+#student-dashboard .focus-note h2 {display:flex;align-items:center;gap:8px;}
+#student-dashboard .focus-note h2 svg {color:#8c651e;}
+#student-dashboard .focus-note small {display:block;color:#725424;margin-top:10px;}
+#student-dashboard #attendance-ring {display:block;width:26px;height:26px;border-radius:50%;background:conic-gradient(#27745b var(--attendance,0%),#dce7e3 0);mask:radial-gradient(circle,transparent 48%,#000 52%);}
+#student-dashboard .review-links {display:flex;gap:4px 12px;flex-wrap:wrap;margin-top:6px;}
+#student-dashboard .review-links button {background:none;border:0;color:#174e7c;text-align:left;padding:5px 0;cursor:pointer;text-decoration:underline;font-size:.79rem;font-weight:600;font-family:inherit;}
+#student-dashboard .review-links button[hidden] {display:none;}
+#student-dashboard .review-filter-label {display:flex;align-items:center;gap:8px;margin:12px 0;font-weight:600;}
+#student-dashboard .review-filter-label input {width:18px;height:18px;margin:0;padding:0;}
