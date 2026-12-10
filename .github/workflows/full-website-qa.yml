@@ -1,0 +1,85 @@
+name: Full website QA
+on:
+  push:
+    branches: [website-full-qa-test-centre]
+    paths: ['index.html','.github/workflows/full-website-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Public site and isolated authentication QA
+        run: |
+          python3 -m http.server 8765 >/tmp/mp-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const base='http://127.0.0.1:8765';
+          (async()=>{
+            const browser=await chromium.launch();
+            let failures=0;
+            for(const [w,h,touch] of [[320,568,true],[390,844,true],[600,960,true],[768,1024,true],[1024,768,true],[1280,800,true],[1440,1080,true],[1600,1000,true],[1366,768,false],[1920,1080,false]]){
+              const page=await browser.newPage({viewport:{width:w,height:h},hasTouch:touch,isMobile:touch,deviceScaleFactor:touch?2:1});
+              const errors=[];let requests=0;
+              page.on('pageerror',e=>errors.push(e.message.slice(0,180)));
+              await page.route('**/identitytoolkit.googleapis.com/**/accounts:signInWithPassword*',async r=>{
+                requests++;await new Promise(resolve=>setTimeout(resolve,150));
+                await r.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:{code:400,message:'TOO_MANY_ATTEMPTS_TRY_LATER'}})});
+              });
+              try{
+                await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+                await page.waitForTimeout(1500);
+                await page.locator('#seats-popup #popup-close').click({timeout:900}).catch(()=>{});
+                const d=await page.evaluate(()=>{
+                  const r=s=>{const e=document.querySelector(s),b=e.getBoundingClientRect();return {left:b.left,right:b.right,width:b.width,height:b.height}};
+                  return {viewport:innerWidth,docWidth:document.documentElement.scrollWidth,header:r('body > header'),logo:r('body > header .logo'),login:r('#student-login-btn'),menu:r('#hamburger-btn'),brokenAnchors:[...document.querySelectorAll('a[href^="#"]')].map(a=>a.getAttribute('href')).filter(v=>v.length>1&&!document.getElementById(v.slice(1))),testCards:document.querySelectorAll('.mp-public-test-grid article').length,apkLinks:[...document.querySelectorAll('a[href$=".apk"]')].map(a=>a.getAttribute('href'))};
+                });
+                console.log('LAYOUT '+w+'x'+h+' '+JSON.stringify(d));
+                assert(d.login.left>=0&&d.login.right<=d.viewport+1,'login clipped');
+                assert(d.logo.left>=0&&d.logo.right<=d.login.left+1,'logo clipped or overlapping');
+                if(touch||w<=1440)assert(d.menu.width>0&&d.menu.right<=d.viewport+1&&d.login.right<=d.menu.left+1,'compact menu clipped');
+                assert.equal(d.testCards,3);
+                assert(d.apkLinks.length===2&&d.apkLinks.every(x=>x.includes('/v1.0/Maths-Pathshala.apk')),'Median links changed');
+                assert.equal(d.brokenAnchors.length,0,'broken anchors '+d.brokenAnchors.join(','));
+                if(touch||w<=1440){
+                  await page.locator('#hamburger-btn').click();
+                  assert(await page.locator('#mobile-menu').isVisible(),'menu did not open');
+                  await page.locator('#mobile-login-btn').click();
+                }else await page.locator('#student-login-btn').click();
+                await page.waitForFunction(()=>document.querySelector('#login-modal').classList.contains('show'));
+                const form=await page.locator('#login-modal .login-modal-card').boundingBox();
+                assert(form.x>=-1&&form.x+form.width<=d.viewport+1,'login form clipped');
+                await page.locator('#login-email-input').fill('qa@example.invalid');
+                await page.locator('#login-password-input').fill('mock-only');
+                await page.evaluate(()=>{document.querySelector('#login-submit-btn').click();document.querySelector('#login-password-input').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));});
+                await page.waitForFunction(()=>document.querySelector('#login-msg').textContent.includes('Too many attempts'),null,{timeout:15000});
+                await page.locator('#login-submit-btn').click();
+                assert.equal(requests,1,'duplicate auth request');
+                assert.equal(errors.length,0,errors.join('; '));
+                console.log('PASS '+w+'x'+h+' touch='+touch+' public navigation, test centre, login guard');
+              }catch(e){failures++;console.log('FAIL '+w+'x'+h+' '+e.message+' errors='+JSON.stringify(errors));}
+              await page.close();
+            }
+            for(const path of ['/admission.html','/admission.html?service=online','/admin.html','/test-panel/','/attempt/']){
+              const page=await browser.newPage({viewport:{width:390,height:844}});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message.slice(0,180)));
+              try{
+                const response=await page.goto(base+path,{waitUntil:'domcontentloaded'});
+                await page.waitForTimeout(1000);
+                assert(response.ok(),'HTTP '+response.status());
+                console.log('PAGE '+path+' HTTP '+response.status()+' errors='+JSON.stringify(errors)+' controls='+await page.locator('input,button,select,textarea').count());
+                if(errors.length)failures++;
+              }catch(e){failures++;console.log('FAIL PAGE '+path+' '+e.message);}
+              await page.close();
+            }
+            await browser.close();
+            if(failures)process.exit(1);
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
