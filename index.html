@@ -5081,7 +5081,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
   import { renderMonthlyFeeStatus } from "./js/student/fee-status.mjs";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import { getAuth, initializeAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -5096,11 +5096,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   const WA_NUMBER = "919506054813";
 
   const fbApp = initializeApp(firebaseConfig);
-  // The native wrapper only supports email/password auth; no popup/redirect resolver is needed.
-  const isNativeAndroidPortal = /MathsPathshalaApp\//.test(navigator.userAgent);
-  const auth = isNativeAndroidPortal
-    ? initializeAuth(fbApp, { persistence: [browserLocalPersistence, browserSessionPersistence] })
-    : getAuth(fbApp);
+  const auth = getAuth(fbApp);
   const db = getFirestore(fbApp);
   const sparkTests = mountSparkTests({ db,auth,attemptPage:"./attempt/" });
   const cloudExams = cloudExamsEnabled
@@ -5115,7 +5111,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
   // Keep student/admin authentication persistent on desktop browsers.
   // This prevents an accidental logout when the page is refreshed or the browser is reopened.
   // Firebase still controls the actual credential/session lifetime and signOut() remains explicit.
-  let authPersistenceReady = isNativeAndroidPortal ? Promise.resolve() : setPersistence(auth, browserLocalPersistence).catch(err => {
+  let authPersistenceReady = setPersistence(auth, browserLocalPersistence).catch(err => {
     console.warn('Auth persistence setup failed:', err);
     return null;
   });
@@ -5479,7 +5475,7 @@ html body #online-classes.online-learning-section .wrap > .section-head .section
             : code === 'auth/network-request-failed'
               ? 'Network error. Please check your internet connection and try again.'
               : 'Login failed — ' + (err?.message || 'please try again.');
-      showLoginMsg(message + (isNativeAndroidPortal && /^auth\/[a-z-]+$/.test(code) ? ' (' + code + ')' : ''), 'error');
+      showLoginMsg(message, 'error');
     }finally{
       btn.disabled = false; btn.textContent = "Login";
     }
