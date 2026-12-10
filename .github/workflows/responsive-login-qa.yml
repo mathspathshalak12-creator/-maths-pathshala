@@ -1,0 +1,61 @@
+name: Responsive login QA
+on:
+  push:
+    branches: [median-responsive-login-fix]
+    paths: ['index.html','.github/workflows/responsive-login-qa.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Responsive and mocked login checks
+        run: |
+          python3 -m http.server 8765 >/tmp/mp-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch();
+            for(const [w,h] of [[320,568],[390,844],[600,960],[768,1024],[1024,768],[1366,768],[1920,1080]]){
+              const page=await browser.newPage({viewport:{width:w,height:h}});
+              let requests=0;
+              await page.route('**/identitytoolkit.googleapis.com/**/accounts:signInWithPassword*',async route=>{
+                requests++;
+                await new Promise(r=>setTimeout(r,300));
+                await route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({error:{code:400,message:'TOO_MANY_ATTEMPTS_TRY_LATER',errors:[{message:'TOO_MANY_ATTEMPTS_TRY_LATER',domain:'global',reason:'invalid'}]}})});
+              });
+              await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+              await page.waitForTimeout(1500);
+              await page.locator('#seats-popup #popup-close').click({timeout:900}).catch(()=>{});
+              const login=page.locator('#student-login-btn');
+              await login.click({timeout:10000});
+              await page.waitForFunction(()=>document.querySelector('#login-modal').classList.contains('show'));
+              const layout=await page.evaluate(()=>{
+                const rect=id=>{let e=document.querySelector(id),r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+                return {viewport:innerWidth,login:rect('#student-login-btn'),logo:rect('body > header .logo'),menu:rect('#hamburger-btn'),modal:rect('#login-modal .login-modal-card'),submit:rect('#login-submit-btn')};
+              });
+              assert(layout.login.left>=0 && layout.login.right<=w+1,'login outside viewport');
+              assert(layout.logo.right<=layout.login.left+1,'logo overlaps login');
+              assert(layout.modal.left>=0 && layout.modal.right<=w+1,'modal outside viewport');
+              assert(layout.submit.left>=0 && layout.submit.right<=w+1,'submit outside viewport');
+              if(w<=1150)assert(layout.login.right<=layout.menu.left+1 && layout.menu.right<=w+1,'menu overlaps login');
+              await page.locator('#login-email-input').fill('test@example.invalid');
+              await page.locator('#login-password-input').fill('mock-test-only');
+              await page.evaluate(()=>{let b=document.querySelector('#login-submit-btn'),p=document.querySelector('#login-password-input');b.click();p.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));});
+              await page.waitForFunction(()=>document.querySelector('#login-msg').textContent.includes('Too many attempts'),null,{timeout:20000});
+              await page.locator('#login-submit-btn').click();
+              await page.waitForTimeout(300);
+              assert.equal(requests,1,'duplicate or cooldown request');
+              console.log('PASS '+w+'x'+h+' layout, mocked auth and request guard');
+              await page.close();
+            }
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
