@@ -1,4 +1,4 @@
-import { mountLearningCentre } from './learning-centre.mjs?v=3';
+import { mountLearningCentre } from './learning-centre.mjs?v=exam-workspace-4';
 import { openAnswerDraft } from './answer-draft.mjs?v=dual-store-1';
 import { collection, doc, getDocs, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
