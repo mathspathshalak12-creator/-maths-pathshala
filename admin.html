@@ -501,6 +501,7 @@
         <a href="test-panel/">Test Panel</a>
         <a href="test-panel/?view=parent-results">Parent Result Messages</a>
         <a href="#batches-section" class="student-nav-item">Batches</a>
+        <a href="#academic-syllabus-admin" class="student-nav-item">▣ Syllabus Tracker</a>
         <a href="#admissions-section" id="admissions-nav-link">🎓 Admissions <em id="admission-new-count" style="display:none">0</em></a>
         <a href="#student-directory" class="student-nav-item">Students</a>
         <a href="#attendance-calendar-section" class="student-nav-item">Attendance</a>
@@ -952,7 +953,10 @@
       <div id="batch-perf-list" style="margin-top:16px;"></div>
     </div>
 
-    <div class="card" id="student-directory">
+    <div class="card" id="academic-syllabus-admin">
+<h2>▣ Batch Syllabus Tracker</h2><p>Choose a class and batch. Publish the same chapter progress to all currently enrolled students.</p>
+<div style="display:grid;gap:10px;margin-top:12px"><select id="academic-syllabus-batch" aria-label="Class and batch"><option value="">Choose batch</option></select><button type="button" class="btn btn-secondary" id="academic-syllabus-load">Load batches / existing syllabus</button><label for="academic-syllabus-lines">One chapter per line — Chapter name | completed, in-progress or not-started</label><textarea id="academic-syllabus-lines" rows="8" placeholder="Real Numbers | completed&#10;Polynomials | in-progress"></textarea><button type="button" class="btn" id="academic-syllabus-save">Publish Batch Syllabus</button><p id="academic-syllabus-status" role="status"></p></div></div>
+<div class="card" id="student-directory">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h2 style="margin:0;">All Students</h2>
         <button class="btn btn-secondary btn-small" id="export-csv-btn">⬇ Export to CSV</button>
@@ -1613,6 +1617,14 @@
 
 
   let allStudentsCache = [];
+  const syllabusBatch=document.getElementById('academic-syllabus-batch'), syllabusLines=document.getElementById('academic-syllabus-lines'), syllabusStatus=document.getElementById('academic-syllabus-status');
+  const syllabusGroup=d=>JSON.stringify([String(d.class||''),String(d.batchName||'')]);
+  function refreshSyllabusGroups(){const prior=syllabusBatch.value;const groups=new Map(allStudentsCache.filter(s=>s.data.batchName).map(s=>[syllabusGroup(s.data), 'Class '+s.data.class+' · '+s.data.batchName]));syllabusBatch.replaceChildren(new Option('Choose batch',''),...[...groups].map(([id,label])=>new Option(label,id)));if(groups.has(prior))syllabusBatch.value=prior;}
+  function loadSyllabusSelection(){const group=allStudentsCache.filter(s=>syllabusGroup(s.data)===syllabusBatch.value);const first=group[0]?.data.academicSyllabus||[];syllabusLines.value=first.map(c=>c.name+' | '+c.status).join('\n');syllabusStatus.textContent=group.length?group.length+' students in selected batch. Review before publishing.':'Select a batch.';}
+  syllabusBatch.addEventListener('change',loadSyllabusSelection);
+  document.getElementById('academic-syllabus-load').onclick=async()=>{if(!await isAuthorizedAdmin(auth.currentUser))return;await loadStudentList();refreshSyllabusGroups();loadSyllabusSelection()};
+  document.getElementById('academic-syllabus-save').onclick=async()=>{if(!await isAuthorizedAdmin(auth.currentUser))return;const selected=syllabusBatch.value;if(!selected){syllabusStatus.textContent='Select a batch first.';return}const lines=syllabusLines.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const chapters=lines.map(line=>{const [name,status,...extra]=line.split('|').map(x=>x.trim());return {name,status:status||'not-started',extra}});if(!chapters.length||chapters.length>100||chapters.some(c=>!c.name||c.name.length>150||c.extra.length||!['completed','in-progress','not-started'].includes(c.status))||new Set(chapters.map(c=>c.name.toLowerCase())).size!==chapters.length){syllabusStatus.textContent='Enter 1–100 unique chapters with valid status.';return}const btn=document.getElementById('academic-syllabus-save');btn.disabled=true;let saved=0;try{const snap=await getDocs(collection(db,'students'));const targets=snap.docs.filter(d=>syllabusGroup(d.data())===selected);if(!targets.length)throw Error('No students in selected batch.');if(!confirm('Publish syllabus to '+targets.length+' students?'))return;for(let i=0;i<targets.length;i+=400){const batch=writeBatch(db);for(const d of targets.slice(i,i+400))batch.update(d.ref,{academicSyllabus:chapters.map(({name,status})=>({name,status}))});await batch.commit();saved+=Math.min(400,targets.length-i)}syllabusStatus.textContent='Published to '+saved+' students.';await loadStudentList()}catch(e){syllabusStatus.textContent='Saved to '+saved+' students before error: '+e.message}finally{btn.disabled=false}};
+
 
   async function loadStudentList(){
     const list = document.getElementById('student-list');
@@ -1666,6 +1678,7 @@
 
       refreshCollections();
       updateBatchPerformance();
+      refreshSyllabusGroups();
       renderStudentList();
       manualCommStudents();
       // Public seat counters are useful, but must never delay the admin screen.
