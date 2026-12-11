@@ -1,4 +1,4 @@
-import { mountLearningCentre } from './learning-centre.mjs?v=unified-paper-5';
+import { learningData, mountLearningCentre } from './learning-centre.mjs?v=unified-paper-5';
 import { openAnswerDraft } from './answer-draft.mjs?v=dual-store-1';
 import { collection, doc, getDocs, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
@@ -772,5 +772,6 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       .map(t => ({title:t.title,kind:'Test',date:new Date(starts(t)).toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'}),
         time:new Date(starts(t)).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}),target:'mp-test-centre'}));
   }
-  return { refresh,reset,dashboardFocus,weekSchedule };
+  function academicSnapshot(){if(!owner?.uid||owner.uid!==auth.currentUser?.uid||reviewLoadError)return {scores:[],revision:{}};const d=learningData(tests);let saved={};try{saved=JSON.parse(localStorage.getItem('mp-revision-v1:'+owner.uid)||'{}')||{}}catch{}const corrected=d.mistakes.filter(r=>saved[r.key]===JSON.stringify([r.correctOptionId,r.correctAnswerDisplay])).length;return {scores:scoreRows.slice(),revision:{corrected,remaining:d.mistakes.length-corrected}}} 
+  return { refresh,reset,dashboardFocus,weekSchedule,academicSnapshot };
 }
