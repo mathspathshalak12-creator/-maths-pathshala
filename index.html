@@ -3628,7 +3628,7 @@ body.student-logged-in #student-dashboard #panel-schedule .detail-list>div{
 body.student-logged-in #student-dashboard .detail-list span{color:#8b806c!important;font-size:9px!important}
 body.student-logged-in #student-dashboard .detail-list strong{display:block!important;margin-top:6px!important;color:#183957!important;font-size:12px!important;overflow-wrap:anywhere!important}
 body.student-logged-in #student-dashboard #panel-performance,
-body.student-logged-in #student-dashboard #panel-learning-hub,
+body.student-logged-in #student-dashboard #panel-homework,
 body.student-logged-in #student-dashboard #panel-performance-intel,
 body.student-logged-in #student-dashboard #panel-daily,
 body.student-logged-in #student-dashboard #panel-monthly-report,
@@ -4095,22 +4095,6 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <style id="mp-tablet-alignment-v1">
 
 /* Scoped dashboard tablet and Academic Hub alignment; no application logic changes. */
-body.student-logged-in #student-dashboard #mp-academic-hub {container-type:inline-size;overflow-wrap:anywhere}
-body.student-logged-in #student-dashboard #mp-academic-hub > div:first-child {padding:20px!important;border-radius:14px!important;background:linear-gradient(120deg,#17365d,#246080)!important}
-body.student-logged-in #student-dashboard #mp-academic-hub > div:first-child h3 {margin:6px 0 0!important;color:#fff!important;font-size:22px!important}
-body.student-logged-in #student-dashboard #mp-academic-hub > nav {grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin:16px 0!important}
-body.student-logged-in #student-dashboard #mp-academic-hub > nav button {min-width:0;min-height:60px;padding:12px!important;white-space:normal!important;line-height:1.35;text-align:center!important;font-size:13px!important;overflow-wrap:anywhere}
-body.student-logged-in #student-dashboard #mp-academic-hub > section {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important;align-items:stretch}
-body.student-logged-in #student-dashboard #mp-academic-hub > section > :not(article) {grid-column:1/-1;min-width:0;margin:0}
-body.student-logged-in #student-dashboard #mp-academic-hub > section > article {min-width:0;padding:16px!important;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:9px;overflow-wrap:anywhere}
-body.student-logged-in #student-dashboard #mp-academic-hub > section > article p {flex-basis:100%;margin:0;line-height:1.5}
-body.student-logged-in #student-dashboard #mp-academic-hub > section > article p:empty {display:none}
-body.student-logged-in #student-dashboard #mp-academic-hub > section > article button {margin-top:4px;min-height:40px}
-body.student-logged-in #student-dashboard #mp-academic-hub > section > input {max-width:100%;min-height:42px}
-@container (max-width:480px) {
- body.student-logged-in #student-dashboard #mp-academic-hub > nav {grid-template-columns:repeat(2,minmax(0,1fr))!important}
- body.student-logged-in #student-dashboard #mp-academic-hub > section {grid-template-columns:minmax(0,1fr)}
-}
 @media (min-width:600px) and (max-width:1366px) {
  body.student-logged-in #student-dashboard > .wrap {width:100%!important;max-width:none!important;padding:0!important}
  body.student-logged-in #student-dashboard .student-lms-shell.mp-premium-dashboard-shell {grid-template-columns:minmax(0,1fr)!important}
@@ -4155,7 +4139,7 @@ body.student-logged-in #student-dashboard #mp-academic-hub > section > input {ma
   <nav class="mp-dash-side-links">
     <button type="button" class="is-active" data-dash-target="dash-found-content"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-home"/></svg>Dashboard</button>
     <button type="button" data-dash-target="panel-notices"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-bell"/></svg>Notices</button>
-    <button type="button" data-dash-target="panel-learning-hub"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-book"/></svg>Learning</button>
+    <button type="button" data-dash-target="student-homework"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-note"/></svg>Homework</button>
     <button type="button" data-dash-target="panel-performance"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-chart"/></svg>Results</button>
     <button type="button" data-dash-target="panel-daily"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-calendar"/></svg>Attendance</button>
     <button type="button" data-dash-target="panel-fees"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-fees"/></svg>Fees</button>
@@ -4182,7 +4166,7 @@ body.student-logged-in #student-dashboard #mp-academic-hub > section > input {ma
 <div id="dash-found-content">
 <div class="student-focus">
   <section class="focus-today"><svg class="focus-curve" aria-hidden="true" viewBox="0 0 140 100"><path d="M0 83h140 M70 0v100 M5 8Q70 157 135 8"/></svg><div class="desk-dateline"><h2>Today</h2><time id="desk-date"></time></div><p id="focus-task">Your learning plan</p>
-    <button type="button" data-dash-target="panel-learning-hub" id="focus-open">Open Learning Hub</button>
+    <button type="button" data-dash-target="student-homework" id="focus-open">View homework</button>
   </section>
   <section class="focus-note"><h2><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-note"/></svg>From your teacher</h2><div id="focus-notes" aria-live="polite"></div></section>
 </div>
@@ -4208,26 +4192,18 @@ body.student-logged-in #student-dashboard #mp-academic-hub > section > input {ma
 <div class="dash-notices" id="dash-notices"></div>
 <div class="mp-p3-notification-list" id="mp-p3-notifications"></div>
 </div>
-<div class="student-panel student-panel-wide mp-p2-learning" id="panel-learning-hub">
-<div class="student-panel-head">
-<div><span class="panel-kicker">STUDY</span><h3>Learning Hub</h3><p style="margin:4px 0 0;color:var(--muted);font-size:10.5px;">Upcoming tests, homework and study material for your batch.</p></div>
-</div>
-<div class="mp-p2-learning-grid">
-<div class="mp-p2-card">
+<div class="student-panel student-panel-wide mp-p2-card" id="panel-upcoming-tests">
 <div class="mp-p2-head"><div><h4>🧪 Upcoming Tests</h4><p>Scheduled for your class and batch.</p></div><span class="mp-p2-pill" id="mp-p2-test-count">0 tests</span></div>
 <div id="mp-p2-upcoming-tests"><div class="mp-p2-empty">No upcoming tests scheduled.</div></div>
 </div>
-<div class="mp-p2-card">
+<div class="student-panel student-panel-wide mp-p2-card" id="panel-homework">
 <div id="student-homework" class="mp-p2-head"><div><h4>📝 Homework</h4><p>Assignments and due dates.</p></div><span class="mp-p2-pill" id="mp-p2-homework-count">0 active</span></div>
 <div class="mp-p2-study-plan" id="mp-p2-homework-snapshot"><div class="mp-p2-empty">No active homework.</div></div>
 </div>
-<div class="mp-p2-card">
+<div class="student-panel student-panel-wide mp-p2-card" id="panel-study-material">
 <div class="mp-p2-head"><div><h4>📚 Study Material</h4><p>Notes and files shared with you.</p></div><span class="mp-p2-pill" id="mp-p2-resource-count">0 files</span></div>
 <div class="mp-p2-resource-list" id="mp-p2-resources"><div class="mp-p2-empty">No study material shared yet.</div></div>
 </div>
-</div>
-</div>
-<div class="student-panel student-panel-wide" id="mp-academic-hub" style="min-width:0"></div>
 <div class="student-panel student-panel-wide mp-phase1-performance-intel" id="panel-performance">
 <div class="student-panel-head">
 <div><span class="panel-kicker">RESULTS</span><h3>Test Performance</h3></div>
@@ -5176,7 +5152,6 @@ body.student-logged-in #student-dashboard #mp-academic-hub > section > input {ma
 </script>
 <script type="module">
   import { mountSparkTests } from "./js/exams/spark-student.mjs?v=academic-hub-7";
-  import { mountAcademicHub } from "./js/student/academic-hub.mjs?v=1";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
@@ -5655,7 +5630,6 @@ body.student-logged-in #student-dashboard #mp-academic-hub > section > input {ma
       document.getElementById('dash-found-content').style.display='none';
       cloudExams?.reset();
       sparkTests.reset();
-      const academicHub=document.getElementById('mp-academic-hub');if(academicHub){academicHub.replaceChildren();delete academicHub.dataset.owner;delete academicHub.dataset.tab;}
       isLoggedIn = false;
       document.body.classList.remove('student-logged-in');
       studentDashboard.style.display = 'none';
@@ -6078,7 +6052,7 @@ body.student-logged-in #student-dashboard #mp-academic-hub > section > input {ma
     const liveExam = cloudExamItems.find(item => item.state === 'started' || item.state === 'live');
     const legacyExam = (Array.isArray(data.assignedTests) ? data.assignedTests : []).find(t => !t.attempted && !data.testScores.some(s => s.testId === t.id));
     const pending = cloudExamItems.find(item => item.state === 'submitted');
-    let task = {text:syncedNextTest.raw || 'Check your homework and study material.',button:'Open Learning Hub',target:'panel-learning-hub'};
+    let task = {text:syncedNextTest.raw || 'Check your homework and study material.',button:'View homework',target:'student-homework'};
     if(sparkFocus?.active) task = sparkFocus;
     else if(liveExam || legacyExam) task = {text:'Test available · ' + ((liveExam || legacyExam).title || 'Assigned test'),button:'Open Test Centre'};
     else if(sparkFocus) task = sparkFocus;
@@ -6403,7 +6377,7 @@ body.student-logged-in #student-dashboard #mp-academic-hub > section > input {ma
         const hs=await getDocs(q);
         homeworkItems=hs.docs.map(d=>d.data()).filter(matchesStudentTarget).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
       }catch(e){ console.warn('Phase 2 homework snapshot unavailable',e); }
-      if(auth.currentUser?.email?.toLowerCase() === email){renderPhase2LearningHub(data,homeworkItems);try{const academic=sparkTests.academicSnapshot();const onlineIds=new Set(academic.scores.map(s=>s.testId));const scores=[...(Array.isArray(data.testScores)?data.testScores:[]).filter(s=>!onlineIds.has(s.testId)),...academic.scores];mountAcademicHub({root:document.getElementById('mp-academic-hub'),uid:auth.currentUser.uid,name:data.name||'Student',input:{scores,attendance:normalizeStudentAttendanceLog(data.attendance?.log),homework:homeworkItems,schedule:[...sparkTests.weekSchedule(),...(Array.isArray(data.upcomingTests)?data.upcomingTests:[])],revision:academic.revision,syllabus:data.academicSyllabus||[]}})}catch(e){console.warn('Academic hub unavailable',e)}}
+      if(auth.currentUser?.email?.toLowerCase() === email){renderPhase2LearningHub(data,homeworkItems);}
     }catch(err){console.warn('Phase 2 learning hub unavailable',err);}
   }
   window.mpRefreshPhase2LearningHub=refreshPhase2LearningHub;
@@ -6416,7 +6390,6 @@ body.student-logged-in #student-dashboard #mp-academic-hub > section > input {ma
   function mpEnsureTestCentre(){
     const root=document.getElementById('student-dashboard'); if(!root||document.getElementById('mp-test-centre'))return;
     const nav=root.querySelector('.mp-dash-side-links');
-    if(nav&&!nav.querySelector('[data-dash-target="mp-academic-hub"]')){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-academic-hub';b.textContent='▣ Academic Hub';nav.append(b);}
     if(nav){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-tests"/></svg>Test Centre';nav.insertBefore(b,nav.children[2]||null);}
     const mobile=root.querySelector('.mp-dash-mobile-nav'); if(mobile){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-tests"/></svg><small>Tests</small>';mobile.insertBefore(b,mobile.children[1]||null);}
     const main=root.querySelector('.mp-dash-main'); if(!main)return;
