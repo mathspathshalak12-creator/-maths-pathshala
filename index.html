@@ -4176,6 +4176,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 </div>
 </div>
+<div class="student-panel student-panel-wide" id="mp-academic-hub" style="min-width:0"></div>
 <div class="student-panel student-panel-wide mp-phase1-performance-intel" id="panel-performance">
 <div class="student-panel-head">
 <div><span class="panel-kicker">RESULTS</span><h3>Test Performance</h3></div>
@@ -5123,7 +5124,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   })();
 </script>
 <script type="module">
-  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=unified-paper-6";
+  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=academic-hub-7";
+  import { mountAcademicHub } from "./js/student/academic-hub.mjs?v=1";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
@@ -5602,6 +5604,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       document.getElementById('dash-found-content').style.display='none';
       cloudExams?.reset();
       sparkTests.reset();
+      const academicHub=document.getElementById('mp-academic-hub');if(academicHub){academicHub.replaceChildren();delete academicHub.dataset.owner;delete academicHub.dataset.tab;}
       isLoggedIn = false;
       document.body.classList.remove('student-logged-in');
       studentDashboard.style.display = 'none';
@@ -6349,7 +6352,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
         const hs=await getDocs(q);
         homeworkItems=hs.docs.map(d=>d.data()).filter(matchesStudentTarget).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
       }catch(e){ console.warn('Phase 2 homework snapshot unavailable',e); }
-      if(auth.currentUser?.email?.toLowerCase() === email) renderPhase2LearningHub(data,homeworkItems);
+      if(auth.currentUser?.email?.toLowerCase() === email){renderPhase2LearningHub(data,homeworkItems);try{const academic=sparkTests.academicSnapshot();const onlineIds=new Set(academic.scores.map(s=>s.testId));const scores=[...(Array.isArray(data.testScores)?data.testScores:[]).filter(s=>!onlineIds.has(s.testId)),...academic.scores];mountAcademicHub({root:document.getElementById('mp-academic-hub'),uid:auth.currentUser.uid,name:data.name||'Student',input:{scores,attendance:normalizeStudentAttendanceLog(data.attendance?.log),homework:homeworkItems,schedule:[...sparkTests.weekSchedule(),...(Array.isArray(data.upcomingTests)?data.upcomingTests:[])],revision:academic.revision,syllabus:data.academicSyllabus||[]}})}catch(e){console.warn('Academic hub unavailable',e)}}
     }catch(err){console.warn('Phase 2 learning hub unavailable',err);}
   }
   window.mpRefreshPhase2LearningHub=refreshPhase2LearningHub;
@@ -6362,6 +6365,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   function mpEnsureTestCentre(){
     const root=document.getElementById('student-dashboard'); if(!root||document.getElementById('mp-test-centre'))return;
     const nav=root.querySelector('.mp-dash-side-links');
+    if(nav&&!nav.querySelector('[data-dash-target="mp-academic-hub"]')){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-academic-hub';b.textContent='▣ Academic Hub';nav.append(b);}
     if(nav){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-tests"/></svg>Test Centre';nav.insertBefore(b,nav.children[2]||null);}
     const mobile=root.querySelector('.mp-dash-mobile-nav'); if(mobile){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-tests"/></svg><small>Tests</small>';mobile.insertBefore(b,mobile.children[1]||null);}
     const main=root.querySelector('.mp-dash-main'); if(!main)return;
