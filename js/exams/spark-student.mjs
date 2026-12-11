@@ -1,4 +1,4 @@
-import { openAnswerDraft } from './answer-draft.mjs';
+import { openAnswerDraft } from './answer-draft.mjs?v=dual-store-1';
 import { collection, doc, getDocs, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { examKey } from './spark-keys.mjs';
@@ -296,21 +296,6 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
           const destination = new URL(attemptPage,location.href);
           destination.searchParams.set('test',test.id);
           link.href = destination.href;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.addEventListener('click',event => {
-            if (event.defaultPrevented || event.button !== 0 || event.ctrlKey ||
-                event.metaKey || event.shiftKey || event.altKey) return;
-            const nativeWindow = [window.median?.window,window.gonative?.window]
-              .find(bridge => typeof bridge?.open === 'function');
-            if (!nativeWindow) return;
-            try {
-              nativeWindow.open(destination.href,'blank');
-              event.preventDefault();
-            } catch (error) {
-              console.warn('Could not open the Median exam window:',error);
-            }
-          });
           row.append(description,link);
         } else {
           row.append(description,action(attempt ? 'Resume Test' : 'Attempt Test',() => {
@@ -455,11 +440,12 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const deadline=Math.min(attempt.startedAt.toMillis()+test.durationMinutes*60000,ends(test));
     const run = { deadline,startedMs:attempt.startedAt.toMillis(),test,key,answers:{},writtenResponse:'',uid };
     run.draft = openAnswerDraft(key, attempt.startedAt.toMillis());
-    Object.assign(run, run.draft.read());
     const loading=element('p','Loading paper…','mp-test-empty');
     root().replaceChildren(loading);
     active=run;
     try {
+      Object.assign(run, await run.draft.restore());
+      if (!isCurrent(uid) || active!==run) return;
       if (Date.now()<deadline) {
         const keyDoc=await getDocFromServer(doc(paperRef(test.id),'keys',attempt.key));
         if (!keyDoc.exists()) throw new Error('This test is unavailable.');
@@ -540,10 +526,14 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       const value=run.answers[id];
       questionButtons[i]?.classList.toggle('spark-answered',Boolean(value?.selectedOptionId||value?.textAnswer?.trim()));
     }
+    let editNumber=0;
     function save(field, value) {
-      status.textContent = run.draft.set(field, value)
-        ? 'Answers saved on this device.'
-        : 'Device storage unavailable. Keep this tab open until you submit.';
+      const edit=++editNumber;
+      const durable=run.draft.set(field, value, backedUp=>{
+        if (active!==run || edit!==editNumber || durable) return;
+        status.textContent=backedUp ? 'Answers saved on this device.' : 'Device storage unavailable. Keep this tab open until you submit.';
+      });
+      status.textContent=durable ? 'Answers saved on this device.' : 'Saving answers on this device…';
     }
     if (run.pdf) {
       if (url) URL.revokeObjectURL(url);
@@ -688,9 +678,28 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       if (!run.sending && Date.now()<end) fields.disabled=false;
       status.textContent='Your exam time has been extended.';
     }
-    run.stopSchedule=onSnapshot(assignment,snap=>{
+    let readingSchedule=false;
+    async function syncSchedule() {
+      if (readingSchedule || active!==run || document.hidden) return;
+      readingSchedule=true;
+      try { applySchedule((await getDocFromServer(assignment)).data()); }
+      catch { /* Retry on the next tick or when connectivity returns. */ }
+      finally { readingSchedule=false; }
+    }
+    const unsubscribe=onSnapshot(assignment,{includeMetadataChanges:true},snap=>{
       if (!snap.metadata.fromCache) applySchedule(snap.data());
-    },()=>{ /* The deadline check below also reads the current server schedule. */ });
+    },()=>void syncSchedule());
+    const poll=setInterval(syncSchedule,15000);
+    const events=['pageshow','focus','online'];
+    for (const event of events) window.addEventListener(event,syncSchedule);
+    document.addEventListener('visibilitychange',syncSchedule);
+    run.stopSchedule=()=>{
+      unsubscribe();
+      clearInterval(poll);
+      for (const event of events) window.removeEventListener(event,syncSchedule);
+      document.removeEventListener('visibilitychange',syncSchedule);
+    };
+    void syncSchedule();
     function tick() {
       const seconds=Math.max(0,Math.ceil((run.deadline-Date.now())/1000));
       clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' remaining';
