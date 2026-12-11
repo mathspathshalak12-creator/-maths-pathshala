@@ -1,4 +1,4 @@
-import { mountLearningCentre } from './learning-centre.mjs?v=2';
+import { mountLearningCentre } from './learning-centre.mjs?v=3';
 import { openAnswerDraft } from './answer-draft.mjs?v=dual-store-1';
 import { collection, doc, getDocs, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
@@ -273,8 +273,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       return;
     }
     const box = element('div',null,'spark-tests');
-    const exams=element('section'),results=element('section'),learning=element('section');
-    exams.style.cssText=results.style.cssText=learning.style.cssText='min-width:0;display:grid;gap:12px';
+    const exams=element('section'),results=element('section'),learning=element('section'),performance=element('section');
+    exams.style.cssText=results.style.cssText=learning.style.cssText=performance.style.cssText='min-width:0;display:grid;gap:12px';
     for (const test of tests) {
       // Closed/expired catalog records stay in Firestore for score and rank history,
       // but must not appear in the active Test Centre, even after submission.
@@ -325,15 +325,15 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       results.append(element('h3','Submitted Tests · Answer Review','spark-review-heading'));
       for(const test of submitted)results.append(submissionCard(test,'centre',false));
     }
-    const nav=element('nav');nav.setAttribute('aria-label','Test Centre sections');nav.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;background:#eef2f7;border-radius:14px';
+    const nav=element('nav');nav.setAttribute('aria-label','Test Centre sections');nav.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;padding:4px;border-radius:14px';
     const content=element('div');content.style.minWidth='0';
-    const tabs=[['exams','My Exams',exams],['results','My Results',results],['learning','Smart Revision',learning]];
+    const tabs=[['exams','My Exams',exams,'▤','#1d4ed8','#eff6ff','Live & upcoming exams'],['results','My Results',results,'✓','#047857','#ecfdf5','Marks & answer copies'],['learning','Smart Revision',learning,'↻','#c2410c','#fff7ed','Practice & improve'],['performance','My Performance',performance,'↗','#6d28d9','#f5f3ff','Track your progress']];
     if(!exams.childElementCount)exams.append(element('p','No live or upcoming exams assigned.','mp-test-empty'));
     if(!results.childElementCount)results.append(element('p','Your submitted tests and published results will appear here.','mp-test-empty'));
-    let learningMounted=false;const controls=[];
-    function selectTab(id){centreTab=id;for(const [key,b] of controls){const selected=key===id;b.setAttribute('aria-pressed',String(selected));b.style.background=selected?'#17365d':'transparent';b.style.color=selected?'#fff':'#334155';}const tab=tabs.find(t=>t[0]===id)||tabs[0];if(id==='learning'&&!learningMounted){learningMounted=true;try{if(owner?.uid&&!reviewLoadError)learning.append(mountLearningCentre({tests,uid:owner.uid}));else learning.append(element('p','Refresh tests to load revision tools.','mp-test-empty'));}catch(error){learning.append(element('p','Revision centre unavailable. Refresh to retry.','mp-test-empty'));}}for(const [key,,section] of tabs){section.hidden=key!==id;section.style.display=key===id?'grid':'none';}}
-    for(const [id,label] of tabs){const b=action(label,()=>selectTab(id));b.style.cssText='min-width:0;white-space:normal;overflow-wrap:anywhere;padding:12px 5px;border:0;border-radius:10px;font-size:13px;font-weight:700;line-height:1.3';controls.push([id,b]);nav.append(b)}
-    content.append(exams,results,learning);box.append(nav,content);selectTab(centreTab);
+    const mounted=new Set();const controls=[];
+    function selectTab(id){centreTab=id;for(const [key,b,color,bg] of controls){const selected=key===id;b.setAttribute('aria-pressed',String(selected));b.style.background=selected?color:bg;b.style.color=selected?'#fff':color;b.style.borderColor=color;}const tab=tabs.find(t=>t[0]===id)||tabs[0];if((id==='learning'||id==='performance')&&!mounted.has(id)){mounted.add(id);try{if(owner?.uid&&!reviewLoadError)tab[2].append(mountLearningCentre({tests,uid:owner.uid,mode:id==='performance'?'performance':'revision'}));else tab[2].append(element('p','Refresh tests to load this section.','mp-test-empty'));}catch(error){tab[2].append(element('p','Section unavailable. Refresh to retry.','mp-test-empty'));}}for(const [key,,section] of tabs){section.hidden=key!==id;section.style.display=key===id?'grid':'none';}}
+    for(const [id,label,section,symbol,color,bg,description] of tabs){const b=action('',()=>selectTab(id));b.style.cssText='min-width:0;white-space:normal;overflow-wrap:anywhere;padding:14px;text-align:left;border:1px solid;border-radius:14px;font-size:14px;font-weight:700;line-height:1.4;display:grid;gap:5px';const icon=element('span',symbol);icon.setAttribute('aria-hidden','true');icon.style.fontSize='24px';const hint=element('small',description);hint.style.fontWeight='400';b.append(icon,element('strong',label),hint);controls.push([id,b,color,bg]);nav.append(b)}
+    content.append(exams,results,learning,performance);box.append(nav,content);selectTab(centreTab);
     if(reviewLoadError)box.append(element('p','Some tests could not be loaded. Refresh to retry.','mp-test-empty'),action('Refresh Tests',()=>void refresh()));
     const legacy = document.getElementById('mp-test-list');
     if (legacy?.textContent.trim() === 'No Test Assigned') legacy.hidden = true;
