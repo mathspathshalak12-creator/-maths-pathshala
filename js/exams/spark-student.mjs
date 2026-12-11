@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, getDocFromServer, runTransaction, serverTimestamp, updateDoc, writeBatch }
+import { collection, doc, getDocs, getDocFromServer, runTransaction, serverTimestamp, onSnapshot }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { examKey } from './spark-keys.mjs';
 
@@ -46,7 +46,32 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
   const reviewLoads = new Map();
   const root = () => document.getElementById('cloud-exam-portal');
   const clearTimer = () => { clearInterval(timer); timer = undefined; };
+  let unsubscribeAccess;
+  const blockedMessage = 'Your administrator has blocked access to this exam.';
+  const assignmentRef = (id, email) => doc(db, 'sparkCatalog', email.toLowerCase(), 'tests', id);
+  function checkAccess(snap) {
+    if (!snap.exists() || snap.data().examBlocked === true) throw Error(blockedMessage);
+  }
+  function watchAccess(test) {
+    unsubscribeAccess?.();
+    const user = owner;
+    const stop = message => {
+      if (!isCurrent(user.uid)) return;
+      clearTimer();
+      active = undefined;
+      if (url) URL.revokeObjectURL(url);
+      url = undefined;
+      unsubscribeAccess?.();
+      unsubscribeAccess = undefined;
+      root()?.replaceChildren(element('p', message, 'cloud-exam-form'), action('Check access again', () => void refresh()));
+    };
+    unsubscribeAccess = onSnapshot(assignmentRef(test.id, user.email), snap => {
+      if (!snap.metadata.fromCache && (!snap.exists() || snap.data().examBlocked === true)) stop(blockedMessage);
+    }, () => stop('Could not verify exam access. Reconnect and check again.'));
+  }
   function reset() {
+    unsubscribeAccess?.();
+    unsubscribeAccess = undefined;
     clearTimer();
     if (url) URL.revokeObjectURL(url);
     url = undefined;
@@ -258,6 +283,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         link.textContent='Return to Test Centre'; link.href='../#mp-test-centre';
         card.append(link); root().replaceChildren(card); return;
       }
+      if (test.examBlocked) { root().replaceChildren(element('p',blockedMessage,'cloud-exam-form'),action('Check access again',()=>void refresh())); return; }
       if (!test.live || Date.now() >= ends(test)+15000) { root().replaceChildren(element('p','This test is closed.','cloud-exam-form')); return; }
       if (Date.now() < starts(test)) {
         root().replaceChildren(element('p','Test opens '+indiaTime(starts(test))+'.','cloud-exam-form'));
@@ -277,6 +303,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       const description = element('div',null,'mp-test-card-info');
       description.append(element('h3',test.title));
       const attempt = test.attempt;
+      if (test.examBlocked) { row.append(description,element('p',blockedMessage)); box.append(row); continue; }
       if (test.attemptUnavailable) { row.append(description,element('p','Attempt status unavailable. Refresh to retry.')); box.append(row); continue; }
       if (attempt?.submittedAt) {
         description.append(element('p',typeof attempt.score==='number'
@@ -390,6 +417,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const uid = owner.uid;
     const token = {};
     active = token;
+    watchAccess(test);
     const form = element('form',null,'cloud-exam-form');
     const label = element('label','Test password');
     const password = element('input');
@@ -421,6 +449,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
   }
 
   function instructions(test,key,meta) {
+    const token = active;
     const box = element('section',null,'cloud-exam-form');
     box.append(element('h3',test.title),element('p',meta.durationMinutes+' minutes. The timer starts when you select Next.'));
     box.append(element('p',meta.instructions || 'Read each question carefully and submit before the timer ends.','spark-instructions'));
@@ -431,11 +460,12 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       const ref = ownAttempt(test.id,user.uid);
       try {
         await runTransaction(db,async tx => {
+          checkAccess(await tx.get(assignmentRef(test.id,user.email)));
           const old = await tx.get(ref);
           if (!old.exists()) tx.set(ref,{key,startedAt:serverTimestamp(),studentId:user.email.toLowerCase()});
         });
         const snapshot = await getDocFromServer(ref);
-        if (!isCurrent(user.uid)) return;
+        if (!isCurrent(user.uid) || active !== token) return;
         await resume(test,snapshot.data());
       } catch(error) { message.textContent=error.message || 'Could not start the test.'; }
       finally { next.disabled = false; }
@@ -456,7 +486,9 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const loading=element('p','Loading paper…','mp-test-empty');
     root().replaceChildren(loading);
     active=run;
+    watchAccess(test);
     try {
+      checkAccess(await getDocFromServer(assignmentRef(test.id,owner.email)));
       if (Date.now()<deadline) {
         const keyDoc=await getDocFromServer(doc(paperRef(test.id),'keys',attempt.key));
         if (!keyDoc.exists()) throw new Error('This test is unavailable.');
@@ -625,17 +657,19 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         if (run.copyTask) await run.copyTask;
         const ref = ownAttempt(run.test.id,run.uid);
         const response = { submittedAt:serverTimestamp(), answers:run.answers,writtenResponse:run.writtenResponse };
-        if (run.answerCopy) {
-          const batch=writeBatch(db);
-          batch.update(ref,{...response,answerCopy:run.answerCopy.meta});
-          run.answerCopy.parts.forEach((base64,i)=>batch.set(doc(ref,'answerCopy',String(i)),{base64}));
-          await batch.commit();
-        } else {
-          await updateDoc(ref,response);
-        }
+        await runTransaction(db,async tx => {
+          checkAccess(await tx.get(assignmentRef(run.test.id,owner.email)));
+          const existing = await tx.get(ref);
+          if (existing.data()?.submittedAt) throw Error('This attempt was already submitted.');
+          if (run.answerCopy) {
+            tx.update(ref,{...response,answerCopy:run.answerCopy.meta});
+            run.answerCopy.parts.forEach((base64,i)=>tx.set(doc(ref,'answerCopy',String(i)),{base64}));
+          } else tx.update(ref,response);
+        });
         if (active!==run) return;
         try {sessionStorage.removeItem(run.key);} catch {}
         if (url) URL.revokeObjectURL(url);
+        unsubscribeAccess?.();unsubscribeAccess=undefined;
         url=undefined;active=undefined;
         await refresh();
       } catch(error) {

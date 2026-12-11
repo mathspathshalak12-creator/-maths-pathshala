@@ -54,6 +54,9 @@ export function makeParentPanel(React, {collection, doc, getDocsFromServer, getD
               getDocFromServer(doc(db, 'students', id)),
               attempt ? null : getDocFromServer(doc(db, 'sparkCatalog', id, 'tests', paper.id))
             ]);
+            if (!attempt && catalog?.data()?.examBlocked === true) {
+              return {id, name: profile.data()?.name || id, summary: 'Blocked by admin'};
+            }
             return parentResult(paper, profile.data(), id, attempt, catalog?.data()?.absentResult);
           }));
           results.push(...chunk);
