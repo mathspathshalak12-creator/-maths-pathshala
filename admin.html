@@ -497,6 +497,7 @@
       <div class="admin-brand"><span>∑</span><div>Maths <b>Pathshala</b><small>ACADEMIC COMMAND CENTER</small></div></div>
       <nav class="admin-nav">
         <a href="#overview">Dashboard</a>
+        <a href="#smart-doubts-admin">Smart Doubts</a>
         <a href="#services-admin" class="student-nav-item">Services</a>
         <a href="test-panel/">Test Panel</a>
         <a href="test-panel/?view=parent-results">Parent Result Messages</a>
@@ -512,6 +513,7 @@
       <div class="sidebar-note">Primary focus: <b>Offline coaching</b><br>Class 9–10: PCM · Class 11–12: Mathematics<br>Home tuition: Classes 1–8 all subjects · Classes 9–10 PCM</div>
     </aside>
     <main class="admin-main">
+<section id="smart-doubts-admin" style="margin:12px 0;padding:16px;border:1px solid #dce5ef;border-radius:14px;background:white"></section>
     <div class="top-bar" id="overview">
       <h1 style="font-size:24px;">Maths Pathshala — Admin Panel</h1>
       <div class="workspace-switcher">
@@ -1182,6 +1184,7 @@
 </div>
 
 <script type="module">
+  import { mountDoubts } from "./js/student/smart-doubts.mjs?v=1";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { mountCollections } from "./js/admin/collections.mjs?v=manual-month";
   import { mountServicesEditor } from "./js/admin/services-editor.mjs";
@@ -1209,6 +1212,8 @@
   const auth = getAuth(adminApp);
   let authPersistenceReady = setPersistence(auth, browserLocalPersistence).catch(err => { console.warn("Admin auth persistence setup failed:", err); return null; });
   const db = getFirestore(adminApp);
+  const smartDoubtBox = mountDoubts({root:document.getElementById('smart-doubts-admin'),auth,db,admin:true,authorize:isAuthorizedAdmin});
+  onAuthStateChanged(auth,()=>smartDoubtBox?.reset());
   const storage = getStorage(adminApp);
 
   // Push notifications are disabled until a secure server-side setup is added.
