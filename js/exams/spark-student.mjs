@@ -331,13 +331,14 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     if(!exams.childElementCount)exams.append(element('p','No live or upcoming exams assigned.','mp-test-empty'));
     if(!results.childElementCount)results.append(element('p','Your submitted tests and published results will appear here.','mp-test-empty'));
     let learningMounted=false;const controls=[];
-    function selectTab(id){centreTab=id;for(const [key,b] of controls){const selected=key===id;b.setAttribute('aria-pressed',String(selected));b.style.background=selected?'#17365d':'transparent';b.style.color=selected?'#fff':'#334155';}const tab=tabs.find(t=>t[0]===id)||tabs[0];if(id==='learning'&&!learningMounted){learningMounted=true;try{if(owner?.uid&&!reviewLoadError)learning.append(mountLearningCentre({tests,uid:owner.uid}));else learning.append(element('p','Refresh tests to load revision tools.','mp-test-empty'));}catch(error){learning.append(element('p','Revision centre unavailable. Refresh to retry.','mp-test-empty'));}}content.replaceChildren(tab[2]);}
+    function selectTab(id){centreTab=id;for(const [key,b] of controls){const selected=key===id;b.setAttribute('aria-pressed',String(selected));b.style.background=selected?'#17365d':'transparent';b.style.color=selected?'#fff':'#334155';}const tab=tabs.find(t=>t[0]===id)||tabs[0];if(id==='learning'&&!learningMounted){learningMounted=true;try{if(owner?.uid&&!reviewLoadError)learning.append(mountLearningCentre({tests,uid:owner.uid}));else learning.append(element('p','Refresh tests to load revision tools.','mp-test-empty'));}catch(error){learning.append(element('p','Revision centre unavailable. Refresh to retry.','mp-test-empty'));}}for(const [key,,section] of tabs){section.hidden=key!==id;section.style.display=key===id?'grid':'none';}}
     for(const [id,label] of tabs){const b=action(label,()=>selectTab(id));b.style.cssText='min-width:0;white-space:normal;overflow-wrap:anywhere;padding:12px 5px;border:0;border-radius:10px;font-size:13px;font-weight:700;line-height:1.3';controls.push([id,b]);nav.append(b)}
-    box.append(nav,content);selectTab(centreTab);
+    content.append(exams,results,learning);box.append(nav,content);selectTab(centreTab);
     if(reviewLoadError)box.append(element('p','Some tests could not be loaded. Refresh to retry.','mp-test-empty'),action('Refresh Tests',()=>void refresh()));
     const legacy = document.getElementById('mp-test-list');
     if (legacy?.textContent.trim() === 'No Test Assigned') legacy.hidden = true;
     root().replaceChildren(box);
+    box.addEventListener('mp-show-results',()=>selectTab('results'));
   }
 
   async function refresh() {
