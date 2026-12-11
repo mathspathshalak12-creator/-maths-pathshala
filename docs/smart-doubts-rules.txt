@@ -1,0 +1,39 @@
+// Merge these match blocks INSIDE match /databases/{database}/documents.
+// Do not replace existing rules. Remove any overlapping broad grant first.
+// Test with separate student accounts and the admin before enabling.
+// Then create featureFlags/smartDoubts with enabled: true in Firebase Console.
+function doubtAdmin() {
+  return request.auth != null && request.auth.token.email_verified == true
+    && request.auth.token.email == 'mathspathshala.k12@gmail.com';
+}
+function doubtImage(s) {
+  return s is string && s.size() <= 260000
+    && (s == '' || s.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'));
+}
+match /featureFlags/smartDoubts {
+  allow get: if request.auth != null;
+  allow list, write: if false;
+}
+match /smartDoubts/{doubtId} {
+  allow get, list: if request.auth != null &&
+    (doubtAdmin() || resource.data.ownerUid == request.auth.uid);
+  allow create: if request.auth != null
+    && get(/databases/$(database)/documents/featureFlags/smartDoubts).data.enabled == true
+    && request.resource.data.keys().hasOnly(['ownerUid','topic','question','image','status','createdAt'])
+    && request.resource.data.ownerUid == request.auth.uid
+    && request.resource.data.topic is string && request.resource.data.topic.size() > 0 && request.resource.data.topic.size() <= 120
+    && request.resource.data.question is string && request.resource.data.question.size() <= 2000
+    && doubtImage(request.resource.data.image)
+    && (request.resource.data.question.size() > 0 || request.resource.data.image.size() > 0)
+    && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time;
+  allow update: if doubtAdmin()
+    && get(/databases/$(database)/documents/featureFlags/smartDoubts).data.enabled == true
+    && resource.data.status == 'pending'
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply','replyImage','status','solvedAt'])
+    && request.resource.data.status == 'solved'
+    && request.resource.data.reply is string && request.resource.data.reply.size() <= 3000
+    && doubtImage(request.resource.data.replyImage)
+    && (request.resource.data.reply.size() > 0 || request.resource.data.replyImage.size() > 0)
+    && request.resource.data.solvedAt == request.time;
+  allow delete: if doubtAdmin();
+}
