@@ -1,5 +1,5 @@
 import { openAnswerDraft } from './answer-draft.mjs';
-import { collection, doc, getDocs, getDocFromServer, runTransaction, serverTimestamp, updateDoc, writeBatch }
+import { collection, doc, getDocs, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { examKey } from './spark-keys.mjs';
 
@@ -49,6 +49,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
   const clearTimer = () => { clearInterval(timer); timer = undefined; };
   function reset() {
     clearTimer();
+    active?.stopSchedule?.();
     if (url) URL.revokeObjectURL(url);
     url = undefined;
     owner = active = undefined;
@@ -452,7 +453,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     busy=true;
     const key='spark-exam:'+uid+':'+test.id;
     const deadline=Math.min(attempt.startedAt.toMillis()+test.durationMinutes*60000,ends(test));
-    const run = { deadline,test,key,answers:{},writtenResponse:'',uid };
+    const run = { deadline,startedMs:attempt.startedAt.toMillis(),test,key,answers:{},writtenResponse:'',uid };
     run.draft = openAnswerDraft(key, attempt.startedAt.toMillis());
     Object.assign(run, run.draft.read());
     const loading=element('p','Loading paper…','mp-test-empty');
@@ -619,7 +620,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       questionNav.append(jump);
       fields.append(group);
     }
-    async function send() {
+    let retryAfter=0;
+    async function send(automatic=false) {
       if (run.sending || active!==run) return;
       run.sending=true;submit.disabled=true;fields.disabled=true;clearTimer();
       const drawer=form.querySelector('dialog[open]');
@@ -630,10 +632,27 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         const ref = ownAttempt(run.test.id,run.uid);
         Object.assign(run, run.draft.read());
         const response = { submittedAt:serverTimestamp(), answers:run.answers,writtenResponse:run.writtenResponse };
-        if (run.answerCopy) {
+        function writeResponse(writer) {
+          writer.update(ref, run.answerCopy ? {...response,answerCopy:run.answerCopy.meta} : response);
+          run.answerCopy?.parts.forEach((base64,i)=>writer.set(doc(ref,'answerCopy',String(i)),{base64}));
+        }
+        if (automatic) {
+          const extended = await runTransaction(db,async tx=>{
+            const data=(await tx.get(assignment)).data();
+            if (data?.live && Math.min(run.startedMs+data.durationMinutes*60000,ends(data))>Date.now()) return data;
+            writeResponse(tx);
+            return null;
+          });
+          if (active!==run) return;
+          if (extended) {
+            run.sending=false;submit.disabled=false;fields.disabled=false;
+            applySchedule(extended);
+            if (active===run) timer=setInterval(tick,250);
+            return;
+          }
+        } else if (run.answerCopy) {
           const batch=writeBatch(db);
-          batch.update(ref,{...response,answerCopy:run.answerCopy.meta});
-          run.answerCopy.parts.forEach((base64,i)=>batch.set(doc(ref,'answerCopy',String(i)),{base64}));
+          writeResponse(batch);
           await batch.commit();
         } else {
           await updateDoc(ref,response);
@@ -641,19 +660,41 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         if (active!==run) return;
         run.draft.clear();
         if (url) URL.revokeObjectURL(url);
+        run.stopSchedule?.();
         url=undefined;active=undefined;
         await refresh();
       } catch(error) {
         if (active!==run) return;
         run.sending=false;submit.disabled=false;fields.disabled=Date.now()>=run.deadline;
         status.textContent=error.code==='permission-denied'?'The test window closed or this attempt was already submitted.':error.message;
-        if (!fields.disabled) timer=setInterval(tick,250);
+        retryAfter=Date.now()+2000;
+        if (!fields.disabled || (automatic && error.code!=='permission-denied')) timer=setInterval(tick,250);
       }
     }
+    const assignment = doc(db,'sparkCatalog',owner.email.toLowerCase(),'tests',run.test.id);
+    function applySchedule(data) {
+      if (active!==run || !data?.live) return;
+      const end = Math.min(run.startedMs + data.durationMinutes*60000, ends(data));
+      if (!(end > run.deadline)) return;
+      run.deadline=end;
+      Object.assign(run.test, {durationMinutes:data.durationMinutes, endsAt:data.endsAt});
+      if (!run.questions && !run.pdf && Date.now()<end) {
+        run.stopSchedule?.();
+        active=undefined;
+        clearTimer();
+        void refresh();
+        return;
+      }
+      if (!run.sending && Date.now()<end) fields.disabled=false;
+      status.textContent='Your exam time has been extended.';
+    }
+    run.stopSchedule=onSnapshot(assignment,snap=>{
+      if (!snap.metadata.fromCache) applySchedule(snap.data());
+    },()=>{ /* The deadline check below also reads the current server schedule. */ });
     function tick() {
       const seconds=Math.max(0,Math.ceil((run.deadline-Date.now())/1000));
       clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' remaining';
-      if (!seconds) void send();
+      if (!seconds && Date.now()>=retryAfter) void send(true);
     }
     if (examId && questionCount) {
       const sidebar=element('aside',null,'spark-attempt-sidebar');
