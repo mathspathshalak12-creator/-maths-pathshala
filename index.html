@@ -5123,7 +5123,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   })();
 </script>
 <script type="module">
-  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=learning-centre-1";
+  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=colour-sections-4";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
@@ -6492,6 +6492,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const target=document.getElementById(targetId);
     if(!target) return;
     if(target.matches('.spark-review-card')){
+      target.closest('.spark-tests')?.dispatchEvent(new Event('mp-show-results'));
       const filter = target.querySelector('.mistakes-filter');
       if(filter){
         filter.checked = button.id === 'result-mistakes';
