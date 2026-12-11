@@ -1,3 +1,4 @@
+import { openAnswerDraft } from './answer-draft.mjs';
 import { collection, doc, getDocs, getDocFromServer, runTransaction, serverTimestamp, updateDoc, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { examKey } from './spark-keys.mjs';
@@ -452,7 +453,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const key='spark-exam:'+uid+':'+test.id;
     const deadline=Math.min(attempt.startedAt.toMillis()+test.durationMinutes*60000,ends(test));
     const run = { deadline,test,key,answers:{},writtenResponse:'',uid };
-    try { Object.assign(run,JSON.parse(sessionStorage.getItem(key)||'{}')); } catch {}
+    run.draft = openAnswerDraft(key, attempt.startedAt.toMillis());
+    Object.assign(run, run.draft.read());
     const loading=element('p','Loading paper…','mp-test-empty');
     root().replaceChildren(loading);
     active=run;
@@ -502,7 +504,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const questionNav = element('nav',null,'spark-question-nav');
     questionNav.setAttribute('aria-label','Question navigator');
     const questionButtons = [];
-    const flagged = new Set(run.flags || []);
+    const flagged = new Set((run.flags || []).map(Number));
     let selected = 0;
     const questionCount = (run.questions || []).length;
     const controls = element('div',null,'spark-attempt-actions');
@@ -511,7 +513,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const progress = element('span',null,'spark-question-count');
     const mark = action('Mark for review',()=>{
       if(flagged.has(selected)) flagged.delete(selected); else flagged.add(selected);
-      save();showQuestion(selected);
+      save('flag/'+selected,flagged.has(selected));showQuestion(selected);
     },'spark-question-jump spark-mark');
     const answerCount=element('p',null,'spark-answer-count');
     function updateCount() {
@@ -537,8 +539,10 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       const value=run.answers[id];
       questionButtons[i]?.classList.toggle('spark-answered',Boolean(value?.selectedOptionId||value?.textAnswer?.trim()));
     }
-    function save() {
-      try { sessionStorage.setItem(run.key,JSON.stringify({ answers:run.answers,writtenResponse:run.writtenResponse,flags:[...flagged] })); } catch {}
+    function save(field, value) {
+      status.textContent = run.draft.set(field, value)
+        ? 'Answers saved on this device.'
+        : 'Device storage unavailable. Keep this tab open until you submit.';
     }
     if (run.pdf) {
       if (url) URL.revokeObjectURL(url);
@@ -553,7 +557,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       const input=element('textarea');
       input.maxLength=14000;
       input.value=run.writtenResponse;
-      input.addEventListener('input',()=>{run.writtenResponse=input.value;save();});
+      input.addEventListener('input',()=>{run.writtenResponse=input.value;save("written",input.value);});
       label.append(input);fields.append(label);
       const uploadLabel=element('label','Attach answer copy (PDF or photo, up to 4 MB)');
       const upload=element('input');
@@ -590,7 +594,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         image.style.cssText='max-width:100%;max-height:420px;object-fit:contain;display:block;margin:0 0 12px;border-radius:8px';
         group.append(image);
       }
-      const store=data=>{run.answers[q.id]=data;save();markAnswered(i,q.id);updateCount();};
+      const store=data=>{run.answers[q.id]=data;save("answer/"+q.id,data);markAnswered(i,q.id);updateCount();};
       if (q.evaluation==='manual') {
         group.append(element('p','Solve this question on your hard-copy answer sheet. Your teacher will enter your marks after checking.','spark-instructions'));
       } else if (q.type==='mcq') {
@@ -624,6 +628,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       try {
         if (run.copyTask) await run.copyTask;
         const ref = ownAttempt(run.test.id,run.uid);
+        Object.assign(run, run.draft.read());
         const response = { submittedAt:serverTimestamp(), answers:run.answers,writtenResponse:run.writtenResponse };
         if (run.answerCopy) {
           const batch=writeBatch(db);
@@ -634,7 +639,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
           await updateDoc(ref,response);
         }
         if (active!==run) return;
-        try {sessionStorage.removeItem(run.key);} catch {}
+        run.draft.clear();
         if (url) URL.revokeObjectURL(url);
         url=undefined;active=undefined;
         await refresh();
