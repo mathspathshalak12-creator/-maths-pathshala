@@ -35,8 +35,8 @@ export function parentResult(paper, profile, id, submitted, absent) {
 
 export function makeParentPanel(React, {collection, doc, getDocsFromServer, getDocFromServer}) {
   const h = React.createElement;
-  return function ParentPanel({db, paper, busy}) {
-    const [open, setOpen] = React.useState(false);
+  return function ParentPanel({db, paper, busy, initiallyOpen = false}) {
+    const [open, setOpen] = React.useState(initiallyOpen);
     const [rows, setRows] = React.useState(null);
     const [error, setError] = React.useState(false);
     React.useEffect(() => {
@@ -78,6 +78,40 @@ export function makeParentPanel(React, {collection, doc, getDocsFromServer, getD
           row.url && !busy ? h('a', {className: 'font-bold underline', href: row.url, target: '_blank', rel: 'noopener noreferrer'}, 'WhatsApp Parent')
             : row.message && !row.url && h('p', null, 'Add a valid parent WhatsApp number in the student profile.')
         )))
+    );
+  };
+}
+
+export function makeParentDirectory(React, firestore) {
+  const h = React.createElement;
+  const Panel = makeParentPanel(React, firestore);
+  return function ParentDirectory({db}) {
+    const [papers, setPapers] = React.useState(null);
+    const [error, setError] = React.useState(false);
+    const [selected, select] = React.useState('');
+    React.useEffect(() => {
+      let active = true;
+      firestore.getDocsFromServer(firestore.collection(db, 'sparkTests')).then(snapshot => {
+        const released = snapshot.docs.map(item => ({...item.data(), id: item.id}))
+          .filter(item => item.resultsReleasedAt)
+          .sort((a, b) => (b.resultsReleasedAt.toMillis?.() || 0) - (a.resultsReleasedAt.toMillis?.() || 0));
+        if (active) {
+          setPapers(released);
+          select(released[0]?.id || '');
+        }
+      }).catch(() => { if (active) setError(true); });
+      return () => { active = false; };
+    }, [db]);
+    const paper = papers?.find(item => item.id === selected);
+    return h('main', {className: 'mx-auto max-w-3xl p-5 space-y-3'},
+      h('a', {href: './', className: 'underline'}, '← Test Panel'),
+      h('h1', {className: 'text-2xl font-bold'}, 'Parent Result Messages'),
+      error ? h('p', {role: 'alert'}, 'Could not load published results. ', h('a', {href: '?view=parent-results', className: 'underline'}, 'Retry'))
+        : papers === null ? h('p', {role: 'status'}, 'Loading exams…')
+        : !papers.length ? h('p', null, 'No exam results have been published yet.')
+        : h('label', null, 'Published exam ', h('select', {value: selected, onChange: event => select(event.target.value)},
+          papers.map(item => h('option', {key: item.id, value: item.id}, item.title)))),
+      paper && h(Panel, {key: paper.id, db, paper, initiallyOpen: true})
     );
   };
 }
