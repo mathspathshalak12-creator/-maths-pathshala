@@ -4170,6 +4170,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   </section>
   <section class="focus-note"><h2><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-note"/></svg>From your teacher</h2><div id="focus-notes" aria-live="polite"></div></section>
 </div>
+<section id="smart-doubts-student" style="margin:12px 0;padding:12px;border:1px solid #dce5ef;border-radius:12px;background:white"></section>
 <div id="student-portal-actions" aria-label="Student shortcuts">
   <button type="button" id="cloud-exams-shortcut" data-dash-target="mp-test-centre">Tests</button>
   <button type="button" data-dash-target="panel-notices">Notices</button>
@@ -5156,6 +5157,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
   import { renderMonthlyFeeStatus } from "./js/student/fee-status.mjs";
+  import { mountDoubts } from "./js/student/smart-doubts.mjs?v=1";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -5174,6 +5176,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   const fbApp = initializeApp(firebaseConfig);
   const auth = getAuth(fbApp);
   const db = getFirestore(fbApp);
+  const smartDoubtBox = mountDoubts({root:document.getElementById('smart-doubts-student'),auth,db});
+  onAuthStateChanged(auth,()=>smartDoubtBox?.reset());
   const sparkTests = mountSparkTests({ db,auth,attemptPage:"./attempt/" });
   const cloudExams = cloudExamsEnabled
     ? (await import('./js/exams/student.mjs')).createExamPortal({ app:fbApp, auth, changed:() => {
