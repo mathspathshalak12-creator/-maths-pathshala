@@ -1,3 +1,4 @@
+import { mountLearningCentre } from './learning-centre.mjs?v=1';
 import { openAnswerDraft } from './answer-draft.mjs?v=dual-store-1';
 import { collection, doc, getDocs, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
@@ -321,6 +322,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       box.append(element('h3','Submitted Tests · Answer Review','spark-review-heading'));
       for(const test of submitted)box.append(submissionCard(test,'centre',false));
     }
+    if(owner?.uid&&!reviewLoadError){try{box.append(mountLearningCentre({tests,uid:owner.uid}))}catch(error){console.warn('Learning centre unavailable:',error.message);}}
     if(reviewLoadError)box.append(element('p','Some tests could not be loaded. Refresh to retry.','mp-test-empty'),action('Refresh Tests',()=>void refresh()));
     const legacy = document.getElementById('mp-test-list');
     if (legacy?.textContent.trim() === 'No Test Assigned') legacy.hidden = box.childElementCount>0;
