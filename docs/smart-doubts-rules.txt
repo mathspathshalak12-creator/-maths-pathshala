@@ -19,8 +19,10 @@ match /smartDoubts/{doubtId} {
     (doubtAdmin() || resource.data.ownerUid == request.auth.uid);
   allow create: if request.auth != null
     && get(/databases/$(database)/documents/featureFlags/smartDoubts).data.enabled == true
-    && request.resource.data.keys().hasOnly(['ownerUid','topic','question','image','status','createdAt'])
+    && request.resource.data.keys().hasOnly(['ownerUid','studentEmail','topic','question','image','status','createdAt'])
     && request.resource.data.ownerUid == request.auth.uid
+    && request.resource.data.studentEmail is string
+    && request.resource.data.studentEmail == request.auth.token.email.lower()
     && request.resource.data.topic is string && request.resource.data.topic.size() > 0 && request.resource.data.topic.size() <= 120
     && request.resource.data.question is string && request.resource.data.question.size() <= 2000
     && doubtImage(request.resource.data.image)
