@@ -5157,7 +5157,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
   import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
   import { renderMonthlyFeeStatus } from "./js/student/fee-status.mjs";
-  import { mountDoubts } from "./js/student/smart-doubts.mjs?v=8";
+  import { mountDoubts } from "./js/student/smart-doubts.mjs?v=9";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -6592,6 +6592,6 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   sync();
 })();
 </script>
-<a id="mp-doubt-route-back" href="./" hidden style="position:fixed!important;top: max(8px, env(safe-area-inset-top))!important;left:12px!important;z-index:2147483647!important;padding:12px 18px!important;border-radius:10px!important;background:#17365d!important;color:white!important;font-weight:700!important;text-decoration:none!important;box-shadow:0 3px 12px #0003!important;">← Dashboard</a><script>(function(){const u=new URL(location.href);if(u.searchParams.get('mpview')!=='doubts')return;u.searchParams.delete('mpview');u.hash='';const a=document.getElementById('mp-doubt-route-back');a.href=u.href;a.hidden=false;a.style.setProperty('display','inline-block','important');})();</script>
+<a id="mp-doubt-route-back" href="./" hidden style="position:fixed!important;bottom: max(12px, env(safe-area-inset-bottom))!important;right:12px!important;z-index:2147483647!important;padding:12px 18px!important;border-radius:10px!important;background:#17365d!important;color:white!important;font-weight:700!important;text-decoration:none!important;box-shadow:0 3px 12px #0003!important;">← Dashboard</a><script>(function(){const u=new URL(location.href);if(u.searchParams.get('mpview')!=='doubts')return;u.searchParams.delete('mpview');u.hash='';const a=document.getElementById('mp-doubt-route-back');a.href=u.href;a.hidden=false;a.style.setProperty('display','inline-block','important');})();</script>
 </body>
 </html>
