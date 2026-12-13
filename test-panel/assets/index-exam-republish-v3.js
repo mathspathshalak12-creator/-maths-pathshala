@@ -109,18 +109,22 @@ function MPCombinedResults({db,papers,clock,busy,onBusy,onStatus,onReload}){
  try{
  const rows=[],absents=[],tests=[],seen=new Set();
  const roster=(await u(i(db,"students"))).docs;
- const assigned=new Set(papers.filter(p=>ids.includes(p.id)).flatMap(p=>p.recipientIds||[]));
- const matches=roster.filter(d=>assigned.has(d.id)&&String(d.data().name||"").trim().replace(/\s+/g," ").toLowerCase()==="vipin kumar");
- if(matches.length>1)throw Error("Multiple Vipin Kumar profiles found. Confirm the correct student ID before publishing.");
- const dummy=matches[0];
- if(dummy&&!confirm("Exclude Vipin Kumar ("+dummy.id+") as a dummy profile from combined ranking? Existing attempts will be preserved."))return;
- const dummyId=dummy?.id;
+ const freshPapers=await Promise.all(ids.map(async id=>({id,...(await c(a(db,"sparkTests",id))).data()})));
+ const counts=new Map();for(const paper of freshPapers)for(const uid of new Set(paper.recipientIds||[]))counts.set(uid,(counts.get(uid)||0)+1);
+ const conflicts=[...counts].filter(([uid,count])=>count>1).map(([uid])=>uid);
+ const norm=x=>String(x||"").trim().toLowerCase();
+ const matches=roster.filter(d=>norm(d.data().name).replace(/\s+/g," ")==="vipin kumar");
+ const linked=conflicts.filter(uid=>matches.some(d=>norm(d.id)===norm(uid)||norm(d.data().email)===norm(uid)||norm(d.data().uid)===norm(uid)));
+ let dummyId=linked.length===1?linked[0]:undefined;
+ if(!dummyId&&conflicts.length){const selected=prompt("Enter the exact dummy student ID for Vipin Kumar only. Conflicting IDs: "+conflicts.join(", "));if(selected===null)return;dummyId=conflicts.find(uid=>norm(uid)===norm(selected));if(!dummyId)throw Error("Dummy ID did not match a conflicting student.");}
+ const dummy=matches.length===1&&dummyId?matches[0]:undefined;
+ if(dummyId&&!confirm("Exclude ONLY dummy student "+dummyId+" (Vipin Kumar) from combined ranking? Existing attempts are preserved."))return;
  for(const id of ids){
  const ref=a(db,"sparkTests",id),snap=await c(ref),paper=snap.data();
  if(!paper||paper.deleting||paper.live&&(!paper.endsAt||Date.now()<paper.endsAt.toMillis()+15000))throw Error("All selected papers must be closed.");
  if(!Number.isFinite(paper.maxScore)||paper.maxScore<=0||!Array.isArray(paper.recipientIds)||!paper.recipientIds.length)throw Error("Invalid maximum marks or assigned students: "+paper.title);
  if((paper.combinedRankPaperIds||[]).some(pid=>!ids.includes(pid)))throw Error("Include every paper from the existing combined result group.");
- for(const uid of paper.recipientIds){if(uid===dummyId)continue;if(seen.has(uid))throw Error("A student is assigned to multiple selected papers. Correct allotment first.");seen.add(uid);}
+ for(const uid of paper.recipientIds){if(uid===dummyId)continue;if(seen.has(uid))throw Error("A student is assigned to multiple selected papers. Conflicting student ID: "+uid+". Resolve this other allotment first.");seen.add(uid);}
  const attempts=(await u(i(db,"sparkTests",id,"attempts"))).docs.filter(d=>d.data().submittedAt);
  const submitted=new Set();
  for(const attempt of attempts){
@@ -148,9 +152,9 @@ function MPCombinedResults({db,papers,clock,busy,onBusy,onStatus,onReload}){
  for(const row of absents){const data={absentResult:{score:0,rank:size,rankSize:size,publishedAt:h(),responseSheet:row.sheet}};bytes+=new TextEncoder().encode(JSON.stringify(data)).length;batch.set(row.ref,data,{merge:true});}
  if(bytes>7000000)throw Error("Combined response sheets too large for atomic publication.");
  for(const ref of tests)batch.update(ref,{resultsReleasedAt:h(),combinedRankPaperIds:[...ids].sort()});
- if(dummy)batch.set(dummy.ref,{isDummy:true,excludeFromRanking:true},{merge:true});
+ if(dummy&&linked.includes(dummyId))batch.set(dummy.ref,{isDummy:true,excludeFromRanking:true},{merge:true});
  await batch.commit();
- onStatus("Combined results published for "+size+" students across "+tests.length+" papers."+(dummy?" Vipin Kumar excluded as dummy.":""));setIds([]);await onReload();
+ onStatus("Combined results published for "+size+" students across "+tests.length+" papers."+(dummyId?" Vipin Kumar excluded as dummy.":""));setIds([]);await onReload();
  }catch(err){onStatus(err.message||"Combined publication failed.");}finally{onBusy(false);}
  }
  return (0,$.jsxs)("section",{className:"border rounded p-3 space-y-3 bg-white",children:[
