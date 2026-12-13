@@ -553,6 +553,10 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
         <div class="stat-num" id="stat-absent-today">—</div>
         <div class="stat-label">Absent Today</div>
       </div>
+      <div class="stat-card warn">
+        <div class="stat-num" id="stat-low-attendance">—</div>
+        <div class="stat-label">Attendance below 75%</div>
+      </div>
     </div>
 
     <section class="card" id="collections-section">
@@ -782,7 +786,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
         <button type="button" class="btn btn-secondary" hidden id="tn-cancel">Cancel edit</button>
       </form>
       <hr style="margin:24px 0">
-      <h2>Post a Notice</h2>
+      <h2 id="notice-section" style="scroll-margin-top:90px">Post a Notice</h2>
       <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Choose who should see this — everyone, or just one batch.</p>
       <label>Send to</label>
       <div class="row2">
@@ -1609,6 +1613,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       refreshCollections();
       list.innerHTML = '<li>No students yet — add one below.</li>';
       document.getElementById('stat-total').textContent = 0;
+      document.getElementById('stat-low-attendance').textContent = 0;
       document.getElementById('stat-due').textContent = 0;
       manualCommStudents();
       if(document.getElementById('stat-present-today')) document.getElementById('stat-present-today').textContent = 0; if(document.getElementById('stat-absent-today')) document.getElementById('stat-absent-today').textContent = 0;
@@ -1630,7 +1635,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       const todayKey=adminAttendanceDateKey(todayStr);
       const todayEntry=log.find(e=>e.date===todayKey);
       if(todayEntry){markedToday++;if(todayEntry.status==='Present')presentToday++;if(todayEntry.status==='Absent')absentToday++;}
-      if(percent<75){lowAttendance++;}
+      if(log.length && log.filter(e=>e.status==='Present').length*4 < log.length*3){lowAttendance++;}
       allStudentsCache.push({id:docSnap.id,canonicalId:canonicalStudentId(docSnap.id),data});
     });
 
