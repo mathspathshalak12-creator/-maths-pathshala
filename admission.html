@@ -48,6 +48,15 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.top{background:
 <label class="field">Parent WhatsApp number<input name="phone" maxlength="10" pattern="[0-9]{10}" inputmode="numeric" required placeholder="10 digits"></label>
 <label class="field full"><span id="question-label">Question</span><textarea id="question" name="question" maxlength="900"></textarea></label>
 </div><button type="submit">Submit →</button><p id="quick-state" role="status"></p></form>
+<form class="card" id="custom-form" hidden>
+<div class="grid">
+<label class="field">Student name *<input name="studentName" maxlength="90" required></label>
+<label class="field">Class *<select name="grade" required><option value="">Select class</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+<label class="field">Parent or guardian name *<input name="parentName" maxlength="90" required></label>
+<label class="field">Parent WhatsApp number *<input name="phone" maxlength="10" pattern="[0-9]{10}" inputmode="numeric" required placeholder="10 digits"></label>
+</div><div id="custom-questions" class="grid"></div>
+<p class="fine">The information will be used by Maths Pathshala for this registration or enquiry. Please do not include private identity documents, passwords, payment details or medical information.</p>
+<button type="submit">Submit →</button><p id="custom-state" role="status"></p></form>
 <div class="card" id="application-card" hidden>
     <div class="head"><div class="head-row"><div><div class="step-label" id="step-label">Step 1 of 5</div><h2 id="step-title">Choose Your Program</h2><p id="step-help">Select the learning format you are looking for.</p></div><div style="font-size:12px;font-weight:850;color:#667085">Takes ~2 minutes</div></div><div class="progress" id="progress"><i class="active"></i><i></i><i></i><i></i><i></i></div></div>
     <div class="body"><form id="admission-form" novalidate>
@@ -100,7 +109,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}.top{background:
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script><script>emailjs.init({publicKey:"AEkieIBszniIToHvP"});</script>
 <script type="module">
-import {mountForms} from "./js/site-forms.mjs";
+import {mountForms} from "./js/site-forms.mjs?v=3";
 import { defaultServices } from "./js/services.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getFirestore, collection, addDoc, serverTimestamp, doc, onSnapshot, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";

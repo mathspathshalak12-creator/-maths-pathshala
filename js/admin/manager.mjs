@@ -1,4 +1,5 @@
-import {areas,forms,fields,settings,renderer,validLink,https,available} from '../website.mjs';
+import {areas,forms,fields,settings,renderer,validLink,https,available,movableAreas,normalizeOrder,section,destination} from '../website.mjs?v=3';
+import {MAX_CUSTOM_FORMS,MAX_CUSTOM_FIELDS,validateCustomForms,renderCustomFields} from '../form-builder.mjs?v=1';
 const $=id=>document.getElementById(id);
 const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
 export async function mount(html,data,save) {
@@ -6,8 +7,41 @@ export async function mount(html,data,save) {
   template.querySelectorAll('script,iframe,object,embed,base,meta[http-equiv],link:not([rel="stylesheet"])').forEach(el=>el.remove());
   const style=make('style','*{animation:none!important;transition:none!important} .reveal{opacity:1!important;transform:none!important} a,button{pointer-events:none} .faq-answer{max-height:none!important} .popup-overlay{display:none!important}');
   template.head.append(style);
-  let published=settings(data), draft=structuredClone(published), previous=data.previous, version=data.version||0;
-  let dirty=false, busy=false;
+  const editSettings=raw=>{
+    const value=settings(raw);
+    for(const [key] of Object.entries(forms))value.forms[key]??={enabled:key==='admission'};
+    for(const x of value.items)x.enabled??=true;
+    return structuredClone(value);
+  };
+  let published=editSettings(data), draft=structuredClone(published), previous=data.previous, version=data.version||0;
+  let dirty=false,busy=false,draftStored=false,staleDraft=false;
+  const storageKey='mp-website-manager-draft-v3',historyKey='mp-website-manager-history-v3';
+  let localHistory=[],historyPersistent=true;
+  try{const saved=JSON.parse(localStorage.getItem(historyKey)||'[]');if(Array.isArray(saved))localHistory=saved.filter(v=>Number.isInteger(v.version)&&v.snapshot).slice(0,3);}catch{}
+  function drawHistory(){
+    const select=$('local-version');select.replaceChildren(new Option('Choose saved version',''));
+    for(const entry of localHistory)select.add(new Option('Version '+entry.version+' · '+new Date(entry.at).toLocaleString('en-IN'),String(entry.version)));
+    $('load-local-version').disabled=!localHistory.length;
+    $('history-status').textContent=localHistory.length?'Last '+localHistory.length+' previous versions '+(historyPersistent?'saved on this browser.':'available in this tab only.'):'No local versions saved yet.';
+  }
+  function saveHistory(oldVersion,snapshot){
+    localHistory=[{version:oldVersion,at:Date.now(),snapshot:structuredClone(snapshot)},...localHistory.filter(v=>v.version!==oldVersion)].slice(0,3);
+    try{localStorage.setItem(historyKey,JSON.stringify(localHistory));historyPersistent=true;}catch{historyPersistent=false;}
+    drawHistory();
+  }
+  try{
+    const saved=JSON.parse(localStorage.getItem(storageKey)||'null');
+    if(saved?.version===version&&saved.draft&&Array.isArray(saved.draft.customForms)){
+      // Keep unfinished form questions as written; validation happens on publish.
+      draft=structuredClone(saved.draft);draftStored=true;
+    }else if(saved?.draft)staleDraft=true;
+  }catch{}
+  function remember(){
+    try{
+      if(dirty){localStorage.setItem(storageKey,JSON.stringify({version,draft}));draftStored=true;}
+      else{if(!staleDraft)localStorage.removeItem(storageKey);draftStored=false;}
+    }catch{draftStored=false;}
+  }
   function state(text,error=false){
     $('state').textContent=text;
     $('state').className=error?'error':'';
@@ -17,7 +51,9 @@ export async function mount(html,data,save) {
   }
   function changed(){
     dirty=JSON.stringify(draft)!==JSON.stringify(published);
-    state(dirty?'Draft · not published':'No pending changes');
+    if(dirty)staleDraft=false;
+    remember();
+    state(dirty?(draftStored?'Draft saved on this device · not published':'Draft · not saved locally'):'No pending changes');
   }
   function field(host,label,obj,key,opts={}){
     const wrap=make('label',label);
@@ -54,7 +90,7 @@ export async function mount(html,data,save) {
     host.replaceChildren();
     if(id==='navigation')field(host,'WhatsApp for demo, notes and enquiry buttons · country code + number',draft,'phone',{placeholder:'919506054813',max:15});
     else field(host,'Hide this section',draft.hidden,id,{type:'checkbox'});
-    if(id==='hero')field(host,'Main button destination',draft,'action',{options:{demo:'WhatsApp demo',...forms,notes:'Chapter notes',none:'Hide button'}});
+    if(id==='hero')field(host,'Main button destination',draft,'action',{options:{demo:'WhatsApp demo',...forms,...Object.fromEntries(draft.customForms.map(f=>[f.id,f.title||'Untitled form'])),notes:'Chapter notes',none:'Hide button'}});
     host.append(make('p','Clear a text field to restore its original wording. Use Preview to check the layout.'));
     const grid=make('div');grid.id='fields';host.append(grid);
     const seen=new Set();
@@ -91,7 +127,10 @@ export async function mount(html,data,save) {
     });
   }
   function draw(){
+    drawHistory();
     page();
+    drawOrder();
+    drawCustomForms();
     for(const x of draft.items)x.enabled??=true;
     list('items');list('blocks');
     $('banner').replaceChildren();
@@ -120,7 +159,83 @@ export async function mount(html,data,save) {
       $(btn).previousElementSibling.lastElementChild.querySelector('input').focus();
     };
   }
+  const formDialog=$('form-preview-dialog');
+  $('close-form-preview').onclick=()=>formDialog.close();
+  function previewForm(form){
+    try{validateCustomForms([form]);}
+    catch(error){state(error.message,true);return;}
+    $('form-preview-title').textContent=form.title;
+    $('form-preview-description').textContent=form.description||'Complete the registration below.';
+    renderCustomFields($('form-preview-questions'),form,{preview:true});
+    formDialog.showModal();
+  }
+  function drawOrder(){
+    const host=$('section-order');host.replaceChildren();
+    const main=template.querySelector('#main-site');
+    const permitted=movableAreas.filter(id=>main&&section(template,id)?.parentNode===main);
+    const order=normalizeOrder(draft.order).filter(id=>permitted.includes(id));
+    order.forEach((id,i)=>{
+      const row=make('div');row.className='order-row';
+      row.append(make('strong',areas[id]||id));
+      const controls=make('div');controls.className='actions';
+      for(const [delta,label] of [[-1,'↑ Move up'],[1,'↓ Move down']]){
+        const btn=make('button',label);btn.type='button';btn.disabled=i+delta<0||i+delta>=order.length;
+        btn.setAttribute('aria-label',label+' '+(areas[id]||id));
+        btn.onclick=()=>{[order[i],order[i+delta]]=[order[i+delta],order[i]];draft.order=normalizeOrder(order);drawOrder();changed();};
+        controls.append(btn);
+      }
+      row.append(controls);host.append(row);
+    });
+  }
+  function drawCustomForms(){
+    const host=$('custom-forms');host.replaceChildren();
+    draft.customForms.forEach((form,i)=>{
+      const box=make('article'),head=make('div');head.className='flex';
+      head.append(make('h3',form.title||'New custom form'));
+      const controls=make('div');controls.className='actions';
+      const preview=make('button','Preview form');preview.type='button';preview.onclick=()=>previewForm(form);
+      const remove=make('button','Remove form');remove.type='button';
+      remove.onclick=()=>{
+        if(!confirm('Remove this form from the draft? Published settings and previous responses remain unchanged until you publish.'))return;
+        if(draft.action===form.id)draft.action='demo';
+        draft.customForms.splice(i,1);drawCustomForms();page();changed();
+      };
+      controls.append(preview,remove);head.append(controls);box.append(head);
+      field(box,'Form title',form,'title',{max:90});
+      field(box,'Instructions',form,'description',{long:true,max:600});
+      field(box,'Homepage button label',form,'buttonLabel',{max:50});
+      field(box,'Show link on homepage',form,'homepage',{type:'checkbox'});
+      schedule(box,form);field(box,'Closed message',form,'closed',{max:180});
+      const link=make('a','Open public form ↗');link.href=destination(draft,form.id);link.target='_blank';link.rel='noopener';
+      box.append(link,make('p','Every form includes student name, class, parent/guardian name and parent WhatsApp. Add up to five relevant academic questions. Do not request private IDs, passwords, payments or health information.'));
+      const fieldsHost=make('div');fieldsHost.className='custom-question-list';box.append(fieldsHost);
+      form.fields.forEach((q,index)=>{
+        const row=make('div');row.className='custom-question';
+        field(row,'Question label',q,'label',{max:60});
+        field(row,'Answer type',q,'type',{options:{text:'Short answer',textarea:'Long answer',choice:'Multiple choice'}});
+        // Every answer type is read from this draft; redraw to show choice options.
+        const type=row.querySelector('select');
+        if(type)type.addEventListener('change',()=>{drawCustomForms();changed();});
+        if(q.type==='choice')field(row,'Options · one per line (2–6)',q,'options',{long:true,max:400});
+        field(row,'Required',q,'required',{type:'checkbox'});
+        const removeQuestion=make('button','Remove question');removeQuestion.type='button';
+        removeQuestion.onclick=()=>{form.fields.splice(index,1);drawCustomForms();changed();};row.append(removeQuestion);
+        fieldsHost.append(row);
+      });
+      const add=make('button','+ Add question');add.type='button';add.disabled=form.fields.length>=MAX_CUSTOM_FIELDS;
+      add.onclick=()=>{form.fields.push({id:'q-'+crypto.randomUUID(),label:'',type:'text',required:false,options:''});drawCustomForms();changed();};box.append(add);
+      host.append(box);
+    });
+    $('add-custom-form').disabled=draft.customForms.length>=MAX_CUSTOM_FORMS;
+  }
+  $('add-custom-form').onclick=()=>{
+    if(draft.customForms.length>=MAX_CUSTOM_FORMS)return;
+    draft.customForms.push({id:'custom-'+crypto.randomUUID(),title:'',description:'',buttonLabel:'',closed:'',enabled:false,homepage:true,start:'',end:'',fields:[]});
+    drawCustomForms();changed();
+  };
   function validate(){
+    validateCustomForms(draft.customForms);
+    if(!['demo','notes','none',...Object.keys(forms),...draft.customForms.map(f=>f.id)].includes(draft.action))throw Error('Choose a valid hero button destination.');
     if(draft.phone && !/^\d{10,15}$/.test(draft.phone))throw Error('Enter 10–15 digits including country code in Menu & contact.');
     const names=new Set();
     for(const x of draft.items){
@@ -137,10 +252,17 @@ export async function mount(html,data,save) {
   }
   document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{
     document.querySelectorAll('[data-tab]').forEach(x=>{x.classList.toggle('active',x===btn);$(x.dataset.tab).hidden=x!==btn;});
+    if(btn.dataset.tab==='pages')page();
   });
   document.querySelector('[data-tab]').click();
   $('discard').onclick=()=>{draft=structuredClone(published);draw();changed();};
-  $('restore').onclick=()=>{draft=settings(structuredClone(previous));draw();changed();};
+  $('load-local-version').onclick=()=>{
+    const value=$('local-version').value;if(!value)return state('Choose a saved version first.',true);
+    const entry=localHistory.find(v=>String(v.version)===value);if(!entry)return;
+    if(dirty&&!confirm('Replace the current unpublished draft with this previous version?'))return;
+    draft=editSettings(entry.snapshot);draw();changed();
+  };
+  $('restore').onclick=()=>{draft=editSettings(structuredClone(previous));draw();changed();};
   const dialog=document.querySelector('dialog'),frame=dialog.querySelector('iframe');
   $('close').onclick=()=>dialog.close();
   $('preview').onclick=()=>{
@@ -151,7 +273,7 @@ export async function mount(html,data,save) {
       doc.addEventListener('click',e=>e.preventDefault());
       const target=document.querySelector('nav .active').dataset.tab;
       if(target==='services'){doc.querySelector('.mp-service-ribbon').scrollIntoView();return;}
-      const id=target==='pages'?$('area').value:target==='activities'?'site-extras':'site-actions';
+      const id=target==='pages'?$('area').value:target==='activities'?'site-extras':target==='order'?'how-it-works':'site-actions';
       const section=doc.getElementById(id)||doc.querySelector(({navigation:'header',ribbon:'.admission-ribbon',invitation:'.home-tuition-banner',footer:'footer'})[id]||'#hero');
       section?.scrollIntoView();
     };
@@ -160,18 +282,22 @@ export async function mount(html,data,save) {
   };
   $('publish').onclick=async()=>{
     try {validate();}catch(error){return state(error.message,true);}
-    const active=Object.keys(forms).filter(k=>available(draft,k)).map(k=>forms[k]);
+    const active=[...Object.keys(forms),...draft.customForms.map(f=>f.id)].filter(k=>available(draft,k)).map(k=>forms[k]||draft.customForms.find(f=>f.id===k)?.title);
     if(!confirm('Publish to the public website?\nOpen now: '+(active.join(', ')||'No forms or test links')))return;
     busy=true;
     const body=document.querySelector('main');
     body.inert=true;state('Publishing…');
     try {
       await save(version,draft,published);
-      previous=published;published=structuredClone(draft);version++;dirty=false;
+      try{saveHistory(version,published);}catch{}
+      previous=published;published=structuredClone(draft);version++;dirty=false;staleDraft=false;remember();
       state('Published · version '+version);
     }catch(error){state(error.message,true);}
     finally{busy=false;body.inert=false;state($('state').textContent,$('state').className==='error');}
   };
   window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
-  draw();published=structuredClone(draft);state('Live · version '+version);
+  draw();
+  dirty=JSON.stringify(draft)!==JSON.stringify(published);
+  if(dirty)state('Restored local draft · not published');
+  else state(staleDraft?'Live · version '+version+' · older local draft was not restored':'Live · version '+version);
 }

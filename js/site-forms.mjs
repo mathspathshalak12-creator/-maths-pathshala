@@ -1,30 +1,41 @@
-import {settings,forms,available,live,publicSettings} from './website.mjs';
+import {settings,forms,available,live,publicSettings,customForm} from './website.mjs?v=3';
+import {customFormId,customFormSignature,collectCustomAnswers,renderCustomFields} from './form-builder.mjs?v=1';
 import {setupProgrammeOptions} from './services.mjs';
 
 export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection,serverTimestamp,syncMode}) {
   const $=id=>document.getElementById(id);
   const params=new URLSearchParams(location.search);
-  const key=['test','query'].includes(params.get('form'))?params.get('form'):'admission';
+  const requested=params.get('form');
+  const key=requested===null||requested==='admission'?'admission':(['test','query'].includes(requested)||customFormId(requested)?requested:'invalid');
+  const custom=customFormId(key);
   const standard=key==='admission';
   const ref=doc(db,'siteSettings','services');
-  const card=$('application-card'),quick=$('quick-form'),message=$('form-state');
+  const card=$('application-card'),quick=$('quick-form'),message=$('form-state'),customCard=$('custom-form'),customFields=$('custom-questions'),customState=$('custom-state');
   const top=document.querySelector('.top');
   const heading=document.querySelector('.hero h1'),sub=document.querySelector('.hero p');
   let streaming=false;
   const original=[heading.textContent,sub.textContent];
   const selected=()=>document.querySelector('#service-choices input:checked')?.id.slice(8);
-  let config,finished=false,signature='';
+  let config,finished=false,signature='',questionSignature='';
   function render(){
     if(finished || !config || $('success-card').style.display==='block') return;
     const open=available(config,key);
-    const form=config.forms[key]||{};
-    const title=form.title||forms[key];
+    const form=(custom?customForm(config,key):config.forms[key])||{};
+    const title=form.title||forms[key]||'Registration form';
     top.textContent=open?title+' · Open':title+' · Closed';
     heading.textContent=form.title||(standard?original[0]:title);
-    sub.textContent=form.description||(standard?original[1]:key==='test'?'Register your interest. Our team will share test details.':'Leave a question and a parent contact number for a reply.');
+    sub.textContent=form.description||(standard?original[1]:key==='test'?'Register your interest. Our team will share test details.':custom?'Complete this form and our team will follow up.':'Leave a question and a parent contact number for a reply.');
     card.hidden=!standard||!open;
-    quick.hidden=standard||!open;
+    quick.hidden=standard||custom||!open;
+    customCard.hidden=!custom||!open;
     message.hidden=open;
+    if(custom&&open){
+      const next=customFormSignature(form);
+      if(questionSignature!==next){
+        const prior=questionSignature;renderCustomFields(customFields,form);questionSignature=next;
+        if(prior)customState.textContent='Questions were updated. Please review them before submitting.';
+      }
+    }
     message.textContent=form.closed||'This form is currently closed. Please check again later.';
     if(!standard) return;
     const items=config.items.filter(s=>live(s));
@@ -55,7 +66,7 @@ export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection
   quick.onsubmit=async event=>{
     event.preventDefault();
     const button=quick.querySelector('button');
-    if(button.disabled) return;
+    if(button.disabled||standard||custom||key==='invalid') return;
     button.disabled=true;
     const data=new FormData(quick);
     const value=name=>String(data.get(name)||'').trim();
@@ -76,6 +87,38 @@ export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection
       window.scrollTo(0,0);
     } catch(error){
       $('quick-state').textContent=error.code?'Unable to submit. Check your connection and retry.':error.message;
+      button.disabled=false;
+    }
+  };
+  customCard.onsubmit=async event=>{
+    event.preventDefault();
+    const button=customCard.querySelector('button[type="submit"]');
+    if(button.disabled||!custom||finished)return;
+    button.disabled=true;
+    const submitted=new FormData(customCard),value=name=>String(submitted.get(name)||'').trim();
+    const prior=customForm(config||{},key),priorSignature=prior&&customFormSignature(prior);
+    try{
+      if(!prior||!available(config,key))throw Error('This form is closed.');
+      if(!value('studentName')||value('studentName').length>90||!value('parentName')||value('parentName').length>90||!/^[0-9]{10}$/.test(value('phone'))||!/^([1-9]|1[0-2])$/.test(value('grade')))throw Error('Complete the required fields and enter a valid parent WhatsApp number.');
+      customState.textContent='Checking availability…';
+      await verify();
+      const form=customForm(config,key);
+      if(!form||customFormSignature(form)!==priorSignature)throw Error('This form changed. Review the updated questions and submit again.');
+      const concern=collectCustomAnswers(form,value);
+      customState.textContent='Submitting…';
+      // Reuse the existing query/admissions record shape. No new public collection
+      // or security-rule expansion is needed; serviceId identifies the form.
+      const result=await addDoc(collection(db,'admissions'),{
+        studentName:value('studentName'),parentName:value('parentName'),parentPhone:value('phone'),
+        whatsapp:value('phone'),className:value('grade'),concern,formType:'query',
+        serviceMode:form.title,programme:form.title,source:forms.query,serviceId:form.id,
+        serviceName:form.title,status:'New',createdAt:serverTimestamp()
+      });
+      finished=true;customCard.hidden=true;message.hidden=false;
+      message.textContent='Thank you. Your reference is MP-'+result.id.slice(-6).toUpperCase()+'.';
+      window.scrollTo(0,0);
+    }catch(error){
+      customState.textContent=error.code?'Unable to submit. Check your connection and retry.':error.message;
       button.disabled=false;
     }
   };

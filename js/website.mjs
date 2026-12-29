@@ -1,4 +1,5 @@
 import { defaultServices, setupProgrammeLinks } from './services.mjs';
+import {customFormId,readCustomForms} from './form-builder.mjs?v=1';
 
 export const areas = {
   hero:'Hero', navigation:'Menu & contact', ribbon:'Announcement', services:'Offline coaching', 'online-classes':'Online classes',
@@ -7,19 +8,28 @@ export const areas = {
   invitation:'Enquiry banner', pricing:'Fees', testimonials:'Reviews', location:'Location',
   faq:'FAQs', 'youtube-videos':'YouTube', socials:'Social links', register:'Admission section', footer:'Footer'
 };
+export const movableAreas=['how-it-works','services','online-classes','hometuition','tutor','programs','learning-roadmap','notes','why','batch','pricing','testimonials','location','faq','youtube-videos','socials'];
 export const forms = {admission:'Admission form', query:'Ask a question', test:'Admission test registration', exam:'Admission test link'};
 export function settings(data={}) {
   return {
     items:Array.isArray(data.items)?data.items:defaultServices.map(s=>({...s})),
     text:data.text||{}, links:data.links||{}, hidden:data.hidden||{}, forms:data.forms||{},
-    phone:data.phone||'', notice:data.notice||'', action:data.action||'demo', blocks:data.blocks||[]
+    phone:data.phone||'', notice:data.notice||'', action:data.action||'demo', blocks:data.blocks||[],
+    customForms:readCustomForms(data.customForms), order:normalizeOrder(data.order)
   };
 }
+export function normalizeOrder(order){
+  const first=Array.isArray(order)?[...new Set(order.filter(id=>movableAreas.includes(id)))]:[];
+  return [...first,...movableAreas.filter(id=>!first.includes(id))];
+}
+export function customForm(config,key){return customFormId(key)?config.customForms?.find(f=>f.id===key):undefined;}
 export function live(item,now=Date.now()) {
   return item?.enabled!==false && (!item?.start || now>=Date.parse(item.start+'+05:30')) &&
     (!item?.end || now<Date.parse(item.end+'+05:30'));
 }
 export function available(config,key,now=Date.now()) {
+  if(customFormId(key)){const form=customForm(config,key);return !!form?.enabled&&live(form,now);}
+  if(!Object.hasOwn(forms,key))return false;
   const setting=config.forms[key];
   if(key!=='admission' && !setting?.enabled) return false;
   if(key==='admission' && !config.items.some(item=>live(item,now))) return false;
@@ -31,7 +41,7 @@ export function https(value) {
   catch { return ''; }
 }
 export function destination(config,key) {
-  return key==='exam'?https(config.forms.exam?.url):key==='admission'?'admission.html':'admission.html?form='+key;
+  return key==='exam'?https(config.forms.exam?.url):key==='admission'?'admission.html':Object.hasOwn(forms,key)||customFormId(key)?'admission.html?form='+encodeURIComponent(key):'';
 }
 export function section(root,id) {
   return root.querySelector(({navigation:'header',ribbon:'.admission-ribbon',invitation:'.home-tuition-banner',footer:'.mp-premium-footer'})[id] || '#'+id);
@@ -75,9 +85,24 @@ export function renderer(root) {
   const strip=find('.mp-service-ribbon');
   const links=find('#programme-enquiries');
   const hide=(el,off)=>el?.toggleAttribute('data-site-off',!!off);
+  const main=find('#main-site'),movable=movableAreas.map(id=>section(root,id)).filter(el=>el?.parentNode===main);
+  let lastOrder='';
+  function reorder(order){
+    if(!main||!movable.length)return;
+    const ids=normalizeOrder(order),signature=ids.join('|');
+    if(signature===lastOrder)return;
+    lastOrder=signature;
+    const set=new Set(movable),slots=[...main.children].filter(node=>set.has(node));
+    const ordered=ids.map(id=>section(root,id)).filter(node=>set.has(node));
+    // Only move the designated section nodes into existing slots, not the
+    // hero, announcement, navigation, modals, footer or dynamic containers.
+    const markers=slots.map(node=>{const slot=root.createComment('website section');node.before(slot);return slot;});
+    for(let i=0;i<markers.length;i++)markers[i].replaceWith(ordered[i]);
+  }
   const create=(tag,text)=>{const el=root.createElement(tag);el.textContent=text;return el;};
   return config=>{
     const now=Date.now();
+    reorder(config.order);
     const items=config.items.filter(x=>live(x,now));
     const open=available(config,'admission',now);
     const has=id=>items.some(s=>s.id===id);
@@ -134,6 +159,10 @@ export function renderer(root) {
       a.href=destination(config,key);
       actions.append(a);
     }
+    for(const form of config.customForms||[]){
+      if(!form.homepage||!available(config,form.id,now))continue;
+      const a=create('a',form.buttonLabel||form.title);a.href=destination(config,form.id);actions.append(a);
+    }
     hide(actions,!actions.childElementCount);
     const extras=find('#site-extras');
     extras.replaceChildren();
@@ -167,7 +196,7 @@ export function watchSite(ref,onSnapshot,render) {
   let config,connected=false,last='';
   const refresh=()=>{
     if(!config)return;
-    const signature=JSON.stringify([config,config.items.map(x=>live(x)),config.blocks.map(x=>live(x)),Object.keys(forms).map(k=>available(config,k))]);
+    const signature=JSON.stringify([config,config.items.map(x=>live(x)),config.blocks.map(x=>live(x)),Object.keys(forms).map(k=>available(config,k)),(config.customForms||[]).map(f=>available(config,f.id))]);
     if(signature!==last){render(config);last=signature;}
   };
   async function fallback(){
