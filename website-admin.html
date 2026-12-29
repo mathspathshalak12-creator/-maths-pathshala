@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Website Manager · Maths Pathshala</title><link rel="stylesheet" href="css/manager.css"></head>
+<body>
+<header><div><strong><b>∑</b> Maths Pathshala</strong><a href="admin.html">← Admin</a></div></header>
+<div id="access"><h1>Website Manager</h1><p id="session">Checking login…</p><a href="admin.html">Open admin login →</a></div>
+<main hidden>
+<div class="heading"><div><small>PUBLIC WEBSITE</small><h1>Website Manager</h1></div><a href="./" target="_blank" rel="noopener">Open site ↗</a></div>
+<nav><button data-tab="pages">Homepage</button><button data-tab="services">Services</button><button data-tab="forms">Forms & test</button><button data-tab="activities">Activities</button></nav>
+<section id="pages">
+<div class="flex"><h2>Edit website</h2><select id="area" aria-label="Select website section"></select></div>
+<div id="page"></div>
+</section>
+<section id="services" hidden><h2>Services</h2><p>The service list controls programme cards and admission choices. Review related text in other sections when you change a service.</p>
+<div id="programmes"></div><button id="add-service">+ Add service</button></section>
+<section id="forms" hidden><h2>Forms & admission test</h2><p>Times use IST. Empty dates mean no time limit. Responses appear in Admin → Admissions. Test links are public and must have their own access controls.</p><div id="switches"></div></section>
+<section id="activities" hidden><h2>Activities & announcements</h2><p>Add a workshop, weekly quiz, doubt class or demo day. Cards appear below the hero and can link to a public page.</p><div id="banner"></div><div id="cards"></div><button id="add-block">+ Add activity</button></section>
+<footer><div><p role="status" id="state"></p><div class="actions">
+<button id="discard">Reset draft</button><button id="restore">Load previous</button><button id="preview">Preview</button><button id="publish">Publish changes</button>
+</div></div></footer>
+</main>
+<dialog><div class="flex"><strong>Homepage preview · links inactive</strong><button id="close">Close</button></div><iframe title="Draft homepage" sandbox="allow-same-origin"></iframe></dialog>
+<script type="module" src="js/admin/manager-auth.mjs"></script></body></html>

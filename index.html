@@ -4127,6 +4127,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 }
 
 </style>
+<link rel="stylesheet" href="css/site-controls.css">
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -4302,6 +4303,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </header>
 <div aria-label="Admissions announcement" class="admission-ribbon"><div class="admission-ribbon-track"><span>🎓 ADMISSIONS OPEN 2026–27</span><b>•</b><span>Class 9–10 PCM</span><b>•</b><span>Class 11–12 Mathematics</span><b>•</b><span>Small Batches</span><b>•</b><span>Limited Batch Size</span><b>•</b><span>Enquire Now ↓</span><b>•</b><span aria-hidden="true">🎓 ADMISSIONS OPEN 2026–27</span><b aria-hidden="true">•</b><span aria-hidden="true">Class 9–10 PCM</span><b aria-hidden="true">•</b><span aria-hidden="true">Class 11–12 Mathematics</span><b aria-hidden="true">•</b><span aria-hidden="true">Small Batches</span><b aria-hidden="true">•</b><span aria-hidden="true">Limited Batch Size</span><b aria-hidden="true">•</b><span aria-hidden="true">Enquire Now ↓</span><b aria-hidden="true">•</b></div></div>
 <div id="main-site">
+<div id="site-actions" data-site-off></div>
 <section class="hero conversion-hero math-hero mp-premium-hero" id="hero">
   <div class="mp-hero-math-pattern" aria-hidden="true"><span>∫</span><span>π</span><span>∑</span><span>x²</span><span>√x</span><span>a²+b²=c²</span></div>
   <div class="hero-inner conversion-hero-inner mp-hero-layout">
@@ -4339,6 +4341,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   <a href="#online-classes"><span class="mp-service-icon">▷</span><span><strong>Online Classes</strong><small>Live Mathematics learning</small></span><b>›</b></a>
   <a href="#hometuition"><span class="mp-service-icon">⌂</span><span><strong>Home Tuition</strong><small>Personalised learning at home</small></span><b>›</b></a>
 </div>
+<div id="site-extras" data-site-off></div>
 <div class="popup-overlay" id="login-modal">
 <div class="popup-card login-modal-card">
 <button aria-label="Close" class="popup-close" id="login-modal-close">✕</button>
@@ -5195,12 +5198,12 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   import { mountSparkTests } from "./js/exams/spark-student.mjs?v=exam-window-8";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
-  import { defaultServices, readServices, setupProgrammeLinks } from "./js/services.mjs";
+  import {renderer,watchSite,settings} from "./js/website.mjs";
   import { renderMonthlyFeeStatus } from "./js/student/fee-status.mjs";
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy, limit, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyB3fzWzwiTxHJi1M3OQI3hgZJpi6lq-eww",
@@ -5224,9 +5227,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
         if(auth.currentUser?.email) void loadStudentDashboard(auth.currentUser.email);
       } })
     : null;
-  const programmeLinks = document.getElementById('programme-enquiries');
-  setupProgrammeLinks(programmeLinks, defaultServices);
-  readServices(db, { doc, getDoc }).then(services => setupProgrammeLinks(programmeLinks, services));
+  const renderWebsite=renderer(document);
+  renderWebsite(settings());
+  watchSite(doc(db,'siteSettings','services'),onSnapshot,renderWebsite);
 
   // Keep student/admin authentication persistent on desktop browsers.
   // This prevents an accidental logout when the page is refreshed or the browser is reopened.

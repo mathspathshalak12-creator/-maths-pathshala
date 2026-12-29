@@ -1,0 +1,50 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f1f6f5;font:16px/1.5 system-ui;color:#142c41}
+header,footer,section,#access,dialog{background:white}
+header>div,main,footer>div{width:min(940px,93%);margin:auto}
+header>div,.flex,.heading,footer>div,header strong,.actions,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header>div{padding:14px 0}
+header b{color:#ffda92;background:#143047;padding:3px 11px;border-radius:10px;font-size:21px}
+a,small{color:#08695d;text-decoration:none;font-weight:700;font-size:14px}
+small{font-size:11px;letter-spacing:1.5px}
+.heading{padding:22px 0}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,4vw,34px);letter-spacing:-1px}
+h2{font-size:21px}
+p{color:#546879;font-size:14px;margin:8px 0 14px}
+nav{justify-content:start;gap:5px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:inherit;background:white;border:1px solid #ccdcd9;border-radius:10px;padding:11px;min-width:0}
+button{cursor:pointer;font-weight:650;font-size:14px;color:#13665b}
+button:hover{background:#edf6f1}
+button.active,#publish{background:#09695b;color:white;border-color:#09695b}
+button:disabled{opacity:.48;cursor:default}
+nav button{flex:1 1 145px}
+section,#access{padding:clamp(16px,3vw,32px);border:1px solid #dae5e2;border-radius:20px;box-shadow:0 8px 26px #14304708}
+main{padding-bottom:190px}
+#access{width:min(430px,92%);margin:10vh auto}
+label{display:block;font-size:14px;font-weight:650;margin:14px 0;min-width:0}
+input,textarea,label select{display:block;width:100%;font-weight:400;font-size:16px;margin-top:5px}
+textarea{resize:vertical;min-height:86px}
+input[type=checkbox]{width:20px;height:20px;accent-color:#09695b;margin:0}
+.toggle{display:flex;gap:9px;align-items:center;color:#0b5f54}
+article{padding:18px;border-radius:15px;background:#f6f9f9;margin:16px 0;border:1px solid #dce8e7}
+.grid,#fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+#fields label{margin:8px 0}
+.grid input{max-width:100%}
+#area{max-width:100%}
+footer{position:fixed;bottom:0;left:0;right:0;box-shadow:0 -4px 15px #1c344412;padding:14px 0;z-index:5}
+#state{margin:0;flex:1 1 200px;font-weight:600}
+#state.error{color:#a23519}
+.actions{gap:6px}
+dialog{width:min(1200px,96%);height:92vh;border:none;border-radius:14px;padding:12px}
+dialog::backdrop{background:#092334aa}
+iframe{border:0;width:100%;height:calc(100% - 62px);margin-top:10px}
+@media(max-width:650px){
+.grid,#fields{display:block}
+.actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+footer{padding:8px 0}footer>div{gap:6px}
+button{padding:10px 6px;font-size:13px}
+article{padding:12px}
+#state{font-size:12px}
+}

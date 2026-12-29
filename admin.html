@@ -506,7 +506,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
         <a href="#overview">Dashboard</a>
         <a href="#smart-doubts-admin">Smart Doubts</a>
         <a href="notes-admin.html" class="student-nav-item" target="_blank" rel="noopener">Chapter Notes ↗</a>
-        <a href="#services-admin" class="student-nav-item">Services</a>
+        <a href="website-admin.html" target="_blank" rel="noopener">Website Manager ↗</a>
         <a href="test-panel/">Test Panel</a>
         <a href="test-panel/?view=parent-results">Parent Result Messages</a>
         <a href="#batches-section" class="student-nav-item">Batches</a>
@@ -574,16 +574,9 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
         <button type="button" class="btn btn-secondary" id="collections-migrate">Move legacy payment history</button>
       </details>
     </section>
-    <section class="card" id="services-admin">
-      <h2>Manage Services</h2>
-      <form id="services-editor">
-        <label>Service<select name="existing"><option value="">Add a new service</option></select></label>
-        <label>Service name<input name="serviceName" maxlength="80" required></label>
-        <label>Classes, subjects and coverage<textarea name="serviceDescription" maxlength="240" required></textarea></label>
-        <button class="btn" type="submit">Publish Service</button>
-      </form>
-      <p id="services-message" role="status"></p>
-    </section>
+    <section class="card" id="website-controls"><h2>Website Manager</h2>
+      <p>Update the homepage, services, enquiries and admission test registration.</p>
+      <a class="btn" href="website-admin.html" target="_blank" rel="noopener">Manage website ↗</a></section>
     <div class="card" id="fees-section">
       <div class="card-title-row"><div><span class="section-kicker">Private finance</span><h2>Finance Overview</h2><p>Fee amounts stay hidden by default. Reveal them only when you need the actual figures.</p></div><button class="btn btn-secondary btn-small" id="toggle-finance-amounts">Show amounts</button></div>
       <div class="stats-grid" style="margin-top:14px;margin-bottom:0;">
@@ -616,7 +609,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
     <div class="card" id="admissions-section">
       <div class="card-title-row">
-        <div><span class="section-kicker">Private admissions</span><h2>Admission Applications</h2><p>New applications submitted through the premium admission form appear here. This section stays hidden until you open it.</p></div>
+        <div><span class="section-kicker">Private admissions</span><h2>Admissions &amp; enquiries</h2><p>New applications submitted through the premium admission form appear here. This section stays hidden until you open it.</p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button class="btn btn-secondary btn-small" id="refresh-admissions-btn" type="button">Refresh</button>
           <button class="btn btn-secondary btn-small" id="close-admissions-btn" type="button">Close</button>
@@ -624,6 +617,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       </div>
       <div class="admission-toolbar">
         <div style="font-size:12px;color:var(--muted);" id="admissions-summary">Click Admissions to load applications.</div>
+        <select class="admission-status" id="form-filter" aria-label="Enquiry type"><option value="">All forms</option><option value="admission">Admissions</option><option value="query">Questions</option><option value="test">Test registrations</option></select>
         <select class="admission-status" id="admission-filter">
           <option value="Active">Active enquiries</option><option value="All">All active statuses</option><option value="New">New</option><option value="Contacted">Contacted</option><option value="Discussion / Demo">Discussion / Demo</option><option value="Selected">Selected</option><option value="Enrolled">Enrolled</option><option value="Closed">Closed</option><option value="Archived">Archived</option>
         </select>
@@ -1152,7 +1146,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { mountCollections } from "./js/admin/collections.mjs?v=manual-month";
-  import { mountServicesEditor } from "./js/admin/services-editor.mjs?v=edit1";
+
   import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, writeBatch, addDoc, deleteDoc, deleteField, query, orderBy, serverTimestamp, where, documentId, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -1332,7 +1326,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   const refreshCollections = mountCollections({
     db, api: adminApi, refreshStudents: loadStudentList, getStudents: () => allStudentsCache,
   });
-  const loadServices = mountServicesEditor(db, adminApi);
+
 
   onAuthStateChanged(auth, async (user) => {
     const authorized = await isAuthorizedAdmin(user);
@@ -1354,7 +1348,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       return;
     }
     if(user && authorized){
-      loadServices();
+
       loginScreen.style.display = 'none';
       adminScreen.style.display = 'grid';
       const savedWorkspace = localStorage.getItem('mpAdminWorkspace');
@@ -3792,10 +3786,10 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   let admissionsCache = [];
   let admissionsLoaded = false;
   const admissionFields = [
-    ['studentName','Student'],['dob','Date of Birth'],['className','Class'],['serviceMode','Service'],['programme','Programme'],['school','School'],['city','City / Area'],
+    ['studentName','Student'],['dob','Date of Birth'],['className','Class'],['serviceName','Programme name'],['serviceMode','Service'],['programme','Programme'],['school','School'],['city','City / Area'],
     ['parentName','Parent / Guardian'],['relationship','Relationship'],['parentPhone','Parent Mobile'],['whatsapp','WhatsApp'],['parentEmail','Email'],
     ['preferredBatch','Preferred Batch'],['preferredTiming','Preferred Timing'],['homeSubjects','Home Tuition Subjects'],['homeArea','Home Tuition Area'],['homeDays','Home Tuition Days'],['homeTiming','Home Tuition Timing'],['homeRequirement','Home Tuition Requirement'],['goal','Academic Goal'],['previousResult','Previous Result'],
-    ['previousCoaching','Previous Coaching'],['concern','Academic Concern'],['source','How they heard about us']
+    ['previousCoaching','Previous Coaching'],['concern','Question'],['source','Form']
   ];
   function admissionStatusOptions(current){
     return ['New','Contacted','Discussion / Demo','Selected','Enrolled','Closed'].map(x=>`<option value="${escapeHtml(x)}" ${x===current?'selected':''}>${escapeHtml(x)}</option>`).join('');
@@ -3803,7 +3797,9 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   function renderAdmissions(){
     const box=document.getElementById('admissions-list'); if(!box) return;
     const filter=document.getElementById('admission-filter')?.value || 'Active';
+    const type=document.getElementById('form-filter').value;
     const list=admissionsCache.filter(a=>{
+      if(type && (a.formType||'admission')!==type)return false;
       const archived=!!a.archived || String(a.status||'')==='Archived';
       if(filter==='Active') return !archived;
       if(filter==='All') return !archived;
@@ -3820,7 +3816,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       const created=a.createdAt?.toDate ? a.createdAt.toDate().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : 'Date not available';
       const id=a.applicationId || ('MP-'+String(a.id||'').slice(-6).toUpperCase());
       return `<div class="admission-item">
-        <div><strong>${escapeHtml(a.studentName||'Unnamed Student')}</strong><div class="admission-meta">${escapeHtml(id)} · Class ${escapeHtml(a.className||'—')} · ${escapeHtml(a.programme||'Programme not selected')} · ${escapeHtml(a.parentPhone||'No phone')}<br>Submitted ${escapeHtml(created)}</div></div>
+        <div><strong>${escapeHtml(a.studentName||'Unnamed Student')}</strong><div class="admission-meta">${escapeHtml(id)} · Class ${escapeHtml(a.className||'—')} · ${escapeHtml(a.serviceName||a.programme||'Programme not selected')} · ${escapeHtml(a.parentPhone||'No phone')}<br>Submitted ${escapeHtml(created)}</div></div>
         <div class="admission-actions"><select class="admission-status" data-status-id="${escapeHtml(a.id)}" ${a.archived?'disabled':''}>${admissionStatusOptions(a.status||'New')}</select><button type="button" class="btn btn-secondary btn-small admission-view" data-id="${escapeHtml(a.id)}">View</button>${a.archived?`<button type="button" class="btn btn-secondary btn-small admission-unarchive" data-id="${escapeHtml(a.id)}">Restore</button>`:`<button type="button" class="btn btn-secondary btn-small admission-archive" data-id="${escapeHtml(a.id)}">Archive</button>`}</div>
       </div>`;
     }).join('');
@@ -3882,6 +3878,7 @@ function closeAdmissionDetail(){const m=document.getElementById('admission-detai
   document.getElementById('admissions-nav-link')?.addEventListener('click',e=>{e.preventDefault();openAdmissions();});
   document.getElementById('close-admissions-btn')?.addEventListener('click',()=>{const s=document.getElementById('admissions-section');if(s)s.style.display='none';});
   document.getElementById('refresh-admissions-btn')?.addEventListener('click',loadAdmissionsAdminList);
+  document.getElementById('form-filter').addEventListener('change',renderAdmissions);
   document.getElementById('admission-filter')?.addEventListener('change',renderAdmissions);
   document.getElementById('close-admission-modal')?.addEventListener('click',closeAdmissionDetail);
   document.getElementById('admission-detail-modal')?.addEventListener('click',e=>{if(e.target.id==='admission-detail-modal')closeAdmissionDetail();});
