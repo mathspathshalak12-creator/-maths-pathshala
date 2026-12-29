@@ -40,17 +40,34 @@ function node(id='',dataset={}){
 }
 const ids=Object.fromEntries(['portal-more','portal-more-menu','portal-route-title','portal-route-bar','dash-found-content','portal-homework-filter','portal-resource-search','mp-test-centre'].map(id=>[id,node(id)]));
 const home=node('home'),grid=node('grid'),panel=node('panel-homework',{portalSection:'homework'}),resources=node('panel-study-material',{portalSection:'resources'}),testPanel=node('panel-upcoming-tests',{portalSection:'exams'}),nav=node('nav',{dashTarget:'student-homework'});
+const extraPanels=['progress','attendance','notices','fees','doubts'].map(section=>node('panel-'+section,{portalSection:section}));
+const allPanels=[panel,resources,testPanel,...extraPanels];
 const root=node('root');
 root.querySelector=sel=>sel==='.student-main-grid'?grid:ids[sel.slice(1)]||null;
-root.querySelectorAll=sel=>sel==='[data-portal-home]'?[home]:sel==='[data-portal-section]'?[panel,resources,testPanel]:[nav];
+root.querySelectorAll=sel=>sel==='[data-portal-home]'?[home]:sel==='[data-portal-section]'?allPanels:[nav];
 globalThis.document={addEventListener(){}};
 const controller=mountStudentPortal(root);
 assert.equal(home.classList.contains('mp-portal-inactive'),true);
 controller.setReady(true);assert.equal(home.classList.contains('mp-portal-inactive'),false);
-assert.equal(panel.classList.contains('mp-portal-inactive'),true);
+assert.equal(grid.classList.contains('mp-portal-inactive'),false);
+for(const p of allPanels)assert.equal(p.classList.contains('mp-portal-inactive'),false,'Home must display '+p.id);
+assert.equal(ids['mp-test-centre'].classList.contains('mp-portal-inactive'),false);
+assert.equal(ids['portal-route-bar'].hidden,true);
 controller.go('homework',{scroll:false});assert.equal(panel.classList.contains('mp-portal-inactive'),false);assert.equal(resources.classList.contains('mp-portal-inactive'),true);
 assert.equal(nav.getAttribute('aria-current'),'page');
 controller.go('exams',{scroll:false});assert.equal(ids['mp-test-centre'].classList.contains('mp-portal-inactive'),false);assert.equal(testPanel.classList.contains('mp-portal-inactive'),false);
-controller.reset();assert.equal(ids['mp-test-centre'].classList.contains('mp-portal-inactive'),true);assert.equal(root.dataset.portalReady,'false');assert.equal(nav.disabled,true);
+for(const section of ['resources','progress','attendance','notices','fees','doubts']){
+ controller.go(section,{scroll:false});
+ for(const p of allPanels)assert.equal(p.classList.contains('mp-portal-inactive'),p.dataset.portalSection!==section);
+ assert.equal(grid.classList.contains('mp-portal-inactive'),section==='doubts');
+ assert.equal(ids['mp-test-centre'].classList.contains('mp-portal-inactive'),true);
+}
+controller.go('home',{scroll:false});
+for(const p of allPanels)assert.equal(p.classList.contains('mp-portal-inactive'),false,'Returning home must restore '+p.id);
+assert.equal(grid.classList.contains('mp-portal-inactive'),false);
+assert.equal(ids['mp-test-centre'].classList.contains('mp-portal-inactive'),false);
+controller.reset();
+for(const p of allPanels)assert.equal(p.classList.contains('mp-portal-inactive'),true);
+assert.equal(ids['mp-test-centre'].classList.contains('mp-portal-inactive'),true);assert.equal(root.dataset.portalReady,'false');assert.equal(nav.disabled,true);
 delete globalThis.document;
-console.log('Portal DOM fixture: 11 assertions passed');
+console.log('Portal DOM fixture: all 9 routes, full Home, return Home and session reset passed');
