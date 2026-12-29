@@ -281,6 +281,18 @@
   .admission-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;}
   .admission-status{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--navy);font:inherit;font-size:12px;font-weight:700;}
   .admission-detail{position:fixed;inset:0;background:rgba(7,18,38,.58);z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;}
+  .crm-pipeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:16px 0 10px;}
+  .crm-stage{border:1px solid var(--line);border-radius:12px;background:#f8fafc;color:var(--navy);padding:12px 8px;text-align:left;cursor:pointer;font:inherit;font-size:11px;}
+  .crm-stage strong{font-size:23px;display:block;line-height:1.35;}
+  .crm-stage[aria-pressed="true"]{border-color:var(--amber-dark);background:#fff5df;}
+  .crm-controls{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin:12px 0;}
+  .crm-reminder{font-size:12px;margin:8px 0;color:var(--muted);}
+  .crm-tag{display:inline-block;padding:3px 8px;border-radius:10px;background:#e7edf4;color:#233e61;font-size:11px;margin:5px 5px 0 0;}
+  .crm-tag.overdue{background:#ffe5e4;color:#9c2424}.crm-tag.today{background:#fff0c9;color:#855200;}
+  .crm-editor{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;}
+  .crm-editor textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical;}
+  .crm-editor .row2{gap:10px;}
+  @media(max-width:600px){.crm-controls,.crm-editor .row2{grid-template-columns:1fr}.crm-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .admission-detail-card{width:min(760px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.22);}
   .admission-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px;}
   .admission-detail-row{border:1px solid var(--line);border-radius:10px;padding:11px;background:#fafbfc;}
@@ -572,11 +584,17 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
     <div class="card" id="admissions-section">
       <div class="card-title-row">
-        <div><span class="section-kicker">Private admissions</span><h2>Admissions &amp; enquiries</h2><p>New applications submitted through the admission forms appear here.</p></div>
+        <div><span class="section-kicker">Private admissions</span><h2>Admission CRM</h2><p>Track enquiries, follow-ups, demos and confirmed admissions.</p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button class="btn btn-secondary btn-small" id="refresh-admissions-btn" type="button">Refresh</button>
           <button class="btn btn-secondary btn-small" id="close-admissions-btn" type="button">Close</button>
         </div>
+      </div>
+      <div id="crm-pipeline" class="crm-pipeline" aria-label="Admission pipeline"></div>
+      <div class="crm-reminder" id="crm-reminders" aria-live="polite"></div>
+      <div class="crm-controls">
+        <input type="search" id="crm-search" aria-label="Search applications" placeholder="Search name, application ID, phone or email">
+        <select id="crm-followup-filter" aria-label="Follow-up filter"><option value="">All follow-ups</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="upcoming">Upcoming</option><option value="unscheduled">Not scheduled</option></select>
       </div>
       <div class="admission-toolbar">
         <div style="font-size:12px;color:var(--muted);" id="admissions-summary">Loading applications…</div>
@@ -593,6 +611,24 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       <div class="admission-detail-card">
         <div class="card-title-row"><div><span class="section-kicker">Application details</span><h2 id="admission-detail-title">Admission Application</h2></div><button class="btn btn-secondary btn-small" id="close-admission-modal" type="button">Close</button></div>
         <div id="admission-detail-grid" class="admission-detail-grid"></div>
+        <form id="crm-editor" class="crm-editor">
+          <h2>Follow-up &amp; counselling</h2>
+          <div class="row2"><div><label for="crm-followup-date">Next follow-up date</label><input id="crm-followup-date" type="date"></div><div><label for="crm-demo-date">Demo / counselling date</label><input id="crm-demo-date" type="date"></div></div>
+          <label for="crm-test-status">Admission test status</label><select id="crm-test-status"></select>
+          <label for="crm-note">Internal follow-up note</label><textarea id="crm-note" rows="3" maxlength="1000" placeholder="Contact outcome or next step"></textarea>
+          <button type="submit" class="btn" id="crm-save">Save follow-up</button>
+          <div id="crm-feedback" class="msg" role="status"></div>
+        </form>
+        <div id="crm-onboard" class="crm-editor" hidden>
+          <h2>Student onboarding</h2>
+          <p id="crm-link-info" style="font-size:13px;color:var(--muted);"></p>
+          <div id="crm-onboard-controls">
+            <button type="button" class="btn btn-secondary" id="crm-prepare-student">Prepare new student profile</button>
+            <label for="crm-student-email">Existing student record email</label><input type="email" id="crm-student-email" placeholder="Student login email">
+            <button type="button" class="btn" id="crm-link-student">Link confirmed student &amp; mark enrolled</button>
+            <p style="font-size:12px;color:var(--muted);margin-top:8px;">Save a student profile first, then link it here. Firebase login creation remains separate. No account or admission is created automatically.</p>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1127,6 +1163,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 </div>
 
 <script type="module">
+  import { CRM_STAGES, CRM_TEST_STATES, archived as crmArchived, stage as crmStage, followupState, crmMetrics, filterCrm, validateCrm, canOnboard } from "./js/admin/admission-crm.mjs?v=1";
   import { mountAdminWorkspace } from "./js/admin/command-centre.mjs?v=2";
   import { attendanceStats, mountMonthlyAttendance } from "./js/admin/monthly-attendance.mjs?v=1";
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
@@ -1937,6 +1974,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   });
 
   function loadStudentIntoForm(email, data){
+    crmDraftId="";
     editingStudentId = canonicalStudentId(email);
     currentStudentFormData = data || {};
     const mpP3 = currentStudentFormData.phase3 || {};
@@ -1978,6 +2016,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   }
 
   document.getElementById('clear-form-btn').addEventListener('click', () => {
+    crmDraftId='';
     document.getElementById('form-heading').textContent = 'Add / Update Student';
     editingStudentId = '';
     currentStudentFormData = {};
@@ -2298,6 +2337,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   let currentStudentFormData={};
   let teacherSignatureUrl="";
   let editingStudentId="";
+  let crmDraftId="";
   getDoc(doc(db,'siteSettings','brandingPrivate')).then(s=>{if(s.exists()) teacherSignatureUrl=s.data().teacherSignatureUrl||'';}).catch(()=>{});
 
   function adminMonthKeysFromEntries(entries, dateKey='date'){
@@ -2579,7 +2619,26 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     try{
       const previousId = editingStudentId;
       if(previousId && previousId !== email) throw new Error('The sign-in email is fixed for an existing student.');
-      await setDoc(doc(db, "students", email), { ...studentData, email }, { merge: true });
+      if(crmDraftId){
+        if(!await isAuthorizedAdmin(auth.currentUser))throw new Error('Admin sign-in required.');
+        if(!studentData.name||!studentData.class||!studentData.admissionDate)throw new Error('Complete name, class and admission date.');
+        if(studentData.serviceMode==='Offline Coaching'&&!studentData.batchName)throw new Error('Choose a batch for offline coaching.');
+        const draftId=crmDraftId;
+        const source=admissionsCache.find(a=>a.id===draftId);
+        if(!source||!canOnboard(source))throw new Error('Refresh the application before onboarding.');
+        if(email===canonicalStudentId(source.parentEmail)||email===ADMIN_EMAIL)throw new Error('Use the student’s own login email, not the parent/admin email.');
+        if(!confirm('Create this new student profile? The application remains unchanged until you link it in Admission CRM.'))return;
+        await runTransaction(db,async tx=>{
+          const ref=doc(db,'students',email), existing=await tx.get(ref);
+          const admission=await tx.get(doc(db,'admissions',draftId));
+          if(!admission.exists()||!canOnboard(admission.data()))throw new Error('Application is no longer available for onboarding.');
+          if(existing.exists())throw new Error('This email already has a student profile. Link the existing record in CRM instead.');
+          tx.set(ref,{...studentData,email});
+        });
+        crmDraftId='';
+      }else{
+        await setDoc(doc(db, "students", email), { ...studentData, email }, { merge: true });
+      }
       editingStudentId = email;
       saveMsg.textContent = 'Saved successfully!';
       saveMsg.className = 'msg success';
@@ -3811,17 +3870,20 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     for(const [id,title] of customForms){const opt=new Option(title,id);opt.dataset.custom='true';typeSelect.add(opt);}
     if([...typeSelect.options].some(opt=>opt.value===prior))typeSelect.value=prior;
     const type=typeSelect.value;
-    const list=admissionsCache.filter(a=>{
+    const scoped=admissionsCache.filter(a=>{
       if(type==='custom'&&!isCustom(a))return false;
       if(type.startsWith('custom-')&&a.serviceId!==type)return false;
       if(type&&!type.startsWith('custom')&&(isCustom(a)||(a.formType||'admission')!==type))return false;
-      const archived=!!a.archived || String(a.status||'')==='Archived';
-      if(filter==='Active') return !archived;
-      if(filter==='All') return !archived;
-      if(filter==='Archived') return archived;
-      return !archived && String(a.status||'New')===filter;
+      return true;
     });
-    const newCount=admissionsCache.filter(a=>!a.archived && String(a.status||'New')==='New').length;
+    const today=todayInIndia();
+    const metrics=crmMetrics(scoped,today);
+    const pipe=document.getElementById('crm-pipeline');
+    pipe.innerHTML=['Active',...CRM_STAGES,'Archived'].map(st=>'<button type="button" class="crm-stage" data-stage="'+escapeHtml(st)+'" aria-pressed="'+String(st===filter)+'"><strong>'+String(st==='Active'?scoped.filter(a=>!crmArchived(a)).length:metrics.stages[st])+'</strong>'+escapeHtml(st)+'</button>').join('');
+    pipe.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{document.getElementById('admission-filter').value=btn.dataset.stage;document.getElementById('crm-followup-filter').value='';renderAdmissions();});
+    document.getElementById('crm-reminders').textContent=metrics.overdue+' overdue · '+metrics.dueToday+' due today · '+metrics.unscheduled+' awaiting a follow-up date';
+    const list=filterCrm(scoped,{status:filter,search:document.getElementById('crm-search').value,followup:document.getElementById('crm-followup-filter').value,today});
+    const newCount=admissionsCache.filter(a=>crmStage(a)==='New').length;
     adminWorkspace.metric('mp-stat-enquiries',newCount);
     const badge=document.getElementById('admission-new-count');
     if(badge){badge.textContent=newCount;badge.style.display=newCount?'inline':'none';}
@@ -3831,9 +3893,11 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     box.innerHTML=list.map(a=>{
       const created=a.createdAt?.toDate ? a.createdAt.toDate().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : 'Date not available';
       const id=a.applicationId || ('MP-'+String(a.id||'').slice(-6).toUpperCase());
+      const reminder=followupState(a,today);
+      const tags=[reminder==='overdue'?'Overdue':reminder==='today'?'Due today':reminder==='upcoming'?'Follow-up '+a.crm.followupDate:'',a.crm?.demoDate?'Demo '+a.crm.demoDate:'',a.crm?.linkedStudentId?'Profile linked':''].filter(Boolean);
       return `<div class="admission-item">
-        <div><strong>${escapeHtml(a.studentName||'Unnamed Student')}</strong><div class="admission-meta">${escapeHtml(id)} · Class ${escapeHtml(a.className||'—')} · ${escapeHtml(a.serviceName||a.programme||'Programme not selected')} · ${escapeHtml(a.parentPhone||'No phone')}<br>Submitted ${escapeHtml(created)}</div></div>
-        <div class="admission-actions"><select class="admission-status" data-status-id="${escapeHtml(a.id)}" ${a.archived?'disabled':''}>${admissionStatusOptions(a.status||'New')}</select><button type="button" class="btn btn-secondary btn-small admission-view" data-id="${escapeHtml(a.id)}">View</button>${a.archived?`<button type="button" class="btn btn-secondary btn-small admission-unarchive" data-id="${escapeHtml(a.id)}">Restore</button>`:`<button type="button" class="btn btn-secondary btn-small admission-archive" data-id="${escapeHtml(a.id)}">Archive</button>`}</div>
+        <div><strong>${escapeHtml(a.studentName||'Unnamed Student')}</strong><div class="admission-meta">${escapeHtml(id)} · Class ${escapeHtml(a.className||'—')} · ${escapeHtml(a.serviceName||a.programme||'Programme not selected')} · ${escapeHtml(a.parentPhone||'No phone')}<br>Submitted ${escapeHtml(created)}</div>${tags.map((tag,i)=>`<span class="crm-tag ${i===0&&['overdue','today'].includes(reminder)?reminder:''}">${escapeHtml(tag)}</span>`).join('')}</div>
+        <div class="admission-actions"><select class="admission-status" data-status-id="${escapeHtml(a.id)}" ${crmArchived(a)?'disabled':''}>${admissionStatusOptions(a.status||'New')}</select><button type="button" class="btn btn-secondary btn-small admission-view" data-id="${escapeHtml(a.id)}">View</button>${crmArchived(a)?`<button type="button" class="btn btn-secondary btn-small admission-unarchive" data-id="${escapeHtml(a.id)}">Restore</button>`:`<button type="button" class="btn btn-secondary btn-small admission-archive" data-id="${escapeHtml(a.id)}">Archive</button>`}</div>
       </div>`;
     }).join('');
     box.querySelectorAll('.admission-view').forEach(btn=>btn.addEventListener('click',()=>showAdmissionDetail(btn.dataset.id)));
@@ -3851,8 +3915,10 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   }
   async function restoreAdmission(id){
     try{
-      await updateDoc(doc(db,'admissions',id),{archived:false,updatedAt:serverTimestamp()});
-      const item=admissionsCache.find(a=>a.id===id); if(item){item.archived=false;}
+      const item=admissionsCache.find(a=>a.id===id);
+      const patch={archived:false,updatedAt:serverTimestamp()};if(item?.status==='Archived')patch.status='New';
+      await updateDoc(doc(db,'admissions',id),patch);
+      if(item){item.archived=false;if(patch.status)item.status=patch.status;}
       renderAdmissions(); showToast('Enquiry restored.');
     }catch(err){showToast('Could not restore enquiry: '+(err.message||'Unknown error'));}
   }
@@ -3875,6 +3941,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     }finally{admissionsLoading=false;}
   }
   async function updateAdmissionStatus(id,status){
+    if(!CRM_STAGES.includes(status)||!await isAuthorizedAdmin(auth.currentUser))return;
     try{
       await updateDoc(doc(db,'admissions',id),{status,updatedAt:serverTimestamp()});
       const item=admissionsCache.find(a=>a.id===id); if(item) item.status=status;
@@ -3888,8 +3955,92 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     const title=document.getElementById('admission-detail-title'); const grid=document.getElementById('admission-detail-grid');
     if(title)title.textContent=(a.studentName||'Admission Application')+' · '+(a.applicationId||'');
     if(grid)grid.innerHTML=admissionFields.map(([key,label])=>`<div class="admission-detail-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(a[key]||'—')}</strong></div>`).join('')+`<div class="admission-detail-row"><span>Status</span><strong>${escapeHtml(a.status||'New')}</strong></div>`;
+    populateCrmEditor(a);
     if(modal)modal.style.display='flex';
   }
+  function crmField(id){return document.getElementById(id);}
+  function crmFeedback(message,ok=false){const el=crmField('crm-feedback');el.textContent=message;el.className='msg '+(ok?'success':'error');}
+  function populateCrmEditor(a){
+    const c=a.crm||{};
+    crmField('crm-followup-date').value=c.followupDate||'';
+    crmField('crm-demo-date').value=c.demoDate||'';
+    crmField('crm-test-status').replaceChildren(...CRM_TEST_STATES.map(v=>new Option(v,v)));
+    crmField('crm-test-status').value=CRM_TEST_STATES.includes(c.testStatus)?c.testStatus:'Not scheduled';
+    crmField('crm-note').value=c.note||'';
+    for(const el of crmField('crm-editor').elements)el.disabled=crmArchived(a);
+    crmField('crm-feedback').textContent='';
+    const eligible=(a.formType||'admission')==='admission'&&!String(a.serviceId||'').startsWith('custom-');
+    crmField('crm-onboard').hidden=!eligible;
+    crmField('crm-onboard-controls').hidden=!canOnboard(a);
+    crmField('crm-link-info').textContent=c.linkedStudentId?'Linked student: '+c.linkedStudentId:canOnboard(a)?'Create or link a student after confirming their admission.':'No onboarding action available for this status.';
+    crmField('crm-student-email').value='';
+  }
+  crmField('crm-editor').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const a=currentAdmission(), btn=crmField('crm-save');
+    if(btn.disabled||!a||crmArchived(a)||!await isAuthorizedAdmin(auth.currentUser))return;
+    try{
+      const fields=validateCrm({followupDate:crmField('crm-followup-date').value,demoDate:crmField('crm-demo-date').value,testStatus:crmField('crm-test-status').value,note:crmField('crm-note').value});
+      btn.disabled=true;
+      const crm=await runTransaction(db,async tx=>{
+        const ref=doc(db,'admissions',a.id), snap=await tx.get(ref);
+        if(!snap.exists()||crmArchived(snap.data()))throw new Error('This application is archived or missing. Refresh first.');
+        const next={...(snap.data().crm||{}),...fields};
+        tx.update(ref,{crm:next,updatedAt:serverTimestamp()});
+        return next;
+      });
+      a.crm=crm;renderAdmissions();
+      if(currentAdmission()?.id===a.id)crmFeedback('Follow-up saved.',true);
+      showToast('CRM follow-up saved.');
+    }catch(err){if(currentAdmission()?.id===a.id)crmFeedback('Save failed: '+(err.message||'Unknown error'));}
+    finally{btn.disabled=crmArchived(currentAdmission()||{});}
+  });
+  crmField('crm-prepare-student').addEventListener('click',async()=>{
+    const a=currentAdmission();
+    if(!a||!canOnboard(a)||!await isAuthorizedAdmin(auth.currentUser))return;
+    if(!confirm('Open a new student profile draft? Any unsaved edits in the current student form will be cleared.'))return;
+    crmField('clear-form-btn').click();
+    crmDraftId=a.id;
+    crmField('form-heading').textContent='New student from admission CRM';
+    crmField('f-name').value=a.studentName||'';
+    crmField('f-parent-phone').value=a.parentPhone||a.whatsapp||'';
+    const cls=String(a.className||'').match(/(?:^|\D)([3-9]|1[0-2])(?:\D|$)/)?.[1]||'';
+    crmField('f-class').value=cls;
+    crmField('f-service-mode').value=/home\s*tuition/i.test(String(a.serviceMode||''))?'Home Tuition':'Offline Coaching';
+    crmField('f-admission-date').value=todayInIndia();
+    updateBatchDropdown();
+    crmField('f-batch-name').value='';
+    if(crmField('f-service-mode').value==='Offline Coaching')crmField('f-batch').value='';
+    closeAdmissionDetail();
+    adminWorkspace.navigate('#student-profile-editor');
+    showToast('Review the draft, enter a unique student email, choose a batch, and save. Then link it in Admission CRM.');
+  });
+  crmField('crm-link-student').addEventListener('click',async()=>{
+    const a=currentAdmission(), btn=crmField('crm-link-student');
+    if(btn.disabled||!a||!canOnboard(a)||!await isAuthorizedAdmin(auth.currentUser))return;
+    const email=canonicalStudentId(crmField('crm-student-email').value);
+    if(!isValidStudentEmail(email)||email===ADMIN_EMAIL){showToast('Enter the saved student profile email.');return;}
+    btn.disabled=true;
+    try{
+      const student=await getDoc(doc(db,'students',email));
+      if(!student.exists())throw new Error('No saved student profile matches that email.');
+      const info=student.data();
+      if(!confirm('Link '+(info.name||email)+' (Class '+(info.class||'—')+') to '+(a.studentName||'this application')+' and mark the admission Enrolled?'))return;
+      const crm=await runTransaction(db,async tx=>{
+        const ref=doc(db,'admissions',a.id), fresh=await tx.get(ref), roster=await tx.get(doc(db,'students',email));
+        if(!roster.exists()||!fresh.exists()||!canOnboard(fresh.data()))throw new Error('Student or admission changed. Refresh and try again.');
+        const next={...(fresh.data().crm||{}),linkedStudentId:email,enrolledDate:todayInIndia()};
+        tx.update(ref,{status:'Enrolled',crm:next,updatedAt:serverTimestamp()});
+        return next;
+      });
+      a.status='Enrolled';a.crm=crm;renderAdmissions();
+      if(currentAdmission()?.id===a.id&&crmField('admission-detail-modal').style.display==='flex')showAdmissionDetail(a.id);
+      showToast('Student linked and admission marked Enrolled.');
+    }catch(err){showToast('Could not link student: '+(err.message||'Unknown error'));}
+    finally{btn.disabled=false;}
+  });
+  crmField('crm-search').addEventListener('input',()=>{if(admissionsLoaded)renderAdmissions();});
+  crmField('crm-followup-filter').addEventListener('change',()=>{if(admissionsLoaded)renderAdmissions();});
 function closeAdmissionDetail(){const m=document.getElementById('admission-detail-modal');if(m)m.style.display='none';}
   document.getElementById('close-admissions-btn')?.addEventListener('click',()=>adminWorkspace.navigate('#command-centre'));
   document.getElementById('refresh-admissions-btn')?.addEventListener('click',loadAdmissionsAdminList);
