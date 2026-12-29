@@ -2,7 +2,8 @@
 (() => {
   'use strict';
   const script = document.currentScript;
-  if (new URL(location.href).searchParams.get('design') !== '3') return;
+  const mode = new URL(location.href).searchParams.get('design');
+  if (mode !== '3' && (mode === 'legacy' || script?.dataset?.publicRelease !== 'true')) return;
   const visual = document.querySelector('#hero .mp-hero-visual');
   if (!visual || visual.querySelector('.mp3-model')) return;
   const canvas = document.createElement('canvas');
