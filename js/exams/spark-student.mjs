@@ -317,7 +317,12 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       row.append(description);
       exams.append(row);
     }
-    for(const test of tests.filter(t=>t.absentResult&&!t.attempt?.submittedAt)){
+    for(const test of tests.filter(t=>typeof t.offlineResult?.score==='number'&&!t.attempt?.submittedAt)){
+      const result=test.offlineResult,card=element('section',null,'cloud-exam-form');
+      card.append(element('h3',test.title||'Hard-copy test'),element('p','Hard-copy result · '+result.score+' / '+test.maxScore),element('p','Rank #'+result.rank+' of '+result.rankSize),element('p','Marks recorded by your teacher. No online response sheet is available.'));
+      results.append(card);
+    }
+    for(const test of tests.filter(t=>t.absentResult&&!t.offlineResult&&!t.attempt?.submittedAt)){
       const card=submissionCard({...test,attempt:{score:0,responseSheet:test.absentResult.responseSheet||[],answers:{}}},'absent');
       card.prepend(element('p','Absent · Batch rank #'+test.absentResult.rank+' of '+test.absentResult.rankSize));results.append(card);
     }
@@ -371,7 +376,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
           testId:item.id,name:item.title,score:item.attempt.score,max:item.maxScore,
           date:dateKey(item.attempt.submittedAt),submittedMs:millis(item.attempt.submittedAt),rank:item.attempt.rank,size:item.attempt.rankSize,
         }));
-        scoreRows.push(...rows.filter(t=>t.absentResult&&!t.attempt?.submittedAt).map(t=>({testId:t.id,name:t.title+' (Absent)',score:0,max:t.maxScore,date:dateKey(t.absentResult.publishedAt),submittedMs:millis(t.absentResult.publishedAt),rank:t.absentResult.rank,size:t.absentResult.rankSize,absent:true})));
+        scoreRows.push(...rows.filter(t=>typeof t.offlineResult?.score==='number'&&!t.attempt?.submittedAt).map(t=>({testId:t.id,name:t.title+' (Hard copy)',score:t.offlineResult.score,max:t.maxScore,date:dateKey(t.offlineResult.publishedAt),submittedMs:millis(t.offlineResult.publishedAt),rank:t.offlineResult.rank,size:t.offlineResult.rankSize,offline:true})));
+        scoreRows.push(...rows.filter(t=>t.absentResult&&!t.offlineResult&&!t.attempt?.submittedAt).map(t=>({testId:t.id,name:t.title+' (Absent)',score:0,max:t.maxScore,date:dateKey(t.absentResult.publishedAt),submittedMs:millis(t.absentResult.publishedAt),rank:t.absentResult.rank,size:t.absentResult.rankSize,absent:true})));
         list();
         return scoreRows;
       } catch(error) {
