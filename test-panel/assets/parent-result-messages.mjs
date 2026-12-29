@@ -8,7 +8,7 @@ function whatsappNumber(value) {
   return input.startsWith('+') && /^[1-9]\d{7,14}$/.test(digits) ? digits : '';
 }
 
-export function parentResult(paper, profile, id, submitted, absent) {
+export function parentResult(paper, profile, id, submitted, absent, offline) {
   const name = profile?.name || id;
   const phone = whatsappNumber(profile?.parentPhone);
   const lines = ['Dear Parent/Guardian,', '', 'Student: ' + name, 'Exam: ' + paper.title];
@@ -21,6 +21,12 @@ export function parentResult(paper, profile, id, submitted, absent) {
     if (paper.maxScore > 0) lines.push('Percentage: ' + Number((100 * submitted.score / paper.maxScore).toFixed(2)) + '%');
     if (submitted.rank > 0) lines.push('Batch rank: ' + submitted.rank + (submitted.rankSize ? ' of ' + submitted.rankSize : ''));
     lines.push('', 'You can review the answer sheet in the Student Test Centre.');
+  } else if (!submitted && Number.isFinite(offline?.score) && Number.isFinite(paper.maxScore)) {
+    summary=offline.score+'/'+paper.maxScore+' (Hard copy)';
+    lines.push('Status: Appeared (hard copy)','Marks: '+offline.score+'/'+paper.maxScore);
+    if(paper.maxScore>0)lines.push('Percentage: '+Number((100*offline.score/paper.maxScore).toFixed(2))+'%');
+    if(offline.rank>0)lines.push('Rank: '+offline.rank+(offline.rankSize?' of '+offline.rankSize:''));
+    lines.push('Marks recorded by the teacher.');
   } else if (!submitted && absent?.score === 0) {
     summary = 'Absent';
     lines.push('Status: Absent', 'No submission was recorded for this exam.');
@@ -54,7 +60,7 @@ export function makeParentPanel(React, {collection, doc, getDocsFromServer, getD
               getDocFromServer(doc(db, 'students', id)),
               attempt ? null : getDocFromServer(doc(db, 'sparkCatalog', id, 'tests', paper.id))
             ]);
-            return parentResult(paper, profile.data(), id, attempt, catalog?.data()?.absentResult);
+            return parentResult(paper, profile.data(), id, attempt, catalog?.data()?.absentResult, catalog?.data()?.offlineResult);
           }));
           results.push(...chunk);
         }
