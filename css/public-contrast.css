@@ -1,0 +1,112 @@
+/* Phase 2 public release — explicit foreground/background pairs.
+   Never override display, [hidden], data-site-off, routes, popups or student state. */
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) {
+  --public-ink:#14243d; --public-muted:#435670; --public-accent:#76500a;
+  --public-paper:#f5f7fb; --public-card:#fff; --public-border:#d2deed;
+  --public-dark:#12243d; --public-pale:#e5edf9; --public-gold:#f1d17a;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site section:not(#hero):not(#online-classes),
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in)>:is(section:not(#register),.home-tuition-banner) {
+  --mp-text:#14243d;--mp-muted:#435670;--mp-surface:#fff;--mp-border:#d2deed;--mp-gold-text:#76500a;
+  background:var(--public-paper)!important;color:var(--public-ink)!important;color-scheme:light;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#main-site section:not(#hero):not(#online-classes),section#pricing,section#testimonials,section#location,section#faq,section#youtube-videos,section#socials,.home-tuition-banner) .section-head :is(h2,p),
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#location .location-copy,.home-tuition-banner-inner) :is(h2,h3,p) {
+  color:var(--public-ink)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;visibility:visible!important;text-shadow:none!important;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#main-site section:not(#hero):not(#online-classes),section#pricing,section#testimonials,section#location,section#faq,section#youtube-videos,section#socials,.home-tuition-banner) .section-head p {
+  color:var(--public-muted)!important;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#main-site section:not(#hero):not(#online-classes),#pricing,#testimonials,#location,#faq,#youtube-videos,#socials,.home-tuition-banner) .section-tag {
+  color:var(--public-accent)!important;-webkit-text-fill-color:currentColor!important;background:#f8edd2!important;border-color:#e1c98e!important;text-shadow:none!important;
+}
+/* A failed IntersectionObserver must not leave content permanently invisible. */
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#main-site,body>section) .reveal {
+  opacity:1!important;transform:none!important;transition:box-shadow .2s,border-color .2s!important;
+}
+/* Keep the online block intentionally dark, with readable heading and benefits. */
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes.online-learning-section {
+  --mp-text:#f4f7ff;--mp-muted:#d2dfef;--mp-gold-text:#f1d17a;
+  background:#12243d!important;color:#f4f7ff!important;color-scheme:dark;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes.online-learning-section .wrap>.section-head h2 {
+  color:#fff!important;-webkit-text-fill-color:#fff!important;background:#203955!important;border-color:#667e9a!important;border-left-color:#f1d17a!important;text-shadow:none!important;box-sizing:border-box!important;overflow-wrap:anywhere;max-width:100%!important;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes .section-head p {
+  color:#dce7f6!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes .section-head .section-tag {
+  background:#263b54!important;color:#f1d17a!important;-webkit-text-fill-color:currentColor!important;border-color:#8b7750!important;text-shadow:none!important;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes .online-feature {
+  background:#203955!important;border-color:#647d9b!important;color:#fff!important;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes .online-feature h3 {color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes .online-feature p {color:#dce7f6!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes .online-feature-kicker,
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes .online-benefits span {color:#f1d17a!important;background:#263b54!important;border-color:#6e829c!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes .online-course {
+  background:#fff!important;color:#14243d!important;border-color:#d2deed!important;color-scheme:light
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes .online-course h3 {color:#14243d!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes .online-course :is(p,small) {color:#435670!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #online-classes .online-course span {background:#e5edf9!important;color:#234775!important;border-color:#cad8ed!important}
+/* Readable hero, stats, and founder accents. */
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #hero .mp-educator-avatar {background:#f2f6fc!important;color:#173150!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #hero .mp-educator-avatar span {color:#173150!important;-webkit-text-fill-color:currentColor!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #hero .mp-educator-caption :is(span,strong,small){color:#f4f7ff!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site .live-stats .stat-card {background:#172d49!important;color:#fff!important;border-color:#526f90!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site .live-stats .stat-card-num {color:#f1d17a!important;-webkit-text-fill-color:currentColor!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site .live-stats .stat-card-label {color:#e3edf9!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #tutor .mp-educator-hero {background:#172d49!important;color:#fff!important;border-color:#526f90!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #tutor .mp-educator-hero h3 {color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #tutor .mp-educator-hero :is(.mp-educator-role,.mp-educator-kicker){color:#f1d17a!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #tutor .mp-educator-summary {color:#e3edf9!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #tutor .mp-educator-identity span:not(.mp-educator-kicker) {background:#263b54!important;color:#f4f7ff!important;border-color:#657e9b!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #tutor .mp-profile-note {color:#435670!important}
+/* Explicit foreground and background pairs for legacy cards and CTA links. */
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site :is(.service-card,.prog-card,.ht-card,.batch-card,.why-item,.mp-roadmap-card,.how-card),
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#pricing .price-card,#testimonials .service-card,#socials .why-item,#youtube-videos .yt-card,#faq .faq-item,.home-tuition-banner-inner) {
+  background:#fff!important;color:#14243d!important;border-color:#d2deed!important;box-shadow:0 10px 30px #172d490c!important;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site :is(.service-card,.prog-card,.ht-card,.why-item,.mp-roadmap-card,.how-card) :is(h3,h4),
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#pricing .price-card,#testimonials .service-card,#socials .why-item,#youtube-videos .yt-card) :is(h3,h4) {color:#14243d!important;-webkit-text-fill-color:currentColor!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site :is(.service-card,.prog-card,.ht-card,.why-item,.mp-roadmap-card,.how-card) :is(p,li,small),
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#pricing .price-card,#testimonials .service-card,#socials .why-item,#youtube-videos .yt-card) :is(p,small) {color:#435670!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #programs .class-detail-num {background:#172d49!important;color:#fff!important;-webkit-text-fill-color:currentColor!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #programs .class-detail-name {color:#234775!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #programs .class-detail-sub {color:#435670!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #notes #notes-wa-link {color:#76500a!important;text-decoration:underline!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #services .service-admission-link,
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #batch .batch-card-cta {background:#172d49!important;color:#fff!important;-webkit-text-fill-color:currentColor!important;border-color:#172d49!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #services .service-admission-link span {color:#f1d17a!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #batch .batch-card-banner,
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #batch .batch-marquee-wrap {background:#172d49!important;color:#fff!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #batch .batch-card-price-old {color:#566477!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #batch .batch-card-price {color:#234775!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #learning-roadmap .mp-progress-highlight {background:#172d49!important;color:#fff!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #learning-roadmap .mp-progress-copy :is(h3,p){color:#fff!important;-webkit-text-fill-color:#fff!important}
+/* Lower sections are siblings of main-site in the legacy markup. */
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#pricing,#testimonials,#location,#faq,#youtube-videos,#socials,.home-tuition-banner,#register)>.wrap {max-width:1280px!important;box-sizing:border-box!important;width:100%!important;padding-inline:clamp(16px,3vw,36px)!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #faq .faq-question {color:#14243d!important;background:#fff!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #faq .faq-answer-inner {color:#435670!important;background:#fff!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #register {background:#f5f7fb!important;color-scheme:light}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #register .register-box {background:#172d49!important;color:#fff!important;border-color:#526f90!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #register .register-box h2 {color:#fff!important;-webkit-text-fill-color:#fff!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #register .register-box :is(p,.register-trust span) {color:#e3edf9!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #register .register-box .section-tag {color:#f1d17a!important;background:#263b54!important;border-color:#7a8da7!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#main-site,#register,.home-tuition-banner) .btn-primary {background:#f1d17a!important;color:#14243d!important;-webkit-text-fill-color:currentColor!important;border:1px solid #d4af37!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#testimonials,#main-site #hometuition) .btn-outline {background:#fff!important;color:#234775!important;border:1px solid #547398!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) footer.mp-premium-footer {background:#0b172b!important;color:#e5edf9!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) footer.mp-premium-footer :is(a,p,small,.mp-footer-column>span) {color:#d7e3f5!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) footer.mp-premium-footer :is(h3,strong) {color:#fff!important}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) footer.mp-premium-footer a:hover {color:#f1d17a!important}
+/* Long headings and flexible cards must wrap rather than clip. */
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#main-site,body>section) :is(.section-head h2,.section-tag,.class-detail-name,.service-card h3,.batch-card-name) {overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+@media(max-width:720px) {
+ html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #testimonials .services-grid {grid-template-columns:minmax(0,1fr)!important}
+ html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #main-site #programs .class-detail-head {min-width:0;flex-wrap:wrap!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#main-site,body>section) .reveal{transition:none!important}
+}
