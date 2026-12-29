@@ -110,3 +110,19 @@ html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in)
 @media(prefers-reduced-motion:reduce){
  html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) :is(#main-site,body>section) .reveal{transition:none!important}
 }
+/* Small labels found in the final rendered-page audit. */
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #youtube-videos .yt-label {
+ color:#76500a!important;-webkit-text-fill-color:currentColor!important;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #seats-popup .popup-card {
+ background:#fff!important;color:#14243d!important;color-scheme:light;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #seats-popup :is(.popup-badge,.launch-popup-class) {
+ color:#76500a!important;-webkit-text-fill-color:currentColor!important;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #seats-popup :is(.launch-live-dot,.launch-offer strong) {
+ color:#146142!important;-webkit-text-fill-color:currentColor!important;
+}
+html[data-mp-design="3"][data-mp-surface="website"] body:not(.student-logged-in) #seats-popup #popup-batch-title {
+ color:#14243d!important;-webkit-text-fill-color:currentColor!important;
+}
