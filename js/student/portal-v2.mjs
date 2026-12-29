@@ -20,13 +20,17 @@ export function mountStudentPortal(root){
  const more=byId('portal-more'),menu=byId('portal-more-menu'),title=byId('portal-route-title'),routeBar=byId('portal-route-bar');
  let route='home',ready=false;
  const primary=['home','exams','homework','progress'];
+ const gridRoutes=['exams','homework','resources','progress','attendance','notices','fees'];
+ function resizeChart(){if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>window.scoreChartInstance?.resize?.());}
  function toggleMore(show){menu.hidden=!show;more.setAttribute('aria-expanded',String(show));}
  function sync(){
    root.dataset.portalRoute=route;root.dataset.portalReady=String(ready);
    root.querySelectorAll('[data-portal-home]').forEach(el=>el.classList.toggle('mp-portal-inactive',!ready||route!=='home'));
-   root.querySelectorAll('[data-portal-section]').forEach(el=>el.classList.toggle('mp-portal-inactive',!ready||el.dataset.portalSection!==route));
-   const test=byId('mp-test-centre');if(test)test.classList.toggle('mp-portal-inactive',!ready||route!=='exams');
-   const grid=root.querySelector('.student-main-grid');if(grid)grid.classList.toggle('mp-portal-inactive',!ready||!['exams','homework','resources','progress','attendance','notices','fees'].includes(route));
+   // Home is a complete dashboard, not an empty route. Dedicated tabs remain focused views.
+   const overview=route==='home';
+   root.querySelectorAll('[data-portal-section]').forEach(el=>el.classList.toggle('mp-portal-inactive',!ready||(!overview&&el.dataset.portalSection!==route)));
+   const test=byId('mp-test-centre');if(test)test.classList.toggle('mp-portal-inactive',!ready||(!overview&&route!=='exams'));
+   const grid=root.querySelector('.student-main-grid');if(grid)grid.classList.toggle('mp-portal-inactive',!ready||(!overview&&!gridRoutes.includes(route)));
    routeBar.hidden=!ready||route==='home';title.textContent=ROUTES[route];
    for(const btn of root.querySelectorAll('.mp-dash-side-links [data-dash-target],.mp-dash-mobile-nav [data-dash-target],#portal-more-menu [data-dash-target]')){
      const current=routeForTarget(btn.dataset.dashTarget)===route;
@@ -43,7 +47,7 @@ export function mountStudentPortal(root){
     const aim=target|| (next==='home'?byId('dash-found-content'):routeBar);
     aim?.scrollIntoView({block:'start',behavior:'auto'});
    }
-   if(next==='progress')requestAnimationFrame(()=>window.scoreChartInstance?.resize?.());
+   if(next==='progress'||next==='home')resizeChart();
    return true;
  }
  root.addEventListener('click',event=>{
@@ -63,7 +67,7 @@ export function mountStudentPortal(root){
  more.onclick=()=>toggleMore(menu.hidden);
  menu.addEventListener('keydown',ev=>{if(ev.key==='Escape'){toggleMore(false);more.focus();}});
  document.addEventListener('click',ev=>{if(!menu.hidden&&!menu.contains(ev.target)&&!more.contains(ev.target))toggleMore(false);});
- function setReady(value){ready=!!value;sync();}
+ function setReady(value){const wasReady=ready;ready=!!value;sync();if(ready&&!wasReady&&(route==='home'||route==='progress'))resizeChart();}
  function reset(){ready=false;route='home';toggleMore(false);sync();const h=byId('portal-homework-filter'),q=byId('portal-resource-search');if(h)h.value='open';if(q)q.value='';}
  sync();
  return {setReady,reset,sync,go};
