@@ -281,6 +281,14 @@
   .admission-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;}
   .admission-status{border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--navy);font:inherit;font-size:12px;font-weight:700;}
   .admission-detail{position:fixed;inset:0;background:rgba(7,18,38,.58);z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;}
+  .academic-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin:12px 0;}
+  .academic-metrics>div{padding:12px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;font-size:12px;color:var(--muted);}
+  .academic-metrics strong{display:block;font-size:22px;color:var(--navy);margin:4px 0;}
+  .academic-table{overflow-x:auto;max-height:360px;margin:12px 0;}
+  .academic-table table{width:100%;border-collapse:collapse;font-size:12px;min-width:460px;}
+  .academic-table th,.academic-table td{text-align:left;padding:9px;border-bottom:1px solid var(--line);}
+  .academic-table th{background:#f4f6f9;position:sticky;top:0;}
+  .academic-table select{min-width:110px;padding:6px;font-size:12px;}
   .crm-pipeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:16px 0 10px;}
   .crm-stage{border:1px solid var(--line);border-radius:12px;background:#f8fafc;color:var(--navy);padding:12px 8px;text-align:left;cursor:pointer;font:inherit;font-size:11px;}
   .crm-stage strong{font-size:23px;display:block;line-height:1.35;}
@@ -861,7 +869,11 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       </div>
       <div id="homework-msg" class="msg"></div>
       <div style="margin-top:20px;padding-top:18px;border-top:1px solid var(--line);">
-        <h3 style="margin:0 0 8px;color:var(--navy);">Recent Homework</h3>
+        <h3 style="margin:0 0 8px;color:var(--navy);">Homework completion tracker</h3>
+        <div class="row2"><select id="academic-homework-select" aria-label="Choose homework to review"><option value="">Choose homework</option></select><button type="button" id="academic-homework-refresh" class="btn btn-secondary btn-small">Refresh assignments &amp; roster</button></div>
+        <p id="academic-homework-status" style="font-size:12px;color:var(--muted);margin:10px 0;" role="status">Select an assignment to verify completion for its active recipients.</p>
+        <div class="academic-metrics" id="academic-homework-metrics"></div><div class="academic-table" id="academic-homework-roster"></div>
+        <h3 style="margin:18px 0 8px;color:var(--navy);">Recent Homework</h3>
         <div id="homework-admin-list"><div style="font-size:13px;color:var(--muted);">Loading homework…</div></div>
       </div>
     </div>
@@ -935,8 +947,13 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     </div>
 
     <div class="card" id="academic-syllabus-admin" data-mp-label="Syllabus Tracker">
-<h2>▣ Batch Syllabus Tracker</h2><p>Choose a class and batch. Publish the same chapter progress to all currently enrolled students.</p>
-<div style="display:grid;gap:10px;margin-top:12px"><select id="academic-syllabus-batch" aria-label="Class and batch"><option value="">Choose batch</option></select><button type="button" class="btn btn-secondary" id="academic-syllabus-load">Load batches / existing syllabus</button><label for="academic-syllabus-lines">One chapter per line — Chapter name | completed, in-progress or not-started</label><textarea id="academic-syllabus-lines" rows="8" placeholder="Real Numbers | completed&#10;Polynomials | in-progress"></textarea><button type="button" class="btn" id="academic-syllabus-save">Publish Batch Syllabus</button><p id="academic-syllabus-status" role="status"></p></div></div>
+<div class="card-title-row"><div><h2>Batch Academic Overview</h2><p>Review active students, monthly attendance, saved test marks, notes and chapter progress by batch.</p></div><button type="button" class="btn btn-secondary btn-small" id="academic-syllabus-load">Refresh batches</button></div>
+<label for="academic-syllabus-batch">Class and batch</label><select id="academic-syllabus-batch"><option value="">Choose batch</option></select>
+<div class="academic-metrics" id="academic-batch-metrics"></div><div class="academic-table" id="academic-batch-roster"></div>
+<h3>Publish syllabus progress</h3><label for="academic-syllabus-lines">One line per chapter — Subject | Chapter | completed, in-progress or not-started. Existing Chapter | Status format also works.</label>
+<textarea id="academic-syllabus-lines" rows="8" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit" placeholder="Mathematics | Real Numbers | completed&#10;Physics | Light | in-progress"></textarea>
+<div id="academic-syllabus-preview" class="academic-metrics"></div>
+<button type="button" class="btn" id="academic-syllabus-save">Publish to active batch students</button><p id="academic-syllabus-status" role="status" style="font-size:13px;margin-top:10px;color:var(--muted)"></p></div>
 <div class="card" id="student-directory">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h2 style="margin:0;">All Students</h2>
@@ -1164,6 +1181,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
 <script type="module">
   import { CRM_STAGES, CRM_TEST_STATES, archived as crmArchived, stage as crmStage, followupState, crmMetrics, filterCrm, validateCrm, canOnboard } from "./js/admin/admission-crm.mjs?v=1";
+  import { activeStudent, batchKey, parseSyllabus, syllabusText, syllabusStats, homeworkSummary, homeworkRecipient } from "./js/academic-management.mjs?v=1";
   import { mountAdminWorkspace } from "./js/admin/command-centre.mjs?v=2";
   import { attendanceStats, mountMonthlyAttendance } from "./js/admin/monthly-attendance.mjs?v=1";
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
@@ -1615,15 +1633,106 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   let allStudentsCache = [];
   const monthlyAttendance=mountMonthlyAttendance({getCurrentMonth:()=>todayInIndia().slice(0,7),onRefresh:loadStudentList});
   const syllabusBatch=document.getElementById('academic-syllabus-batch'), syllabusLines=document.getElementById('academic-syllabus-lines'), syllabusStatus=document.getElementById('academic-syllabus-status');
-  const syllabusGroup=d=>JSON.stringify([String(d.class||''),String(d.batchName||'')]);
-  function refreshSyllabusGroups(){const prior=syllabusBatch.value;const groups=new Map(allStudentsCache.filter(s=>s.data.batchName).map(s=>[syllabusGroup(s.data), 'Class '+s.data.class+' · '+s.data.batchName]));syllabusBatch.replaceChildren(new Option('Choose batch',''),...[...groups].map(([id,label])=>new Option(label,id)));if(groups.has(prior))syllabusBatch.value=prior;}
-  function loadSyllabusSelection(){const group=allStudentsCache.filter(s=>syllabusGroup(s.data)===syllabusBatch.value);const first=group[0]?.data.academicSyllabus||[];syllabusLines.value=first.map(c=>c.name+' | '+c.status).join('\n');syllabusStatus.textContent=group.length?group.length+' students in selected batch. Review before publishing.':'Select a batch.';}
+  const academicById=id=>document.getElementById(id);
+  let academicHomeworkCache=[];
+  let academicLoadOK=false;
+  const syllabusGroup=batchKey;
+  const currentBatchStudents=()=>allStudentsCache.filter(s=>activeStudent(s.data)&&s.data.batchName&&syllabusGroup(s.data)===syllabusBatch.value);
+  function academicMetrics(el,items){el.innerHTML=items.map(([label,value])=>'<div>'+escapeHtml(label)+'<strong>'+escapeHtml(value)+'</strong></div>').join('');}
+  function refreshSyllabusGroups(){
+    const prior=syllabusBatch.value, groups=new Map();
+    for(const s of allStudentsCache){if(activeStudent(s.data)&&s.data.batchName)groups.set(syllabusGroup(s.data),'Class '+s.data.class+' · '+s.data.batchName);}
+    syllabusBatch.replaceChildren(new Option('Choose batch',''),...[...groups].sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true})).map(([id,label])=>new Option(label,id)));
+    if(groups.has(prior))syllabusBatch.value=prior;
+    renderAcademicRoster();renderHomeworkTracker();
+  }
+  function renderAcademicRoster(){
+    const group=currentBatchStudents(),month=todayInIndia().slice(0,7);
+    const attendance=group.map(s=>attendanceStats(s.data.attendance?.log||[],month).percent).filter(n=>n!==null&&Number.isFinite(n));
+    const avg=attendance.length?Math.round(attendance.reduce((a,b)=>a+b,0)/attendance.length)+'%':'—';
+    academicMetrics(academicById('academic-batch-metrics'),[['Active students',group.length],['Mean monthly attendance',avg],['With syllabus',group.filter(s=>syllabusStats(s.data.academicSyllabus).total).length]]);
+    const roster=academicById('academic-batch-roster');
+    if(!group.length){roster.textContent=academicLoadOK?'Choose a batch with active students.':'Refresh batches to load the roster.';return;}
+    roster.innerHTML='<table><thead><tr><th>Student</th><th>Attendance '+escapeHtml(month)+'</th><th>Saved tests</th><th>Notes</th><th>Syllabus</th></tr></thead><tbody>'+group.map(s=>{
+      const at=attendanceStats(s.data.attendance?.log||[],month).percent,sy=syllabusStats(s.data.academicSyllabus);
+      return '<tr><td>'+escapeHtml(s.data.name||s.id)+'</td><td>'+(at===null?'—':Math.round(at)+'%')+'</td><td>'+String(s.data.testScores?.length||0)+'</td><td>'+String(s.data.notes?.length||0)+'</td><td>'+ (sy.total?sy.completed+'/'+sy.total+' chapters':'—')+'</td></tr>';
+    }).join('')+'</tbody></table>';
+  }
+  function previewAcademicSyllabus(){
+    const el=academicById('academic-syllabus-preview');
+    try{const stat=syllabusStats(parseSyllabus(syllabusLines.value));academicMetrics(el,[['Completed',stat.completed+'/'+stat.total],['In progress',stat.progress],['Not started',stat.total-stat.completed-stat.progress],['Completion',stat.percent+'%']]);}
+    catch{el.replaceChildren();}
+  }
+  function loadSyllabusSelection(){
+    const group=currentBatchStudents(),first=group.find(s=>syllabusStats(s.data.academicSyllabus).total);
+    syllabusLines.value=syllabusText(first?.data.academicSyllabus);
+    const versions=new Set(group.map(s=>syllabusText(s.data.academicSyllabus)));
+    syllabusStatus.textContent=group.length?group.length+' active students. '+(versions.size>1?'Existing syllabus versions differ; review the loaded version before replacing them.':'Review before publishing.'):'Select a batch.';
+    renderAcademicRoster();previewAcademicSyllabus();
+  }
   syllabusBatch.addEventListener('change',loadSyllabusSelection);
-  document.getElementById('academic-syllabus-load').onclick=async()=>{if(!await isAuthorizedAdmin(auth.currentUser))return;await loadStudentList();refreshSyllabusGroups();loadSyllabusSelection()};
-  document.getElementById('academic-syllabus-save').onclick=async()=>{if(!await isAuthorizedAdmin(auth.currentUser))return;const selected=syllabusBatch.value;if(!selected){syllabusStatus.textContent='Select a batch first.';return}const lines=syllabusLines.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const chapters=lines.map(line=>{const [name,status,...extra]=line.split('|').map(x=>x.trim());return {name,status:status||'not-started',extra}});if(!chapters.length||chapters.length>100||chapters.some(c=>!c.name||c.name.length>150||c.extra.length||!['completed','in-progress','not-started'].includes(c.status))||new Set(chapters.map(c=>c.name.toLowerCase())).size!==chapters.length){syllabusStatus.textContent='Enter 1–100 unique chapters with valid status.';return}const btn=document.getElementById('academic-syllabus-save');btn.disabled=true;let saved=0;try{const snap=await getDocs(collection(db,'students'));const targets=snap.docs.filter(d=>syllabusGroup(d.data())===selected);if(!targets.length)throw Error('No students in selected batch.');if(!confirm('Publish syllabus to '+targets.length+' students?'))return;for(let i=0;i<targets.length;i+=400){const batch=writeBatch(db);for(const d of targets.slice(i,i+400))batch.update(d.ref,{academicSyllabus:chapters.map(({name,status})=>({name,status}))});await batch.commit();saved+=Math.min(400,targets.length-i)}syllabusStatus.textContent='Published to '+saved+' students.';await loadStudentList()}catch(e){syllabusStatus.textContent='Saved to '+saved+' students before error: '+e.message}finally{btn.disabled=false}};
-
+  syllabusLines.addEventListener('input',previewAcademicSyllabus);
+  academicById('academic-syllabus-load').onclick=async()=>{
+    if(!await isAuthorizedAdmin(auth.currentUser))return;
+    await loadStudentList();if(academicLoadOK)loadSyllabusSelection();else syllabusStatus.textContent='Unable to refresh student records. Please retry.';
+  };
+  academicById('academic-syllabus-save').onclick=async()=>{
+    if(!await isAuthorizedAdmin(auth.currentUser))return;
+    const selected=syllabusBatch.value, btn=academicById('academic-syllabus-save');
+    if(!selected||btn.disabled){syllabusStatus.textContent='Select a batch first.';return;}
+    let chapters;try{chapters=parseSyllabus(syllabusLines.value);}catch(e){syllabusStatus.textContent=e.message;return;}
+    btn.disabled=true;syllabusBatch.disabled=true;let saved=0;
+    try{
+      const snap=await getDocs(collection(db,'students'));
+      const targets=snap.docs.filter(d=>activeStudent(d.data())&&syllabusGroup(d.data())===selected);
+      if(!targets.length)throw Error('No active students in selected batch.');
+      if(!confirm('Replace the syllabus of '+targets.length+' active students in this batch?'))return;
+      for(let i=0;i<targets.length;i+=400){
+        const batch=writeBatch(db);for(const d of targets.slice(i,i+400))batch.update(d.ref,{academicSyllabus:chapters});await batch.commit();saved+=Math.min(400,targets.length-i);
+      }
+      syllabusStatus.textContent='Published to '+saved+' students.';await loadStudentList();
+    }catch(e){syllabusStatus.textContent='Saved to '+saved+' students before error: '+e.message;}
+    finally{btn.disabled=false;syllabusBatch.disabled=false;}
+  };
+  function refreshHomeworkChoices(){
+    const select=academicById('academic-homework-select'),prior=select.value;
+    select.replaceChildren(new Option('Choose homework',''),...academicHomeworkCache.map(h=>new Option((h.title||'Homework')+' · '+(h.targetClass?'Class '+h.targetClass:'All classes')+(h.targetBatch?' / '+h.targetBatch:'')+(h.dueDate?' · '+h.dueDate:''),h.id)));
+    if(academicHomeworkCache.some(h=>h.id===prior))select.value=prior;
+    renderHomeworkTracker();
+  }
+  function renderHomeworkTracker(){
+    const h=academicHomeworkCache.find(x=>x.id===academicById('academic-homework-select').value);
+    const metrics=academicById('academic-homework-metrics'),roster=academicById('academic-homework-roster'),msg=academicById('academic-homework-status');
+    metrics.replaceChildren();roster.replaceChildren();
+    if(!h){msg.textContent='Select an assignment to verify completion for its active recipients.';return;}
+    if(!academicLoadOK){msg.textContent='Refresh assignments and roster before marking homework.';return;}
+    const summary=homeworkSummary(h,allStudentsCache);
+    academicMetrics(metrics,[['Active recipients',summary.total],['Done',summary.done],['Not done',summary.notDone],['Not verified',summary.unmarked]]);
+    msg.textContent=summary.total?'Teacher-verified status is shown in each student’s own dashboard.':'No active matching recipients.';
+    roster.innerHTML='<table><thead><tr><th>Student</th><th>Class / batch</th><th>Verification</th></tr></thead><tbody>'+summary.rows.map(s=>'<tr><td>'+escapeHtml(s.data.name||s.id)+'</td><td>'+escapeHtml((s.data.class||'')+' / '+(s.data.batchName||'—'))+'</td><td><select aria-label="Homework status for '+escapeHtml(s.data.name||s.id)+'" data-student="'+escapeHtml(s.id)+'">'+[['unmarked','Not verified'],['done','Done'],['not-done','Not done']].map(([v,label])=>'<option value="'+v+'"'+(s.mark===v?' selected':'')+'>'+label+'</option>').join('')+'</select></td></tr>').join('')+'</tbody></table>';
+    roster.querySelectorAll('select').forEach(select=>select.onchange=async()=>{
+      const id=select.dataset.student,status=select.value;
+      if(!['unmarked','done','not-done'].includes(status)||!await isAuthorizedAdmin(auth.currentUser)){renderHomeworkTracker();return;}
+      select.disabled=true;
+      try{
+        const next=await runTransaction(db,async tx=>{
+          const ref=doc(db,'students',id), student=await tx.get(ref), hw=await tx.get(doc(db,'homework',h.id));
+          if(!student.exists()||!hw.exists()||!homeworkRecipient(hw.data(),id,student.data()))throw Error('The assignment or recipient changed; refresh.');
+          const marks={...(student.data().academicHomework||{})};
+          if(status==='unmarked')delete marks[h.id];else marks[h.id]={status,verifiedDate:todayInIndia()};
+          tx.update(ref,{academicHomework:marks});return marks;
+        });
+        const item=allStudentsCache.find(s=>s.id===id);if(item)item.data.academicHomework=next;
+        showToast('Homework verification saved.');
+      }catch(e){showToast('Could not save homework status: '+e.message);}
+      finally{renderHomeworkTracker();}
+    });
+  }
+  academicById('academic-homework-select').onchange=renderHomeworkTracker;
+  academicById('academic-homework-refresh').onclick=async()=>{if(!await isAuthorizedAdmin(auth.currentUser))return;await loadStudentList();await loadHomeworkAdminList();};
 
   async function loadStudentList(){
+    academicLoadOK=false;
     const list = document.getElementById('student-list');
     for(const id of ['stat-total','stat-due','stat-present-today','stat-absent-today','stat-low-attendance'])adminWorkspace.metric(id,null);
     list.innerHTML = '<li class="loading-row"><span class="spinner"></span>Loading...</li>';
@@ -1640,7 +1749,9 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
     allStudentsCache = [];
+    academicLoadOK=true;
     if(snap.empty){
+      refreshSyllabusGroups();
       monthlyAttendance.setStudents([]);
       refreshCollections();
       list.innerHTML = '<li>No students yet — add one below.</li>';
@@ -1687,6 +1798,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       // Public seat counters are useful, but must never delay the admin screen.
       updatePublicStats().catch(syncErr => console.warn('Public stats sync failed:', syncErr));
     } catch(err) {
+      academicLoadOK=false;renderHomeworkTracker();
       console.error('Student list load error:', err);
       const code = String(err?.code || 'unknown');
       const detail = code === 'permission-denied'
@@ -3470,6 +3582,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     if(!box) return;
     try{
       const snap = await getDocs(query(collection(db, "homework"), orderBy("createdAt", "desc")));
+      academicHomeworkCache=snap.docs.map(d=>({...d.data(),id:d.id}));refreshHomeworkChoices();
       adminWorkspace.metric("mp-stat-homework",snap.docs.filter(d=>adminAttendanceDateKey(d.data().dueDate)===todayInIndia()).length);
       if(snap.empty){
         box.innerHTML = '<div style="font-size:13px;color:var(--muted);">No homework posted yet.</div>';
@@ -3517,6 +3630,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
         count++;
       });
     } catch(err){
+      academicHomeworkCache=[];refreshHomeworkChoices();
       box.innerHTML = '<div class="msg error">Could not load homework: ' + escapeHtml(err.message || 'Unknown error') + '</div>';
     }
   }
