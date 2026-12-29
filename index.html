@@ -4200,11 +4200,12 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 <div class="student-panel student-panel-wide mp-p2-card" id="panel-homework">
 <div id="student-homework" class="mp-p2-head"><div><h4>📝 Homework</h4><p>Assignments and due dates.</p></div><span class="mp-p2-pill" id="mp-p2-homework-count">0 active</span></div>
-<div class="mp-p2-study-plan" id="mp-p2-homework-snapshot"><div class="mp-p2-empty">No active homework.</div></div>
+<div class="mp-p2-study-plan" id="mp-p2-homework-snapshot"><div class="mp-p2-empty">No homework loaded.</div></div>
 </div>
 <div class="student-panel student-panel-wide mp-p2-card" id="panel-study-material">
 <div class="mp-p2-head"><div><h4>📚 Study Material</h4><p>Notes and files shared with you.</p></div><span class="mp-p2-pill" id="mp-p2-resource-count">0 files</span></div>
 <div class="mp-p2-resource-list" id="mp-p2-resources"><div class="mp-p2-empty">No study material shared yet.</div></div>
+<div style="margin-top:18px;padding-top:14px;border-top:1px solid #e3e7ee"><div class="mp-p2-head"><div><h4>Syllabus progress</h4><p>Chapter coverage published by your teacher.</p></div><span class="mp-p2-pill" id="mp-academic-syllabus-percent">—</span></div><div id="mp-academic-syllabus"><div class="mp-p2-empty">No syllabus published yet.</div></div></div>
 </div>
 <div class="student-panel student-panel-wide mp-phase1-performance-intel" id="panel-performance">
 <div class="student-panel-head">
@@ -5195,6 +5196,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   })();
 </script>
 <script type="module">
+  import { syllabusStats, homeworkMark, homeworkState, safeStudyUrl } from "./js/academic-management.mjs?v=1";
   import { mountSparkTests } from "./js/exams/spark-student.mjs?v=exam-window-8";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
@@ -6316,7 +6318,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     if(n===1) return 'Tomorrow';
     return `In ${n} days`;
   }
-  function mpP2SafeUrl(url){return /^https?:\/\//i.test(String(url||'').trim())?dashEscapeHtml(String(url).trim()):'';}
+  function mpP2SafeUrl(url){return dashEscapeHtml(safeStudyUrl(url,location.href));}
 
   function renderStudyWeek(tests,homework){
     const days = document.getElementById('desk-week-days');
@@ -6377,6 +6379,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   }
 
   function renderPhase2LearningHub(data, homeworkItems){
+    const homeworkAvailable=Array.isArray(homeworkItems);homeworkItems=homeworkAvailable?homeworkItems:[];
     const tests=Array.isArray(data?.upcomingTests)?data.upcomingTests.slice():[];
     tests.sort((a,b)=>(mpP2ParseDate(a.date)?.getTime()||0)-(mpP2ParseDate(b.date)?.getTime()||0));
     renderStudyWeek(tests,homeworkItems);
@@ -6393,7 +6396,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     }
 
     const notes=Array.isArray(data?.notes)?data.notes:[];
-    const resources=notes.slice(0,8);
+    const resources=notes;
     const rc=document.getElementById('mp-p2-resource-count'); if(rc) rc.textContent=`${resources.length} file${resources.length===1?'':'s'}`;
     const rb=document.getElementById('mp-p2-resources');
     if(rb){
@@ -6403,20 +6406,28 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       }).join(''):'<div class="mp-p2-empty">No assigned resources yet.</div>';
     }
 
-    const hw=Array.isArray(homeworkItems)?homeworkItems.filter(h=>{const n=mpP2DayDiff(h.dueDate);return !h.dueDate||n===null||n>=0;}).slice(0,4):[];
-    const dueToday = homeworkItems.find(h => mpP2DayDiff(h.dueDate) === 0);
-    const focusAction = document.getElementById('focus-open');
+    const syllabus=syllabusStats(data.academicSyllabus);
+    const syBox=document.getElementById('mp-academic-syllabus'),syPct=document.getElementById('mp-academic-syllabus-percent');
+    syPct.textContent=syllabus.total?syllabus.completed+'/'+syllabus.total+' complete':'—';
+    const labels={'completed':'Completed','in-progress':'In progress','not-started':'Not started'};
+    syBox.innerHTML=syllabus.total?'<progress aria-label="Syllabus completion" value="'+syllabus.completed+'" max="'+syllabus.total+'" style="width:100%;accent-color:#248351;height:12px"></progress><div class="mp-p2-resource-list">'+syllabus.chapters.map(c=>'<div class="mp-p2-resource"><span class="mp-p2-resource-title">'+dashEscapeHtml((c.subject?c.subject+' · ':'')+c.name)+'</span><span class="mp-p2-pill">'+labels[c.status]+'</span></div>').join('')+'</div>':'<div class="mp-p2-empty">No syllabus published yet.</div>';
+    const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
+    const hw=homeworkItems.filter(h=>homeworkMark(data,h.id)!=='done');
+    const dueToday=hw.find(h=>h.dueDate===today);
+    const focusAction=document.getElementById('focus-open');
     if(dueToday && focusAction.dataset.activeExam === 'false'){
-      document.getElementById('focus-task').textContent = 'Due today · ' + (dueToday.title || 'Homework');
-      focusAction.textContent = 'View homework';
-      focusAction.dataset.dashTarget = 'student-homework';
+      document.getElementById('focus-task').textContent='Due today · '+(dueToday.title||'Homework');
+      focusAction.textContent='View homework';focusAction.dataset.dashTarget='student-homework';
     }
-    const hc=document.getElementById('mp-p2-homework-count'); if(hc) hc.textContent=`${hw.length} active`;
+    const hc=document.getElementById('mp-p2-homework-count');if(hc)hc.textContent=hw.length+' open · '+(homeworkItems.length-hw.length)+' done';
     const hb=document.getElementById('mp-p2-homework-snapshot');
+    const row=h=>'<div class="mp-p2-plan-row"><div class="mp-p2-plan-icon">📝</div><div style="min-width:0"><strong>'+dashEscapeHtml(h.title||'Homework')+'</strong><span>'+dashEscapeHtml(h.dueDate?'Due '+h.dueDate:'No due date')+' · '+dashEscapeHtml(homeworkState(h,data,today))+'</span><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px;font-size:12px">'+dashEscapeHtml(h.details||'')+'</div></div></div>';
     if(hb){
-      hb.innerHTML=hw.length?hw.map(h=>`<div class="mp-p2-plan-row"><div class="mp-p2-plan-icon">📝</div><div><strong>${dashEscapeHtml(h.title||'Homework')}</strong><span>${h.dueDate?`Due ${dashEscapeHtml(h.dueDate)}`:'No due date'}${h.details?' · '+dashEscapeHtml(String(h.details).slice(0,140)):''}</span></div></div>`).join(''):'<div class="mp-p2-empty">No active homework.</div>';
+      const done=homeworkItems.filter(h=>homeworkMark(data,h.id)==='done');
+      hb.innerHTML=(hw.length?hw.slice(0,12).map(row).join(''):'<div class="mp-p2-empty">No open homework.</div>')+(hw.length>12?'<details><summary>Show '+(hw.length-12)+' more open assignments</summary>'+hw.slice(12).map(row).join('')+'</details>':'')+(done.length?'<details><summary>Teacher-verified completed homework ('+done.length+')</summary>'+done.map(row).join('')+'</details>':'');
     }
 
+    if(!homeworkAvailable){hc.textContent='Unavailable';hb.textContent='Unable to load homework. Please refresh.';}
     const plan=[];
     if(upcoming[0]) plan.push({icon:'🧪',title:`Prepare for ${upcoming[0].title||'your next test'}`,sub:`${mpP2Countdown(upcoming[0].date)}${upcoming[0].topic?' · Focus: '+upcoming[0].topic:''}`});
     if(hw[0]) plan.push({icon:'📝',title:`Complete ${hw[0].title||'your homework'}`,sub:hw[0].dueDate?`Due ${hw[0].dueDate}`:'No due date — keep it moving'});
@@ -6435,8 +6446,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       try{
         const q=query(collection(db,'homework'),where('recipientEmails','array-contains',email));
         const hs=await getDocs(q);
-        homeworkItems=hs.docs.map(d=>d.data()).filter(matchesStudentTarget).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
-      }catch(e){ console.warn('Phase 2 homework snapshot unavailable',e); }
+        homeworkItems=hs.docs.map(d=>({...d.data(),id:d.id})).filter(matchesStudentTarget).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+      }catch(e){ console.warn('Phase 2 homework snapshot unavailable',e); homeworkItems=null; }
       if(auth.currentUser?.email?.toLowerCase() === email){renderPhase2LearningHub(data,homeworkItems);}
     }catch(err){console.warn('Phase 2 learning hub unavailable',err);}
   }
