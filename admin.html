@@ -454,11 +454,9 @@
 
 <link rel="stylesheet" href="css/admin-update.css?v=fee-cards">
 <style id="mp-admin-cleanup">
-body:not(.mp-admin-show-extras) #services-admin,
 body:not(.mp-admin-show-extras) #academic-syllabus-admin,
 body:not(.mp-admin-show-extras) #batch-insights-card,
 body:not(.mp-admin-show-extras) #branding-section,
-body:not(.mp-admin-show-extras) .admin-nav a[href="#services-admin"],
 body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{display:none!important}
 #mp-admin-extras{width:auto;white-space:nowrap;margin:0}
 </style>
@@ -507,6 +505,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       <nav class="admin-nav">
         <a href="#overview">Dashboard</a>
         <a href="#smart-doubts-admin">Smart Doubts</a>
+        <a href="notes-admin.html" class="student-nav-item" target="_blank" rel="noopener">Chapter Notes ↗</a>
         <a href="#services-admin" class="student-nav-item">Services</a>
         <a href="test-panel/">Test Panel</a>
         <a href="test-panel/?view=parent-results">Parent Result Messages</a>
@@ -576,8 +575,9 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       </details>
     </section>
     <section class="card" id="services-admin">
-      <h2>Publish a Service</h2>
+      <h2>Manage Services</h2>
       <form id="services-editor">
+        <label>Service<select name="existing"><option value="">Add a new service</option></select></label>
         <label>Service name<input name="serviceName" maxlength="80" required></label>
         <label>Classes, subjects and coverage<textarea name="serviceDescription" maxlength="240" required></textarea></label>
         <button class="btn" type="submit">Publish Service</button>
@@ -1152,7 +1152,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { mountCollections } from "./js/admin/collections.mjs?v=manual-month";
-  import { mountServicesEditor } from "./js/admin/services-editor.mjs";
+  import { mountServicesEditor } from "./js/admin/services-editor.mjs?v=edit1";
   import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
   import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, writeBatch, addDoc, deleteDoc, deleteField, query, orderBy, serverTimestamp, where, documentId, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -1332,7 +1332,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   const refreshCollections = mountCollections({
     db, api: adminApi, refreshStudents: loadStudentList, getStudents: () => allStudentsCache,
   });
-  mountServicesEditor(db, adminApi);
+  const loadServices = mountServicesEditor(db, adminApi);
 
   onAuthStateChanged(auth, async (user) => {
     const authorized = await isAuthorizedAdmin(user);
@@ -1354,6 +1354,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       return;
     }
     if(user && authorized){
+      loadServices();
       loginScreen.style.display = 'none';
       adminScreen.style.display = 'grid';
       const savedWorkspace = localStorage.getItem('mpAdminWorkspace');

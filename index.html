@@ -4660,8 +4660,23 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <div class="section-head">
 <div class="section-tag">Free resources</div>
 <h2>Chapter-wise notes for focused revision.</h2>
-<p>Pick your class and download chapter-wise notes for focused, exam-oriented revision — free to access.</p>
+<p>Choose your class to view or download free chapter notes.</p>
 </div>
+<script type="module" src="js/chapter-notes.mjs"></script>
+<style>
+#notes .chapter-files{font-size:13px;color:#59756f;max-width:100%;min-width:0}
+#notes .file-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;overflow-wrap:anywhere}
+#notes .file-line + .file-line{margin-top:10px}
+#notes .file-line span{max-width:260px}
+#notes .file-line a{display:inline-flex;text-decoration:none;min-height:36px;align-items:center}
+@media(max-width:750px){
+#notes .chapter-row{grid-template-columns:32px minmax(0,1fr)!important}
+#notes .chapter-files{grid-column:2}
+#notes .file-line{justify-content:flex-start}
+#notes .file-line span{flex-basis:100%}
+}
+</style>
+<p id="chapter-status" role="status"></p>
 <div class="notes-tabs">
 <div class="notes-tab active" data-class="9">Class 9</div>
 <div class="notes-tab" data-class="10">Class 10</div>
@@ -4672,125 +4687,125 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <div class="chapter-panel active" id="panel-9">
 <div class="notes-subject-label">Mathematics</div>
 <div class="chapter-list">
-<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Number Systems</span><a class="note-dl" download="" href="notes/class9-maths-01-number-systems.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Polynomials</span><a class="note-dl" download="" href="notes/class9-maths-02-polynomials.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Coordinate Geometry</span><a class="note-dl" download="" href="notes/class9-maths-03-coordinate-geometry.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Linear Equations in Two Variables</span><a class="note-dl" download="" href="notes/class9-maths-04-linear-equations-two-variables.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Introduction to Euclid's Geometry</span><a class="note-dl" download="" href="notes/class9-maths-05-euclids-geometry.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">06</span><span class="chapter-name">Lines and Angles</span><a class="note-dl" download="" href="notes/class9-maths-06-lines-and-angles.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">07</span><span class="chapter-name">Triangles</span><a class="note-dl" download="" href="notes/class9-maths-07-triangles.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">08</span><span class="chapter-name">Quadrilaterals</span><a class="note-dl" download="" href="notes/class9-maths-08-quadrilaterals.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">09</span><span class="chapter-name">Circles</span><a class="note-dl" download="" href="notes/class9-maths-09-circles.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">10</span><span class="chapter-name">Heron's Formula</span><a class="note-dl" download="" href="notes/class9-maths-10-herons-formula.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">11</span><span class="chapter-name">Surface Areas and Volumes</span><a class="note-dl" download="" href="notes/class9-maths-11-surface-areas-volumes.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">12</span><span class="chapter-name">Statistics</span><a class="note-dl" download="" href="notes/class9-maths-12-statistics.pdf">⬇ Download</a></div>
+<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Number Systems</span><div class="chapter-files" data-chapter="class9-maths-01-number-systems">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Polynomials</span><div class="chapter-files" data-chapter="class9-maths-02-polynomials">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Coordinate Geometry</span><div class="chapter-files" data-chapter="class9-maths-03-coordinate-geometry">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Linear Equations in Two Variables</span><div class="chapter-files" data-chapter="class9-maths-04-linear-equations-two-variables">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Introduction to Euclid's Geometry</span><div class="chapter-files" data-chapter="class9-maths-05-euclids-geometry">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">06</span><span class="chapter-name">Lines and Angles</span><div class="chapter-files" data-chapter="class9-maths-06-lines-and-angles">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">07</span><span class="chapter-name">Triangles</span><div class="chapter-files" data-chapter="class9-maths-07-triangles">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">08</span><span class="chapter-name">Quadrilaterals</span><div class="chapter-files" data-chapter="class9-maths-08-quadrilaterals">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">09</span><span class="chapter-name">Circles</span><div class="chapter-files" data-chapter="class9-maths-09-circles">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">10</span><span class="chapter-name">Heron's Formula</span><div class="chapter-files" data-chapter="class9-maths-10-herons-formula">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">11</span><span class="chapter-name">Surface Areas and Volumes</span><div class="chapter-files" data-chapter="class9-maths-11-surface-areas-volumes">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">12</span><span class="chapter-name">Statistics</span><div class="chapter-files" data-chapter="class9-maths-12-statistics">Coming soon</div></div>
 </div>
 <div class="notes-subject-label">Science — Chemistry</div>
 <div class="chapter-list">
-<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Matter in Our Surroundings</span><a class="note-dl" download="" href="notes/class9-science-chemistry-01-matter-in-our-surroundings.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Is Matter Around Us Pure?</span><a class="note-dl" download="" href="notes/class9-science-chemistry-02-is-matter-pure.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Atoms and Molecules</span><a class="note-dl" download="" href="notes/class9-science-chemistry-03-atoms-and-molecules.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Structure of the Atom</span><a class="note-dl" download="" href="notes/class9-science-chemistry-04-structure-of-the-atom.pdf">⬇ Download</a></div>
+<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Matter in Our Surroundings</span><div class="chapter-files" data-chapter="class9-science-chemistry-01-matter-in-our-surroundings">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Is Matter Around Us Pure?</span><div class="chapter-files" data-chapter="class9-science-chemistry-02-is-matter-pure">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Atoms and Molecules</span><div class="chapter-files" data-chapter="class9-science-chemistry-03-atoms-and-molecules">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Structure of the Atom</span><div class="chapter-files" data-chapter="class9-science-chemistry-04-structure-of-the-atom">Coming soon</div></div>
 </div>
 <div class="notes-subject-label">Science — Biology</div>
 <div class="chapter-list">
-<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">The Fundamental Unit of Life</span><a class="note-dl" download="" href="notes/class9-science-biology-01-fundamental-unit-of-life.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Tissues</span><a class="note-dl" download="" href="notes/class9-science-biology-02-tissues.pdf">⬇ Download</a></div>
+<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">The Fundamental Unit of Life</span><div class="chapter-files" data-chapter="class9-science-biology-01-fundamental-unit-of-life">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Tissues</span><div class="chapter-files" data-chapter="class9-science-biology-02-tissues">Coming soon</div></div>
 </div>
 <div class="notes-subject-label">Science — Physics</div>
 <div class="chapter-list">
-<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Motion</span><a class="note-dl" download="" href="notes/class9-science-physics-01-motion.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Force and Laws of Motion</span><a class="note-dl" download="" href="notes/class9-science-physics-02-force-and-laws-of-motion.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Gravitation</span><a class="note-dl" download="" href="notes/class9-science-physics-03-gravitation.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Work and Energy</span><a class="note-dl" download="" href="notes/class9-science-physics-04-work-and-energy.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Sound</span><a class="note-dl" download="" href="notes/class9-science-physics-05-sound.pdf">⬇ Download</a></div>
+<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Motion</span><div class="chapter-files" data-chapter="class9-science-physics-01-motion">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Force and Laws of Motion</span><div class="chapter-files" data-chapter="class9-science-physics-02-force-and-laws-of-motion">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Gravitation</span><div class="chapter-files" data-chapter="class9-science-physics-03-gravitation">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Work and Energy</span><div class="chapter-files" data-chapter="class9-science-physics-04-work-and-energy">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Sound</span><div class="chapter-files" data-chapter="class9-science-physics-05-sound">Coming soon</div></div>
 </div>
 <div class="notes-subject-label">Science — Biology (Applied)</div>
 <div class="chapter-list">
-<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Improvement in Food Resources</span><a class="note-dl" download="" href="notes/class9-science-biology-applied-01-improvement-in-food-resources.pdf">⬇ Download</a></div>
+<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Improvement in Food Resources</span><div class="chapter-files" data-chapter="class9-science-biology-applied-01-improvement-in-food-resources">Coming soon</div></div>
 </div>
 </div>
 <!-- CLASS 10 -->
 <div class="chapter-panel" id="panel-10">
 <div class="notes-subject-label">Mathematics</div>
 <div class="chapter-list">
-<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Real Numbers</span><a class="note-dl" download="" href="notes/class10-maths-01-real-numbers.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Polynomials</span><a class="note-dl" download="" href="notes/class10-maths-02-polynomials.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Pair of Linear Equations in Two Variables</span><a class="note-dl" download="" href="notes/class10-maths-03-pair-of-linear-equations.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Quadratic Equations</span><a class="note-dl" download="" href="notes/class10-maths-04-quadratic-equations.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Arithmetic Progressions</span><a class="note-dl" download="" href="notes/class10-maths-05-arithmetic-progressions.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">06</span><span class="chapter-name">Triangles</span><a class="note-dl" download="" href="notes/class10-maths-06-triangles.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">07</span><span class="chapter-name">Coordinate Geometry</span><a class="note-dl" download="" href="notes/class10-maths-07-coordinate-geometry.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">08</span><span class="chapter-name">Introduction to Trigonometry</span><a class="note-dl" download="" href="notes/class10-maths-08-introduction-to-trigonometry.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">09</span><span class="chapter-name">Some Applications of Trigonometry</span><a class="note-dl" download="" href="notes/class10-maths-09-applications-of-trigonometry.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">10</span><span class="chapter-name">Circles</span><a class="note-dl" download="" href="notes/class10-maths-10-circles.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">11</span><span class="chapter-name">Areas Related to Circles</span><a class="note-dl" download="" href="notes/class10-maths-11-areas-related-to-circles.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">12</span><span class="chapter-name">Surface Areas and Volumes</span><a class="note-dl" download="" href="notes/class10-maths-12-surface-areas-and-volumes.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">13</span><span class="chapter-name">Statistics</span><a class="note-dl" download="" href="notes/class10-maths-13-statistics.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">14</span><span class="chapter-name">Probability</span><a class="note-dl" download="" href="notes/class10-maths-14-probability.pdf">⬇ Download</a></div>
+<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Real Numbers</span><div class="chapter-files" data-chapter="class10-maths-01-real-numbers">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Polynomials</span><div class="chapter-files" data-chapter="class10-maths-02-polynomials">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Pair of Linear Equations in Two Variables</span><div class="chapter-files" data-chapter="class10-maths-03-pair-of-linear-equations">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Quadratic Equations</span><div class="chapter-files" data-chapter="class10-maths-04-quadratic-equations">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Arithmetic Progressions</span><div class="chapter-files" data-chapter="class10-maths-05-arithmetic-progressions">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">06</span><span class="chapter-name">Triangles</span><div class="chapter-files" data-chapter="class10-maths-06-triangles">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">07</span><span class="chapter-name">Coordinate Geometry</span><div class="chapter-files" data-chapter="class10-maths-07-coordinate-geometry">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">08</span><span class="chapter-name">Introduction to Trigonometry</span><div class="chapter-files" data-chapter="class10-maths-08-introduction-to-trigonometry">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">09</span><span class="chapter-name">Some Applications of Trigonometry</span><div class="chapter-files" data-chapter="class10-maths-09-applications-of-trigonometry">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">10</span><span class="chapter-name">Circles</span><div class="chapter-files" data-chapter="class10-maths-10-circles">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">11</span><span class="chapter-name">Areas Related to Circles</span><div class="chapter-files" data-chapter="class10-maths-11-areas-related-to-circles">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">12</span><span class="chapter-name">Surface Areas and Volumes</span><div class="chapter-files" data-chapter="class10-maths-12-surface-areas-and-volumes">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">13</span><span class="chapter-name">Statistics</span><div class="chapter-files" data-chapter="class10-maths-13-statistics">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">14</span><span class="chapter-name">Probability</span><div class="chapter-files" data-chapter="class10-maths-14-probability">Coming soon</div></div>
 </div>
 <div class="notes-subject-label">Science — Chemistry</div>
 <div class="chapter-list">
-<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Chemical Reactions and Equations</span><a class="note-dl" download="" href="notes/class10-science-chemistry-01-chemical-reactions-and-equations.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Acids, Bases and Salts</span><a class="note-dl" download="" href="notes/class10-science-chemistry-02-acids-bases-and-salts.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Metals and Non-metals</span><a class="note-dl" download="" href="notes/class10-science-chemistry-03-metals-and-non-metals.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Carbon and Its Compounds</span><a class="note-dl" download="" href="notes/class10-science-chemistry-04-carbon-and-its-compounds.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Periodic Classification of Elements</span><a class="note-dl" download="" href="notes/class10-science-chemistry-05-periodic-classification.pdf">⬇ Download</a></div>
+<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Chemical Reactions and Equations</span><div class="chapter-files" data-chapter="class10-science-chemistry-01-chemical-reactions-and-equations">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Acids, Bases and Salts</span><div class="chapter-files" data-chapter="class10-science-chemistry-02-acids-bases-and-salts">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Metals and Non-metals</span><div class="chapter-files" data-chapter="class10-science-chemistry-03-metals-and-non-metals">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Carbon and Its Compounds</span><div class="chapter-files" data-chapter="class10-science-chemistry-04-carbon-and-its-compounds">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Periodic Classification of Elements</span><div class="chapter-files" data-chapter="class10-science-chemistry-05-periodic-classification">Coming soon</div></div>
 </div>
 <div class="notes-subject-label">Science — Biology</div>
 <div class="chapter-list">
-<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Life Processes</span><a class="note-dl" download="" href="notes/class10-science-biology-01-life-processes.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Control and Coordination</span><a class="note-dl" download="" href="notes/class10-science-biology-02-control-and-coordination.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">How Do Organisms Reproduce?</span><a class="note-dl" download="" href="notes/class10-science-biology-03-how-do-organisms-reproduce.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Heredity and Evolution</span><a class="note-dl" download="" href="notes/class10-science-biology-04-heredity-and-evolution.pdf">⬇ Download</a></div>
+<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Life Processes</span><div class="chapter-files" data-chapter="class10-science-biology-01-life-processes">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Control and Coordination</span><div class="chapter-files" data-chapter="class10-science-biology-02-control-and-coordination">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">How Do Organisms Reproduce?</span><div class="chapter-files" data-chapter="class10-science-biology-03-how-do-organisms-reproduce">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Heredity and Evolution</span><div class="chapter-files" data-chapter="class10-science-biology-04-heredity-and-evolution">Coming soon</div></div>
 </div>
 <div class="notes-subject-label">Science — Physics</div>
 <div class="chapter-list">
-<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Light – Reflection and Refraction</span><a class="note-dl" download="" href="notes/class10-science-physics-01-light-reflection-refraction.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">The Human Eye and the Colourful World</span><a class="note-dl" download="" href="notes/class10-science-physics-02-human-eye-colourful-world.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Electricity</span><a class="note-dl" download="" href="notes/class10-science-physics-03-electricity.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Magnetic Effects of Electric Current</span><a class="note-dl" download="" href="notes/class10-science-physics-04-magnetic-effects.pdf">⬇ Download</a></div>
+<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Light – Reflection and Refraction</span><div class="chapter-files" data-chapter="class10-science-physics-01-light-reflection-refraction">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">The Human Eye and the Colourful World</span><div class="chapter-files" data-chapter="class10-science-physics-02-human-eye-colourful-world">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Electricity</span><div class="chapter-files" data-chapter="class10-science-physics-03-electricity">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Magnetic Effects of Electric Current</span><div class="chapter-files" data-chapter="class10-science-physics-04-magnetic-effects">Coming soon</div></div>
 </div>
 </div>
 <!-- CLASS 11 -->
 <div class="chapter-panel" id="panel-11">
 <div class="notes-subject-label">Mathematics</div>
 <div class="chapter-list">
-<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Sets</span><a class="note-dl" download="" href="notes/class11-maths-01-sets.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Relations and Functions</span><a class="note-dl" download="" href="notes/class11-maths-02-relations-and-functions.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Trigonometric Functions</span><a class="note-dl" download="" href="notes/class11-maths-03-trigonometric-functions.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Principle of Mathematical Induction</span><a class="note-dl" download="" href="notes/class11-maths-04-mathematical-induction.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Complex Numbers and Quadratic Equations</span><a class="note-dl" download="" href="notes/class11-maths-05-complex-numbers-quadratic-equations.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">06</span><span class="chapter-name">Linear Inequalities</span><a class="note-dl" download="" href="notes/class11-maths-06-linear-inequalities.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">07</span><span class="chapter-name">Permutations and Combinations</span><a class="note-dl" download="" href="notes/class11-maths-07-permutations-and-combinations.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">08</span><span class="chapter-name">Binomial Theorem</span><a class="note-dl" download="" href="notes/class11-maths-08-binomial-theorem.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">09</span><span class="chapter-name">Sequences and Series</span><a class="note-dl" download="" href="notes/class11-maths-09-sequences-and-series.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">10</span><span class="chapter-name">Straight Lines</span><a class="note-dl" download="" href="notes/class11-maths-10-straight-lines.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">11</span><span class="chapter-name">Conic Sections</span><a class="note-dl" download="" href="notes/class11-maths-11-conic-sections.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">12</span><span class="chapter-name">Introduction to Three-Dimensional Geometry</span><a class="note-dl" download="" href="notes/class11-maths-12-3d-geometry.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">13</span><span class="chapter-name">Limits and Derivatives</span><a class="note-dl" download="" href="notes/class11-maths-13-limits-and-derivatives.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">14</span><span class="chapter-name">Mathematical Reasoning</span><a class="note-dl" download="" href="notes/class11-maths-14-mathematical-reasoning.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">15</span><span class="chapter-name">Statistics</span><a class="note-dl" download="" href="notes/class11-maths-15-statistics.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">16</span><span class="chapter-name">Probability</span><a class="note-dl" download="" href="notes/class11-maths-16-probability.pdf">⬇ Download</a></div>
+<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Sets</span><div class="chapter-files" data-chapter="class11-maths-01-sets">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Relations and Functions</span><div class="chapter-files" data-chapter="class11-maths-02-relations-and-functions">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Trigonometric Functions</span><div class="chapter-files" data-chapter="class11-maths-03-trigonometric-functions">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Principle of Mathematical Induction</span><div class="chapter-files" data-chapter="class11-maths-04-mathematical-induction">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Complex Numbers and Quadratic Equations</span><div class="chapter-files" data-chapter="class11-maths-05-complex-numbers-quadratic-equations">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">06</span><span class="chapter-name">Linear Inequalities</span><div class="chapter-files" data-chapter="class11-maths-06-linear-inequalities">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">07</span><span class="chapter-name">Permutations and Combinations</span><div class="chapter-files" data-chapter="class11-maths-07-permutations-and-combinations">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">08</span><span class="chapter-name">Binomial Theorem</span><div class="chapter-files" data-chapter="class11-maths-08-binomial-theorem">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">09</span><span class="chapter-name">Sequences and Series</span><div class="chapter-files" data-chapter="class11-maths-09-sequences-and-series">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">10</span><span class="chapter-name">Straight Lines</span><div class="chapter-files" data-chapter="class11-maths-10-straight-lines">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">11</span><span class="chapter-name">Conic Sections</span><div class="chapter-files" data-chapter="class11-maths-11-conic-sections">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">12</span><span class="chapter-name">Introduction to Three-Dimensional Geometry</span><div class="chapter-files" data-chapter="class11-maths-12-3d-geometry">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">13</span><span class="chapter-name">Limits and Derivatives</span><div class="chapter-files" data-chapter="class11-maths-13-limits-and-derivatives">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">14</span><span class="chapter-name">Mathematical Reasoning</span><div class="chapter-files" data-chapter="class11-maths-14-mathematical-reasoning">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">15</span><span class="chapter-name">Statistics</span><div class="chapter-files" data-chapter="class11-maths-15-statistics">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">16</span><span class="chapter-name">Probability</span><div class="chapter-files" data-chapter="class11-maths-16-probability">Coming soon</div></div>
 </div>
 </div>
 <!-- CLASS 12 -->
 <div class="chapter-panel" id="panel-12">
 <div class="notes-subject-label">Mathematics</div>
 <div class="chapter-list">
-<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Relations and Functions</span><a class="note-dl" download="" href="notes/class12-maths-01-relations-and-functions.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Inverse Trigonometric Functions</span><a class="note-dl" download="" href="notes/class12-maths-02-inverse-trigonometric-functions.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Matrices</span><a class="note-dl" download="" href="notes/class12-maths-03-matrices.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Determinants</span><a class="note-dl" download="" href="notes/class12-maths-04-determinants.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Continuity and Differentiability</span><a class="note-dl" download="" href="notes/class12-maths-05-continuity-and-differentiability.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">06</span><span class="chapter-name">Application of Derivatives</span><a class="note-dl" download="" href="notes/class12-maths-06-application-of-derivatives.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">07</span><span class="chapter-name">Integrals</span><a class="note-dl" download="" href="notes/class12-maths-07-integrals.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">08</span><span class="chapter-name">Applications of Integrals</span><a class="note-dl" download="" href="notes/class12-maths-08-applications-of-integrals.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">09</span><span class="chapter-name">Differential Equations</span><a class="note-dl" download="" href="notes/class12-maths-09-differential-equations.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">10</span><span class="chapter-name">Vector Algebra</span><a class="note-dl" download="" href="notes/class12-maths-10-vector-algebra.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">11</span><span class="chapter-name">Three Dimensional Geometry</span><a class="note-dl" download="" href="notes/class12-maths-11-three-dimensional-geometry.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">12</span><span class="chapter-name">Linear Programming</span><a class="note-dl" download="" href="notes/class12-maths-12-linear-programming.pdf">⬇ Download</a></div>
-<div class="chapter-row"><span class="chapter-num">13</span><span class="chapter-name">Probability</span><a class="note-dl" download="" href="notes/class12-maths-13-probability.pdf">⬇ Download</a></div>
+<div class="chapter-row"><span class="chapter-num">01</span><span class="chapter-name">Relations and Functions</span><div class="chapter-files" data-chapter="class12-maths-01-relations-and-functions">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">02</span><span class="chapter-name">Inverse Trigonometric Functions</span><div class="chapter-files" data-chapter="class12-maths-02-inverse-trigonometric-functions">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">03</span><span class="chapter-name">Matrices</span><div class="chapter-files" data-chapter="class12-maths-03-matrices">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">04</span><span class="chapter-name">Determinants</span><div class="chapter-files" data-chapter="class12-maths-04-determinants">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">05</span><span class="chapter-name">Continuity and Differentiability</span><div class="chapter-files" data-chapter="class12-maths-05-continuity-and-differentiability">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">06</span><span class="chapter-name">Application of Derivatives</span><div class="chapter-files" data-chapter="class12-maths-06-application-of-derivatives">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">07</span><span class="chapter-name">Integrals</span><div class="chapter-files" data-chapter="class12-maths-07-integrals">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">08</span><span class="chapter-name">Applications of Integrals</span><div class="chapter-files" data-chapter="class12-maths-08-applications-of-integrals">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">09</span><span class="chapter-name">Differential Equations</span><div class="chapter-files" data-chapter="class12-maths-09-differential-equations">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">10</span><span class="chapter-name">Vector Algebra</span><div class="chapter-files" data-chapter="class12-maths-10-vector-algebra">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">11</span><span class="chapter-name">Three Dimensional Geometry</span><div class="chapter-files" data-chapter="class12-maths-11-three-dimensional-geometry">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">12</span><span class="chapter-name">Linear Programming</span><div class="chapter-files" data-chapter="class12-maths-12-linear-programming">Coming soon</div></div>
+<div class="chapter-row"><span class="chapter-num">13</span><span class="chapter-name">Probability</span><div class="chapter-files" data-chapter="class12-maths-13-probability">Coming soon</div></div>
 </div>
 </div>
 <p class="note" style="margin-top:20px;">Don't see the chapter you need? <a href="javascript:void(0)" id="notes-wa-link" style="color:var(--amber-dark);font-weight:600;">Ask on WhatsApp</a> and we'll send it directly.</p>
