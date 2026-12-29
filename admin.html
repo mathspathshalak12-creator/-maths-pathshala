@@ -452,7 +452,7 @@
   }
 </style>
 
-<link rel="stylesheet" href="css/admin-update.css?v=fee-cards">
+<link rel="stylesheet" href="css/admin-update.css?v=monthly-att-1">
 <style id="mp-admin-cleanup">
 body:not(.mp-admin-show-extras) #academic-syllabus-admin,
 body:not(.mp-admin-show-extras) #batch-insights-card,
@@ -554,7 +554,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       </div>
       <div class="stat-card warn">
         <div class="stat-num" id="stat-low-attendance">—</div>
-        <div class="stat-label">Attendance below 75%</div>
+        <div class="stat-label">This month: attendance below 75%</div>
       </div>
     </div>
 
@@ -878,6 +878,27 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
           <input type="date" id="bulk-att-date">
         </div>
       </div>
+      <details id="monthly-att-report" class="monthly-att-report">
+        <summary>Monthly Attendance Report <span>· All students</span></summary>
+        <div class="monthly-att-filters">
+          <label>Month<input id="monthly-att-month" type="month"></label>
+          <label>Class<select id="monthly-att-class"><option value="">All classes</option></select></label>
+          <label>Batch<select id="monthly-att-batch"><option value="">All batches</option></select></label>
+          <label>Sort<select id="monthly-att-sort"><option value="name">Student name</option><option value="low">Lowest attendance first</option><option value="high">Highest attendance first</option></select></label>
+          <label>Search student<input id="monthly-att-search" type="search" placeholder="Name, class or batch"></label>
+          <label class="monthly-att-check"><input id="monthly-att-low" type="checkbox"> Below 75% only</label>
+        </div>
+        <div class="monthly-att-actions">
+          <button class="btn btn-secondary btn-small" id="monthly-att-refresh" type="button">Refresh records</button>
+          <button class="btn btn-secondary btn-small" id="monthly-att-csv" type="button" disabled>Export CSV (Excel)</button>
+          <button class="btn btn-secondary btn-small" id="monthly-att-print" type="button" disabled>Print / Save PDF</button>
+        </div>
+        <p id="monthly-att-overview" role="status" aria-live="polite">Loading student records…</p>
+        <p class="monthly-att-note">Present ÷ (Present + Absent). No Class and unrecorded days are excluded. Class and batch filters use current student profiles.</p>
+        <div class="monthly-att-table" tabindex="0" role="region" aria-label="Monthly student attendance table">
+          <table><thead><tr><th>Student</th><th>Class</th><th>Batch</th><th>Class days</th><th>Present</th><th>Absent</th><th>No class</th><th>Attendance</th><th>Status</th><th>Parent</th></tr></thead><tbody id="monthly-att-body"></tbody></table>
+        </div>
+      </details>
       <div class="att-calendar-wrap">
         <div class="att-calendar">
           <div class="att-calendar-head">
@@ -1143,6 +1164,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 </div>
 
 <script type="module">
+  import { attendanceStats, mountMonthlyAttendance } from "./js/admin/monthly-attendance.mjs?v=1";
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { mountCollections } from "./js/admin/collections.mjs?v=manual-month";
@@ -1353,14 +1375,14 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       adminScreen.style.display = 'grid';
       const savedWorkspace = localStorage.getItem('mpAdminWorkspace');
       applyWorkspace(savedWorkspace === 'admission' ? 'admission' : 'student', !savedWorkspace);
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = todayInIndia();
       document.getElementById('f-att-date').value = todayStr;
       document.getElementById('f-test-date').value = todayStr;
       document.getElementById('f-payment-date').value = todayStr;
       document.getElementById('bulk-att-date').value = todayStr;
       try { await loadBatches(); } catch(e) { console.warn("Batches load failed:", e); }
       try { await loadStudentList(); } catch(e) { console.warn("Students load failed:", e); }
-      try { loadBulkAttendanceRows(); } catch(e) { console.warn("Attendance load failed:", e); }
+      try { await loadBulkAttendanceRows(); } catch(e) { console.warn("Attendance load failed:", e); }
       try { loadNotices(); } catch(e) { console.warn("Notices load failed:", e); }
       try { loadBranding(); } catch(e) { console.warn("Branding load failed:", e); }
       try { await loadHomeworkAdminList(); } catch(e) { console.warn("Homework load failed:", e); }
@@ -1541,7 +1563,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
         log.unshift({date:dateKey,status:'No Class',reason});
       }else{
         const status=row.dataset.status;
-        if(status==='Present'||status==='Absent') log.unshift({date:dateKey,status});
+        if(['Present','Absent','No Class'].includes(status)) log.unshift({date:dateKey,status});
       }
       log=normalizeAttendanceLog(log);
       const counted=log.filter(e=>e.status==='Present'||e.status==='Absent');
@@ -1580,6 +1602,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
 
   let allStudentsCache = [];
+  const monthlyAttendance=mountMonthlyAttendance({getCurrentMonth:()=>todayInIndia().slice(0,7),onRefresh:loadStudentList});
   const syllabusBatch=document.getElementById('academic-syllabus-batch'), syllabusLines=document.getElementById('academic-syllabus-lines'), syllabusStatus=document.getElementById('academic-syllabus-status');
   const syllabusGroup=d=>JSON.stringify([String(d.class||''),String(d.batchName||'')]);
   function refreshSyllabusGroups(){const prior=syllabusBatch.value;const groups=new Map(allStudentsCache.filter(s=>s.data.batchName).map(s=>[syllabusGroup(s.data), 'Class '+s.data.class+' · '+s.data.batchName]));syllabusBatch.replaceChildren(new Option('Choose batch',''),...[...groups].map(([id,label])=>new Option(label,id)));if(groups.has(prior))syllabusBatch.value=prior;}
@@ -1592,6 +1615,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   async function loadStudentList(){
     const list = document.getElementById('student-list');
     list.innerHTML = '<li class="loading-row"><span class="spinner"></span>Loading...</li>';
+    monthlyAttendance.clear();
     try {
       const snap = await withTimeout(
         getDocs(collection(db, "students")),
@@ -1605,6 +1629,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
     allStudentsCache = [];
     if(snap.empty){
+      monthlyAttendance.setStudents([]);
       refreshCollections();
       list.innerHTML = '<li>No students yet — add one below.</li>';
       document.getElementById('stat-total').textContent = 0;
@@ -1620,7 +1645,8 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       const raw=docSnap.data();
       const log=normalizeAttendanceLog(raw.attendance?.log||[]);
       const scores=normalizeTestScores(raw.testScores||[]);
-      const percent=log.length?Math.round(log.filter(e=>e.status==='Present').length/log.length*100):0;
+      const overallAttendance=attendanceStats(log);
+      const percent=overallAttendance.percent===null?0:Math.round(overallAttendance.percent);
       const data={...raw,attendance:{percent,log},testScores:scores};
       total++;
       const month = todayInIndia().slice(0, 7);
@@ -1630,10 +1656,11 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       const todayKey=adminAttendanceDateKey(todayStr);
       const todayEntry=log.find(e=>e.date===todayKey);
       if(todayEntry){markedToday++;if(todayEntry.status==='Present')presentToday++;if(todayEntry.status==='Absent')absentToday++;}
-      if(log.length && log.filter(e=>e.status==='Present').length*4 < log.length*3){lowAttendance++;}
+      if(attendanceStats(log,month).low){lowAttendance++;}
       allStudentsCache.push({id:docSnap.id,canonicalId:canonicalStudentId(docSnap.id),data});
     });
 
+    monthlyAttendance.setStudents(allStudentsCache);
     document.getElementById('stat-total').textContent = total;
     document.getElementById('stat-due').textContent = due;
     if(document.getElementById('stat-present-today')) document.getElementById('stat-present-today').textContent = presentToday;
@@ -2263,7 +2290,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   </div>
   <div class="body">
     <div class="stats">
-      <div class="stat accent"><small>Attendance</small><b>${attPct}%</b></div>
+      <div class="stat accent"><small>Attendance</small><b>${counted.length?attPct+'%':'No data'}</b></div>
       <div class="stat"><small>Present</small><b>${present}/${att.length}</b></div>
       <div class="stat"><small>Test Average</small><b>${tests.length?avg+'%':'—'}</b></div>
       <div class="stat"><small>Recent Rank</small><b>${bs.rank&&bs.size?'#'+bs.rank+'/'+bs.size:'—'}</b></div>
@@ -2335,7 +2362,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     const counted=logs.filter(e=>adminAttendanceCounted(e.status));
     const presentCount=counted.filter(e=>e.status==='Present').length;
     const pct=counted.length?Math.round((presentCount/counted.length)*100):0;
-    pctDisplay.textContent=pct+'% ('+presentCount+' present out of '+counted.length+' class days)';
+    pctDisplay.textContent=counted.length?pct+'% ('+presentCount+' present out of '+counted.length+' class days, all time)':'No attendance data';
 
     const month=syncMonthFilter('attendance-month-filter',logs,preferredMonth);
     const byDate={}; logs.forEach((e,i)=>{const k=adminAttendanceDateKey(e.date);if(k)byDate[k]={...e,__idx:i};});
@@ -2354,7 +2381,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     html+='</div><div class="mp-admin-att-legend"><span><em class="mp-admin-att-dot p"></em>Present</span><span><em class="mp-admin-att-dot a"></em>Absent</span><span><em class="mp-admin-att-dot n"></em>No Class</span><span><em class="mp-admin-att-dot u"></em>Not Recorded</span></div></div>';
     box.innerHTML=html;
     const mcount=mp+ma; const mpct=mcount?Math.round(mp/mcount*100):0;
-    if(summary) summary.textContent=month?`${adminMonthLabel(month)} · ${mp} Present · ${ma} Absent · ${mn} No Class · ${mu} Not Recorded · ${mpct}% attendance` : '';
+    if(summary) summary.textContent=month?`${adminMonthLabel(month)} · ${mp} Present · ${ma} Absent · ${mn} No Class · ${mu} Not Recorded · ${mcount?mpct+'% attendance':'No attendance data'}` : '';
   }
 
   function renderNotesPreview(){
