@@ -17,5 +17,6 @@ onAuthStateChanged(auth, async user => {
   document.querySelector('#access').hidden = allowed;
   document.querySelector('main').hidden = !allowed;
   document.querySelector('#key').value = '';
-  if (allowed) await import('./publish-notes.mjs');
+  if (allowed) await import('./publish-notes.mjs?v=2');
+  else document.getElementById('session').textContent = 'Sign in as admin, then open Chapter Notes from the menu.';
 });

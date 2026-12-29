@@ -4662,7 +4662,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <h2>Chapter-wise notes for focused revision.</h2>
 <p>Choose your class to view or download free chapter notes.</p>
 </div>
-<script type="module" src="js/chapter-notes.mjs"></script>
+<script type="module" src="js/chapter-notes.mjs?v=2"></script>
 <style>
 #notes .chapter-files{font-size:13px;color:#59756f;max-width:100%;min-width:0}
 #notes .file-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;overflow-wrap:anywhere}
@@ -4676,6 +4676,16 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 #notes .file-line span{flex-basis:100%}
 }
 </style>
+<style>
+#notes .note-filters{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+#notes #find-note{flex:1 1 220px;min-width:0;background:white;border:1px solid #bbd7cb;color:#203d38;border-radius:12px;padding:12px 14px;font:inherit;font-size:16px}
+#notes .note-filters label{display:flex;align-items:center;gap:8px;color:#22544a;font-size:14px;cursor:pointer;padding:8px 0}
+#notes #available-only{width:18px;height:18px;accent-color:#176f66;margin:0}
+#notes [hidden]{display:none!important}
+#notes .chapter-row.selected-note{background:#eef9f2;box-shadow:inset 4px 0 #176f66}
+#notes #chapter-status:not(:empty){margin:12px 0}
+</style>
+<div class="note-filters"><input type="search" id="find-note" aria-label="Search this class" placeholder="Search this class by chapter or notes title"><label><input type="checkbox" id="available-only">Available notes only</label></div>
 <p id="chapter-status" role="status"></p>
 <div class="notes-tabs">
 <div class="notes-tab active" data-class="9">Class 9</div>

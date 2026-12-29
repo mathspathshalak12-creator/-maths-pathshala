@@ -1,14 +1,103 @@
 const $ = id => document.getElementById(id);
 const form = document.querySelector('form');
-const submit = form.querySelector('button');
+const submit = $('publish');
 const chapters = [];
 let catalog = [];
+
+let autoTitle = '';
+function fileInfo() {
+  const file = $('file').files[0];
+  $('filename').textContent = file?.name || 'Choose a file or drop it here';
+  $('size').textContent = file ? (file.size/1048576).toFixed(2)+' MB · Tap to change' : 'PDF or JPG · Up to 20 MB';
+  if (!$('title').value || $('title').value === autoTitle) {
+    autoTitle = file ? file.name.replace(/\.(pdf|jpe?g)$/i,'').replace(/_/g,' ').trim().slice(0,80) : '';
+    $('title').value = autoTitle;
+  }
+  updateSummary();
+}
+function updateSummary() {
+  $('summary').textContent = $('file').files.length ? $('title').value.trim() || 'Enter a notes title' : 'No file selected';
+}
+function clearStatus() {
+  if (submit.disabled) return;
+  $('status').className = '';
+  $('status').textContent = '';
+}
+form.addEventListener('input', clearStatus);
+$('title').oninput = updateSummary;
+$('file').onchange = fileInfo;
+const drop = $('drop');
+drop.ondragover = event => { event.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = event => {
+  event.preventDefault();
+  drop.classList.remove('over');
+  if (submit.disabled) return;
+  if (event.dataTransfer.files.length !== 1) {
+    $('status').className = 'error';
+    $('status').textContent = 'Drop one file at a time.';
+    drop.querySelector('span').textContent = 'Drop one file at a time.';
+    return;
+  }
+  clearStatus();
+  $('file').files = event.dataTransfer.files;
+  fileInfo();
+};
+const results = $('matches');
+function closeSearch() {
+  results.hidden = true;
+  results.replaceChildren();
+  $('search').value = '';
+}
+$('search').oninput = () => {
+  const terms = $('search').value.trim().toLowerCase().split(/\s+/);
+  if (!terms[0]) return closeSearch();
+  results.hidden = false;
+  results.replaceChildren();
+  for (const c of chapters) {
+    const text = ('class '+c.grade+' '+c.subject+' '+c.name).toLowerCase();
+    if (!terms.every(term => text.includes(term))) continue;
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    const subtitle = document.createElement('span');
+    subtitle.textContent = 'Class '+c.grade+' · '+c.subject;
+    choice.append(subtitle,c.name);
+    choice.onclick = () => {
+      $('grade').value = c.grade;
+      chooseGrade();
+      $('subject').value = c.subject;
+      chooseSubject();
+      $('chapter').value = c.id;
+      showFiles();
+      closeSearch();
+      $('chapter').focus();
+    };
+    results.append(choice);
+  }
+  if (!results.childElementCount) results.textContent = 'No matches. Try a shorter chapter name.';
+};
+$('search').onkeydown = event => {
+  if (event.key === 'Escape') closeSearch();
+  if (event.key === 'Enter' || event.key === 'ArrowDown') {
+    event.preventDefault();
+    const first = results.querySelector('button');
+    if (event.key === 'Enter') first?.click();
+    else first?.focus();
+  }
+};
+document.addEventListener('click', event => {
+  if (!event.target.closest('.picker')) closeSearch();
+});
 
 function options(id, rows) {
   $(id).replaceChildren(...rows.map(([value,text]) => new Option(text,value)));
 }
 function showFiles() {
   const files = catalog.filter(f => f.chapter === $('chapter').value);
+  $('count').textContent = files.length;
+  $('course').textContent = 'Class '+$('grade').value+' · '+$('subject').value;
+  $('destination').textContent = $('chapter').selectedOptions[0]?.textContent || '';
+  $('student').href = './?chapter='+encodeURIComponent($('chapter').value)+'#notes';
   $('current').replaceChildren(...files.map(file => {
     const li = document.createElement('li');
     li.textContent = file.title + ' · ' + file.path.split('.').pop().toUpperCase();
@@ -45,9 +134,10 @@ async function load() {
   }
   if (!chapters.length) throw Error();
   catalog = await list.json();
-  options('grade',[...new Set(chapters.map(c => c.grade))].map(g => [g,'Class '+g]));
+  options('grade',[...new Set(chapters.map(c => c.grade))].map(g => [g,g]));
   chooseGrade();
   $('status').textContent = '';
+  $('search').disabled = false;
   submit.disabled = false;
 }
 load().catch(() => { $('status').textContent = 'Cannot load the chapter list. Refresh to retry.'; });
@@ -84,6 +174,8 @@ async function encode(file) {
 form.onsubmit = async event => {
   event.preventDefault();
   if (submit.disabled) return;
+  closeSearch();
+  clearStatus();
   const title = $('title').value.trim();
   const chapter = $('chapter').value;
   const file = $('file').files[0];
@@ -115,8 +207,10 @@ form.onsubmit = async event => {
     catalog = entries;
     showFiles();
     $('title').value = $('file').value = '';
+    fileInfo();
     status.textContent = 'Saved “'+title+'”. GitHub Pages is updating. Check the student view in a few minutes.';
   } catch (error) {
+    status.className = 'error';
     status.textContent = error instanceof TypeError ? 'Connection interrupted. Check the student view before retrying.' : error.message;
   } finally {
     controls.forEach(el => el.disabled=false);

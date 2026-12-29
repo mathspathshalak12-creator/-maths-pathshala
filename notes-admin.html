@@ -2,41 +2,60 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'unsafe-inline'; connect-src 'self' https://api.github.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://maths-pathshala.firebaseapp.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self'; connect-src 'self' https://api.github.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://maths-pathshala.firebaseapp.com; form-action 'none'; base-uri 'none'">
 <title>Chapter Notes · Maths Pathshala</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#eff6f2;color:#183932;font:16px/1.5 system-ui}
-header{background:#103b35;color:#fff;padding:24px max(5%,calc(50% - 440px))}
-header a{color:#c1efe2}h1{font-size:30px;margin:16px 0 0}h2{font-size:20px;margin:0 0 14px}
-main,#access{max-width:920px;margin:auto;padding:20px}section,#access{background:white;padding:24px;border-radius:18px;margin-top:14px}
-.grid{display:grid;grid-template-columns:1fr 2fr;gap:16px}
-label{display:block;font-weight:600;margin-bottom:14px;min-width:0}
-input,select,button{display:block;width:100%;padding:12px;border:1px solid #c2d6ce;border-radius:10px;font:inherit;background:white;color:inherit;margin-top:5px}
-button{background:#12695a;color:white;font-weight:700;cursor:pointer;border:none;width:auto}
-button:disabled{opacity:.5;cursor:wait}summary,a{color:#116855;cursor:pointer}small,details,p{font-size:14px}
-#status{font-weight:600;overflow-wrap:anywhere}li{overflow-wrap:anywhere;margin-bottom:8px}
-@media(max-width:560px){.grid{display:block}main{padding:10px}section{padding:18px}}
-</style></head><body>
-<header>Maths Pathshala &nbsp; / &nbsp; <a href="admin.html">Admin</a><h1>Chapter Notes</h1></header>
-<div id="access">Checking access… <a href="admin.html">Sign in as admin</a> and reopen Chapter Notes.</div>
+<link rel="stylesheet" href="css/notes-studio.css">
+</head><body>
+<header><nav><strong><i>∑</i> Maths Pathshala</strong><a href="admin.html">← Admin</a></nav></header>
+<div id="access" class="card">
+<i>∑</i><h1>Chapter Notes</h1>
+<p id="session">Checking your admin login…</p>
+<a class="primary" href="admin.html">Open admin login →</a>
+</div>
 <main hidden>
+<div class="heading"><div><small>STUDY MATERIAL</small><h1>Chapter Notes</h1></div>
+<a id="student" href="./#notes" target="_blank" rel="noopener">Student view ↗</a></div>
 <form autocomplete="off">
-<section><h2>1 &nbsp; Choose a chapter</h2>
-<div class="grid"><label>Class<select id="grade" required></select></label><label>Subject<select id="subject" required></select></label></div>
+<div class="card editor">
+<h2><b>1</b> Choose a chapter</h2>
+<div class="picker">
+<input id="search" type="search" placeholder="Search all chapters, e.g. Quadratic" aria-label="Search all chapters" disabled>
+<div id="matches" hidden></div>
+</div>
+<div class="grid">
+<label>Class<select id="grade" required></select></label>
+<label>Subject<select id="subject" required></select></label></div>
 <label>Chapter<select id="chapter" required></select></label>
-<a href="./#notes" target="_blank" rel="noopener">Open student view ↗</a>
+<hr>
+<h2><b>2</b> Add your file</h2>
+<label id="drop">
+<svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v5q0 2 2 2h18q2 0 2-2v-5M16 21V5M9 12l7-7 7 7"/></svg>
+<strong id="filename">Choose a file or drop it here</strong>
+<span id="size">PDF or JPG · Up to 20 MB</span>
+<input id="file" required type="file" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg">
+</label>
+<label>Notes title<input id="title" required maxlength="80" placeholder="Filled from your file name"></label>
+</div>
+<aside>
+<section class="card publish">
+<div class="destination">
+<small>PUBLISH TO</small>
+<div id="course"></div><h2 id="destination">Loading…</h2>
+<p id="summary">No file selected</p>
+</div>
+<div class="controls">
+<label>GitHub token<input type="password" id="key" required autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+<details><summary>How to get a token</summary>
+<ol><li>Open <a target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=Maths%20Pathshala%20Notes&amp;contents=write">GitHub token settings ↗</a> and choose a short expiry.</li>
+<li>Choose “Only select repositories” and select <strong>-maths-pathshala</strong>.</li>
+<li>Allow Contents → Read and write. Generate the token and paste it here.</li></ol>
+<p>This token can edit the entire repository. Keep it private. It is sent only to GitHub and cleared when you leave.</p></details>
+<button type="submit" id="publish" class="primary" disabled>Publish notes →</button>
+<p role="status" id="status">Loading chapters…</p>
+<p>Published files are visible to everyone.</p>
+</div></section>
+<section class="card collection"><h3>In this chapter <span id="count">0</span></h3>
 <ul id="current"></ul></section>
-<section><h2>2 &nbsp; Add study material</h2>
-<label>Title<input id="title" required maxlength="80" placeholder="e.g. Revision sheet · Part 1"></label>
-<label>PDF or JPG · up to 20 MB<input id="file" required type="file" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg"></label>
-<p>Files will be public. Upload only material you have permission to share. Each upload adds a separate file.</p>
-</section>
-<section><h2>3 &nbsp; Publish to website</h2>
-<details><summary>First time? Set up publishing access</summary>
-<p>Open <a target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=Maths%20Pathshala%20Notes&amp;contents=write">GitHub token settings</a>. Choose a short expiry and “Only select repositories” → <b>-maths-pathshala</b>. Grant Contents → Read and write only. This allows repository-wide edits. Keep the token private.</p></details>
-<label>Fine-grained GitHub token<input type="password" id="key" required autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
-<small>Sent only to GitHub. Close the tab to clear it.</small>
-<button disabled>Publish notes</button>
-<p role="status" id="status">Loading chapters…</p></section>
+</aside>
 </form></main>
-<script type="module" src="js/admin/notes-auth.mjs"></script></body></html>
+<script type="module" src="js/admin/notes-auth.mjs?v=2"></script></body></html>

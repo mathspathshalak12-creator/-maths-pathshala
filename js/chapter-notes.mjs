@@ -33,3 +33,40 @@ try {
   status.textContent = 'Notes could not load. Refresh this page to retry.';
   for (const slot of slots) slot.textContent = 'Unavailable';
 }
+
+const query = document.querySelector('#find-note');
+const available = document.querySelector('#available-only');
+const failed = status.textContent;
+function filterNotes() {
+  const term = query.value.trim().toLowerCase();
+  const active = document.querySelector('#notes .chapter-panel.active');
+  let count = 0;
+  for (const list of active.querySelectorAll('.chapter-list')) {
+    let visible = 0;
+    for (const row of list.querySelectorAll('.chapter-row')) {
+      const names = [...row.querySelectorAll('.chapter-name,.file-line span')].map(el => el.textContent).join(' ');
+      row.hidden = !names.toLowerCase().includes(term) || (available.checked && !row.querySelector('.file-line'));
+      if (!row.hidden) visible++;
+    }
+    list.hidden = list.previousElementSibling.hidden = !visible;
+    count += visible;
+  }
+  status.textContent = failed || (count ? '' : term ? 'No matches in this class. Try a different name.' : 'No files published for this class yet.');
+}
+query.oninput = filterNotes;
+available.onchange = filterNotes;
+for (const tab of document.querySelectorAll('#notes .notes-tab')) {
+  tab.addEventListener('click', () => {
+    query.value = '';
+    queueMicrotask(filterNotes);
+  });
+}
+const requested = new URLSearchParams(location.search).get('chapter');
+const selected = slots.find(slot => slot.dataset.chapter === requested);
+if (selected) {
+  const grade = selected.closest('.chapter-panel').id.slice(6);
+  document.querySelector('.notes-tab[data-class="'+grade+'"]').click();
+  selected.closest('.chapter-row').classList.add('selected-note');
+  query.value = selected.closest('.chapter-row').querySelector('.chapter-name').textContent;
+}
+filterNotes();

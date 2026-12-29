@@ -1,0 +1,70 @@
+*{box-sizing:border-box}
+:root{--ink:#142943;--green:#086959;--line:#dae4e5;--muted:#566879}
+body{margin:0;background:#f3f7f7;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,main{width:min(1060px,92%);margin:auto}
+nav,.heading,nav strong,h2,h3{display:flex;align-items:center;gap:12px}
+nav,.heading,h3{justify-content:space-between}
+nav{height:68px}nav strong{letter-spacing:-.5px;font-size:18px}
+i{background:var(--ink);color:#f5cc73;font:bold 24px Georgia;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:11px}
+a,summary{font-size:14px;color:var(--green);font-weight:650;text-decoration:none;cursor:pointer}
+a:hover{text-decoration:underline}
+.heading{margin:28px 0 22px}
+small{font-size:11px;letter-spacing:1.7px;color:var(--green);font-weight:800}
+h1{font-size:clamp(24px,4vw,36px);letter-spacing:-1.3px;line-height:1.2;margin:4px 0}
+#student{background:white;border:1px solid var(--line);padding:11px 15px;border-radius:12px}
+form,.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:22px;align-items:start}
+form{margin-bottom:48px}
+.grid{grid-template-columns:1fr 2.4fr;gap:14px}
+.card{background:white;border:1px solid var(--line);border-radius:21px;box-shadow:0 6px 22px #1b344007;overflow:hidden}
+#access{width:min(410px,92%);margin:12vh auto;padding:36px;text-align:center}
+#access h1{margin-top:18px}
+.editor{padding:28px;overflow:visible}
+h2,h3{font-size:19px;letter-spacing:-.45px;margin:0}
+h2 b,h3 span{font-size:14px;border-radius:10px;background:#def4ec;color:var(--green);padding:5px 11px}
+hr{border:0;border-top:1px solid var(--line);margin:25px 0}
+label{display:block;font-size:14px;font-weight:650;margin-top:15px}
+input,select,button{font:inherit;color:inherit;cursor:pointer}
+input,select{display:block;margin-top:6px;padding:12px;width:100%;border-radius:11px;background:#fff;border:1px solid #cddadd;font-size:16px;font-weight:450;min-height:48px;text-overflow:ellipsis}
+input{cursor:text}
+:focus-visible,#drop:focus-within{outline:3px solid #49b8a5;outline-offset:2px}
+.picker{position:relative;margin-top:18px}
+#search{background:#f6f9fa}
+#matches{position:absolute;z-index:2;width:100%;background:white;border-radius:12px;border:1px solid var(--line);box-shadow:0 15px 36px #15344b20;max-height:250px;overflow:auto;padding:6px}
+#matches button{display:block;border:0;background:white;text-align:left;width:100%;padding:10px;border-radius:8px;font-size:15px}
+#matches button:hover,#matches button:focus{background:#e6f6f1}
+#matches span{display:block;font-size:12px;color:var(--green);font-weight:650}
+#drop{text-align:center;display:grid;justify-items:center;gap:6px;padding:20px 12px;background:#f2fbf7;border:1.5px dashed #71b3a4;border-radius:15px;position:relative;color:var(--green)}
+#drop:hover,#drop.over{background:#dff6ed}
+#file{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer;margin:0}
+#filename{font-size:16px;overflow-wrap:anywhere;max-width:100%}
+#size,p,details{font-size:13px;color:var(--muted);font-weight:450}
+.destination{background:radial-gradient(circle at 110% -40%,#267f74,transparent 65%),#132c46;color:white;padding:24px}
+.destination small{color:#f4cf82}
+#course{font-size:14px;color:#b0e6da;margin:14px 0 3px}
+#summary{color:#def1f4;margin:15px 0 0;border-top:1px solid #ffffff30;padding-top:12px}
+.controls,.collection{padding:22px}
+.controls label{margin:0}
+details{margin:12px 0}ol{padding-left:20px}li{margin-top:6px}
+.primary{display:block;width:100%;background:var(--green);color:white;border:0;border-radius:12px;padding:14px;margin-top:18px;font-weight:700;text-align:center}
+.primary:hover{background:#085648;text-decoration:none}
+button:disabled{opacity:.65;cursor:wait}
+.controls>p{text-align:center;margin:10px 0 0}
+#status:empty{display:none}
+#status{background:#eef8f4;color:var(--green);padding:10px;border-radius:8px;font-weight:600}
+#status.error{color:#95391f;background:#fff0e9}
+.collection{margin-top:18px}
+h3{font-size:16px}
+ul{list-style:none;margin:0;padding:0;font-size:14px;color:var(--muted)}
+ul:empty:after{display:block;content:"No notes yet for this chapter.";margin-top:10px}
+ul li{border-top:1px solid var(--line);padding-top:9px}
+form>* , .grid>* , #drop>*{min-width:0}
+.card{overflow-wrap:anywhere}
+@media(max-width:800px){
+form{grid-template-columns:100%;gap:16px}
+nav{height:58px}nav strong{font-size:16px;gap:8px}
+.heading{margin:18px 0}#student{font-size:12px;padding:10px 8px}
+.editor,.controls,.destination,.collection{padding:18px}
+.grid{gap:9px;grid-template-columns:85px minmax(0,1fr)}
+hr{margin:20px 0}#drop{padding:14px 8px}
+}
