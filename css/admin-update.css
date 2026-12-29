@@ -34,3 +34,24 @@
 .fee-card-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:10px; }
 .fee-card-checkbox { display:flex; align-items:center; gap:8px; }
 .fee-card-checkbox input { width:auto; }
+
+/* Monthly attendance: use local scroll, never force the entire admin page wider. */
+.monthly-att-report{border:1px solid #d6e4dd;background:#f7fbf9;border-radius:14px;padding:14px;margin:14px 0;min-width:0;}
+.monthly-att-report summary{cursor:pointer;font-size:16px;font-weight:800;color:#163e31;line-height:1.5;}
+.monthly-att-report summary span{font-size:12px;font-weight:500;color:#576d66;}
+.monthly-att-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:14px 0;}
+.monthly-att-filters label{display:flex;flex-direction:column;gap:5px;margin:0;}
+.monthly-att-filters input,.monthly-att-filters select{width:100%;min-width:0;box-sizing:border-box;}
+.monthly-att-filters .monthly-att-check{flex-direction:row;align-items:center;gap:8px;}
+.monthly-att-check input{width:auto;}
+.monthly-att-actions{display:flex;flex-wrap:wrap;gap:8px;}
+.monthly-att-actions .btn{margin:0;}
+#monthly-att-overview{font-weight:700;color:#163e31;margin:12px 0 6px;}
+.monthly-att-note{font-size:12px;color:#52655d;margin:0 0 10px;}
+.monthly-att-table{max-width:100%;overflow-x:auto;border:1px solid #d6e4dd;border-radius:9px;background:#fff;}
+.monthly-att-table table{width:100%;min-width:810px;border-collapse:collapse;font-size:13px;}
+.monthly-att-table th,.monthly-att-table td{padding:10px 8px;text-align:left;border-bottom:1px solid #e3ebe6;vertical-align:middle;overflow-wrap:anywhere;}
+.monthly-att-table th{background:#e9f3ee;color:#163e31;white-space:nowrap;}
+.monthly-att-table td.monthly-low{color:#982a28;font-weight:800;}
+.monthly-att-table td.monthly-good{color:#16613c;font-weight:800;}
+.monthly-att-table td.monthly-empty{color:#596661;}

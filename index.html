@@ -5864,7 +5864,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   function parsePortalDate(value){
     if(!value) return null;
     if(/^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date(value + 'T00:00:00');
-    const m = String(value).match(/^(\d{1,2})\s+([A-Za-z]{3})(?:\s+(\d{4}))?$/);
+    const legacy=String(value).trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if(legacy) return new Date(Number(legacy[3]),Number(legacy[2])-1,Number(legacy[1]));
+    const m = String(value).match(/^(\d{1,2})\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?$/);
     if(m){
       const year = m[3] || String(new Date().getFullYear());
       const x = new Date(`${m[1]} ${m[2]} ${year} 00:00:00`);
@@ -5909,6 +5911,14 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   function attendanceDateKey(value){
     const d = parsePortalDate(value);
     return d ? `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}` : '';
+  }
+
+  function displayAttendancePercent(present,total){
+    if(!total) return '—';
+    const value=present/total*100;
+    if(value<75&&value>=74.95) return '&lt;75%';
+    if(value<100&&value>=99.95) return '&lt;100%';
+    return Number(value.toFixed(1))+'%';
   }
 
   function renderDailyAttendance(log){
@@ -5964,7 +5974,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
     const counted=present+absent;
     const pct=counted?Math.round(present/counted*100):0;
-    summary.innerHTML=`<strong>${counted ? pct+'%' : '—'}<small>Attendance</small></strong><span><b>${present}</b> Present</span><span><b>${absent}</b> Absent</span><span><b>${noClass}</b> No class</span><span><b>${unmarked}</b> Not recorded</span>`;
+    summary.innerHTML=`<strong>${displayAttendancePercent(present,counted)}<small>Attendance</small></strong><span><b>${present}</b> Present</span><span><b>${absent}</b> Absent</span><span><b>${noClass}</b> No class</span><span><b>${unmarked}</b> Not recorded</span>${counted&&present*4<counted*3?'<span style="color:#982a28;font-weight:800">Below 75% attendance</span>':''}`;
 
     const prev=document.getElementById('mp-att-prev');
     const next=document.getElementById('mp-att-next');
@@ -6129,8 +6139,11 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const currentMonthPct=currentMonthCounted?Math.round(currentMonthPresent/currentMonthCounted*100):0;
     document.getElementById('attendance-ring').style.setProperty('--attendance',currentMonthPct + '%');
     const streak=calculateStreak(currentMonthLog);
-    animateNumberTo(document.getElementById('dash-kpi-attendance'), currentMonthCounted?currentMonthPct:0, currentMonthCounted?'%':'—', !currentMonthCounted);
-    document.getElementById('dash-kpi-attendance-sub').textContent=currentMonthCounted ? currentMonthPresent + ' of ' + currentMonthCounted + ' marked classes attended' : 'Attendance pending';
+    document.getElementById('dash-kpi-attendance').textContent=displayAttendancePercent(currentMonthPresent,currentMonthCounted).replace('&lt;','<');
+    const attendanceSub=document.getElementById('dash-kpi-attendance-sub');
+    const attendanceLow=currentMonthCounted>0&&currentMonthPresent*4<currentMonthCounted*3;
+    attendanceSub.textContent=currentMonthCounted ? currentMonthPresent + ' of ' + currentMonthCounted + ' marked classes attended'+(attendanceLow?' · Below 75%':'') : 'Attendance pending';
+    attendanceSub.style.color=attendanceLow?'#982a28':'';
     document.getElementById('dash-kpi-streak').textContent=streak?`🔥 ${streak}`:'—';
     renderDailyAttendance(log);
     const stats=data.batchStats||{};
