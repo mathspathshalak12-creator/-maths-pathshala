@@ -1181,9 +1181,10 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
 <script type="module">
   import { CRM_STAGES, CRM_TEST_STATES, archived as crmArchived, stage as crmStage, followupState, crmMetrics, filterCrm, validateCrm, canOnboard } from "./js/admin/admission-crm.mjs?v=1";
-  import { activeStudent, batchKey, parseSyllabus, syllabusText, syllabusStats, homeworkSummary, homeworkRecipient } from "./js/academic-management.mjs?v=1";
+  import { activeStudent, batchKey, parseSyllabus, syllabusText, syllabusStats, homeworkSummary, homeworkRecipient, normalizeClass, normalizeBatch, matchesAcademicTarget } from "./js/academic-management.mjs?v=2";
+  import { recordDateKey, normalizeAttendanceRecords, normalizeScoreRecords, upsertManualScore, mergeAttendanceEdits } from "./js/records-integration.mjs?v=1";
   import { mountAdminWorkspace } from "./js/admin/command-centre.mjs?v=2";
-  import { attendanceStats, mountMonthlyAttendance } from "./js/admin/monthly-attendance.mjs?v=1";
+  import { attendanceStats, formatPercent, mountMonthlyAttendance } from "./js/admin/monthly-attendance.mjs?v=2";
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import { mountCollections } from "./js/admin/collections.mjs?v=manual-month";
@@ -1220,26 +1221,10 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   // Keeping this as a no-op preserves the existing attendance/notice flows.
   function sendPushNotification(){ }
 
-  function normalizeClassValue(value){
-    const raw = String(value ?? '').trim().toLowerCase();
-    const m = raw.match(/(?:class\s*)?(9|10|11|12)(?:th)?(?:\s*standard)?/);
-    return m ? m[1] : raw;
-  }
-  function normalizeBatchName(value){
-    return String(value ?? '').trim().replace(/\s+/g,' ').toLowerCase();
-  }
-
-  function getTargetEmails(targetClass, targetBatch){
-    const targetClassNorm = normalizeClassValue(targetClass);
-    const targetBatchNorm = normalizeBatchName(targetBatch);
-    return allStudentsCache
-      .filter(s => {
-        if(!targetClassNorm) return true;
-        if(normalizeClassValue(s.data.class) !== targetClassNorm) return false;
-        if(!targetBatchNorm) return true;
-        return normalizeBatchName(s.data.batchName) === targetBatchNorm;
-      })
-      .map(s => s.id);
+  function normalizeClassValue(v){return normalizeClass(v);}
+  function normalizeBatchName(v){return normalizeBatch(v);}
+  function getTargetEmails(targetClass,targetBatch){
+    return allStudentsCache.filter(s=>matchesAcademicTarget({targetClass,targetBatch},s.data)).map(s=>s.id);
   }
 
   const loginScreen = document.getElementById('login-screen');
@@ -1299,28 +1284,8 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
   function canonicalStudentId(email){ return String(email || '').trim().toLowerCase(); }
   function isValidStudentEmail(email){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(canonicalStudentId(email)); }
-  function normalizeAttendanceLog(log){
-    const byDate=new Map();
-    (Array.isArray(log)?log:[]).forEach(e=>{
-      const d=adminAttendanceDateKey(e?.date);
-      const s=e?.status;
-      // Logs are normalized newest-first; keep the first valid entry for a date.
-      if(d&&(s==='Present'||s==='Absent'||s==='No Class')&&!byDate.has(d)) byDate.set(d,{date:d,status:s,reason:String(e?.reason||'').trim()});
-    });
-    return [...byDate.values()].sort((x,y)=>y.date.localeCompare(x.date));
-  }
-  function normalizeTestScores(scores){
-    const byKey=new Map();
-    (Array.isArray(scores)?scores:[]).forEach(s=>{
-      const name=String(s?.name||'Test').trim();
-      const date=adminAttendanceDateKey(s?.date);
-      const score=Number(s?.score);
-      const max=Number(s?.max);
-      const key=date+'__'+name.toLowerCase();
-      if(date&&Number.isFinite(score)&&Number.isFinite(max)&&max>0&&!byKey.has(key)) byKey.set(key,{name,date,score,max,topic:String(s?.topic||'').trim()});
-    });
-    return [...byKey.values()].sort((x,y)=>y.date.localeCompare(x.date)||x.name.localeCompare(y.name));
-  }
+  function normalizeAttendanceLog(v){return normalizeAttendanceRecords(v);}
+  function normalizeTestScores(v){return normalizeScoreRecords(v);}
   async function commitBatchOps(ops, chunkSize=450){
     for(let start=0;start<ops.length;start+=chunkSize){const wb=writeBatch(db);ops.slice(start,start+chunkSize).forEach(op=>op(wb));await wb.commit();}
   }
@@ -1441,22 +1406,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
-  function adminAttendanceDateKey(value){
-    if(!value) return '';
-    const s = String(value).trim();
-    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-    let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-    if(m) return `${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
-    m = s.match(/^(\d{1,2})\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?$/);
-    if(m){
-      const y = m[3] || String(new Date().getFullYear());
-      const d = new Date(`${m[1]} ${m[2]} ${y} 00:00:00`);
-      if(!isNaN(d.getTime())) return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    }
-    const d = new Date(s);
-    if(!isNaN(d.getTime())) return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    return '';
-  }
+  function adminAttendanceDateKey(value){return recordDateKey(value);}
 
   let bulkStudentsCache = [];
 
@@ -1746,7 +1696,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       );
 
       let total = 0, paid = 0, due = 0, markedToday = 0, presentToday = 0, absentToday = 0, lowAttendance = 0;
-    const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const todayStr = todayInIndia();
 
     allStudentsCache = [];
     academicLoadOK=true;
@@ -2507,8 +2457,8 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     }
     html+='</div><div class="mp-admin-att-legend"><span><em class="mp-admin-att-dot p"></em>Present</span><span><em class="mp-admin-att-dot a"></em>Absent</span><span><em class="mp-admin-att-dot n"></em>No Class</span><span><em class="mp-admin-att-dot u"></em>Not Recorded</span></div></div>';
     box.innerHTML=html;
-    const mcount=mp+ma; const mpct=mcount?Math.round(mp/mcount*100):0;
-    if(summary) summary.textContent=month?`${adminMonthLabel(month)} · ${mp} Present · ${ma} Absent · ${mn} No Class · ${mu} Not Recorded · ${mcount?mpct+'% attendance':'No attendance data'}` : '';
+    const mcount=mp+ma; const mpct=formatPercent(mcount?mp/mcount*100:null);
+    if(summary) summary.textContent=month?`${adminMonthLabel(month)} · ${mp} Present · ${ma} Absent · ${mn} No Class · ${mu} Not Recorded · ${mcount?mpct+' attendance':'No attendance data'}` : '';
   }
 
   function renderNotesPreview(){
@@ -2749,7 +2699,23 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
         });
         crmDraftId='';
       }else{
-        await setDoc(doc(db, "students", email), { ...studentData, email }, { merge: true });
+        const saved=await runTransaction(db,async tx=>{
+          const ref=doc(db,'students',email),snapshot=await tx.get(ref);
+          if(snapshot.exists()){
+            if(!previousId)throw Error('This student already exists. Load the existing profile before editing.');
+            const latest=snapshot.data();
+            const attendance=mergeAttendanceEdits(latest.attendance?.log,currentStudentFormData?.attendance?.log,currentAttendanceLog);
+            const {phase3,...profile}=studentData;
+            tx.set(ref,{...profile,attendance,email},{merge:true});
+            return {attendance,phase3:latest.phase3||phase3};
+          }
+          if(previousId)throw Error('The student record no longer exists. Reload the list.');
+          tx.set(ref,{...studentData,email});
+          return {attendance:studentData.attendance,phase3:studentData.phase3};
+        });
+        studentData.attendance=saved.attendance;studentData.phase3=saved.phase3;
+        currentAttendanceLog=saved.attendance.log;
+        renderAttendancePreview();
       }
       editingStudentId = email;
       saveMsg.textContent = 'Saved successfully!';
@@ -3391,24 +3357,27 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
     try{
       const scoreOps=[];
+      const topic=String(document.getElementById('bulk-score-topic')?.value||'').trim();
       rows.forEach(row => {
-        const input = row.querySelector('.bulk-score-input');
-        const scoreVal = parseFloat(input.value);
-        if(isNaN(scoreVal) || scoreVal < 0 || scoreVal > maxMarks) return;
-        const email = canonicalStudentId(row.dataset.email);
-        const student = bulkScoreStudents.find(s => canonicalStudentId(s.id) === email);
-        if(!student) return;
-        const existingScores=normalizeTestScores(student.data.testScores||[]);
-        const merged=existingScores.filter(t=>!(adminAttendanceDateKey(t.date)===adminAttendanceDateKey(dateStr)&&String(t.name||'').trim().toLowerCase()===testName.toLowerCase()));
-        merged.push({name:testName,date:dateStr,score:scoreVal,max:maxMarks,topic:String(document.getElementById('bulk-score-topic')?.value||'').trim()});
-        scoreOps.push(wb => wb.set(doc(db,'students',email),{testScores:normalizeTestScores(merged)},{merge:true}));
-        savedCount++;
+        const scoreVal=parseFloat(row.querySelector('.bulk-score-input').value);
+        if(!Number.isFinite(scoreVal)||scoreVal<0||scoreVal>maxMarks)return;
+        const email=canonicalStudentId(row.dataset.email);
+        if(!bulkScoreStudents.some(s=>canonicalStudentId(s.id)===email))return;
+        scoreOps.push({email,entry:{name:testName,date:dateStr,score:scoreVal,max:maxMarks,topic}});
       });
-      if(savedCount === 0){
-        showToast('Enter at least one score before saving.');
-        return;
+      if(!scoreOps.length){showToast('Enter at least one score before saving.');return;}
+      // Read current records in a transaction so a concurrently published online
+      // result cannot be overwritten by the stale Admin list.
+      for(let start=0;start<scoreOps.length;start+=100){
+        const group=scoreOps.slice(start,start+100);
+        await runTransaction(db,async tx=>{
+          const refs=group.map(item=>doc(db,'students',item.email));
+          const snapshots=await Promise.all(refs.map(ref=>tx.get(ref)));
+          if(snapshots.some(s=>!s.exists()))throw Error('A student record no longer exists; reload the list.');
+          group.forEach((item,i)=>tx.update(refs[i],{testScores:upsertManualScore(snapshots[i].data().testScores,item.entry)}));
+        });
+        savedCount+=group.length;
       }
-      await commitBatchOps(scoreOps);
 
       // Recalculate batch rank/average/highest immediately after marks are saved.
       // This writes fresh batchStats back to every student in the same class + batch,
@@ -3423,7 +3392,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       const topicInput=document.getElementById('bulk-score-topic'); if(topicInput) topicInput.value='';
       loadStudentList();
     } catch(err){
-      showToast('Error: ' + err.message);
+      showToast((savedCount?savedCount+' scores saved before error. ':'Error: ')+err.message);
     } finally {
       btn.disabled = false; btn.textContent = 'Save All Scores';
     }

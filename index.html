@@ -5218,8 +5218,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   })();
 </script>
 <script type="module">
-  import { mountStudentPortal, homeworkView, searchResources, singleFlight } from "./js/student/portal-v2.mjs?v=2";
-  import { syllabusStats, homeworkMark, homeworkState, safeStudyUrl } from "./js/academic-management.mjs?v=1";
+  import { mountStudentPortal, homeworkView, searchResources, singleFlight } from "./js/student/portal-v2.mjs?v=3";
+  import { syllabusStats, homeworkMark, homeworkState, safeStudyUrl, matchesAcademicTarget, homeworkRecipient } from "./js/academic-management.mjs?v=2";
+  import { normalizeAttendanceRecords, attendanceSummary, normalizeScoreRecords } from "./js/records-integration.mjs?v=1";
   import { mountSparkTests } from "./js/exams/spark-student.mjs?v=phase6-results-1";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
@@ -5712,25 +5713,11 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     try{await refreshPortalSession(user);}catch(e){if(portalCurrent(user.uid))portalState('Refresh failed. Try again.');}
     finally{btn.disabled=false;btn.textContent='↻ Refresh';}
   });
-  function normalizeDashClass(value){
-    return String(value || '').replace(/class\s*/ig,'').replace(/[^0-9a-z]/ig,'').toLowerCase();
-  }
-  function normalizeDashBatch(value){
-    return String(value || '').trim().replace(/\s+/g,' ').toLowerCase();
-  }
   function matchesStudentTarget(data){
-    if(!data.targetClass){ return true; }
-    if(normalizeDashClass(data.targetClass) !== normalizeDashClass(currentStudentClass)){ return false; }
-    if(!data.targetBatch){ return true; }
-    return normalizeDashBatch(data.targetBatch) === normalizeDashBatch(currentStudentBatchName);
+    return matchesAcademicTarget(data,{class:currentStudentClass,batchName:currentStudentBatchName});
   }
-
   function noticeMatchesCurrentStudent(data){
-    if(!auth.currentUser) return false;
-    if(!data.targetClass) return true;
-    if(normalizeDashClass(data.targetClass) !== normalizeDashClass(currentStudentClass)) return false;
-    if(!data.targetBatch) return true;
-    return normalizeDashBatch(data.targetBatch) === normalizeDashBatch(currentStudentBatchName);
+    return !!auth.currentUser&&matchesStudentTarget(data);
   }
 
   function closeNoticePopup(markSeen=true){
@@ -5862,32 +5849,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     if(!key) return 'Unknown';
     const [y,m]=key.split('-').map(Number); return new Date(y,m-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
   }
-  function normalizeStudentAttendanceLog(log){
-    const byDate = new Map();
-    // Keep the same date/status model used by Admin, including No Class + reason.
-    (Array.isArray(log) ? log : []).forEach(e => {
-      const d = attendanceDateKey(e?.date);
-      if(d && ['Present','Absent','No Class'].includes(e?.status) && !byDate.has(d)){
-        byDate.set(d, {date:d, status:e.status, reason:String(e?.reason||'').trim()});
-      }
-    });
-    return [...byDate.values()].sort((a,b)=>b.date.localeCompare(a.date));
-  }
-
-  function normalizeStudentTestScores(scores){
-    const byKey = new Map();
-    (Array.isArray(scores) ? scores : []).forEach(s => {
-      const d = attendanceDateKey(s?.date);
-      const name = String(s?.name || 'Test').trim();
-      const score = Number(s?.score), max = Number(s?.max);
-      if(d && Number.isFinite(score) && Number.isFinite(max) && max > 0){
-        const testId = String(s?.testId || '').trim();
-        const key = testId ? 'id__' + testId : d + '__' + name.toLowerCase();
-        if(!byKey.has(key)) byKey.set(key, {name, date:d, score, max, topic:String(s?.topic||'').trim(), testId});
-      }
-    });
-    return [...byKey.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name));
-  }
+  function normalizeStudentAttendanceLog(log){return normalizeAttendanceRecords(log);}
+  function normalizeStudentTestScores(scores){return normalizeScoreRecords(scores);}
 
   function attendanceDateKey(value){
     const d = parsePortalDate(value);
@@ -6069,14 +6032,17 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
     const data=docSnap.data();
     mpRenderAssignedTests(data.assignedTests||[],data.testScores||[]);
-    const cloudExamItems = cloudExams ? await cloudExams.sync() : [];
-    const sparkScores = await sparkTests.refresh();
+    // Optional test sources refresh independently. Failure in one must not
+    // hide attendance, fees, notes or the other exam source.
+    const [cloudRead,sparkRead]=await Promise.allSettled([cloudExams?cloudExams.sync():Promise.resolve([]),sparkTests.refresh()]);
+    const cloudExamItems=cloudRead.status==='fulfilled'&&Array.isArray(cloudRead.value)?cloudRead.value:[];
+    const sparkScores=sparkRead.status==='fulfilled'&&Array.isArray(sparkRead.value)?sparkRead.value:[];
     const examShortcut = document.getElementById('cloud-exams-shortcut');
     if (examShortcut) examShortcut.textContent = cloudExamItems.some(item => item.state === 'started')
       ? 'Resume Test' : cloudExamItems.some(item => item.state === 'live') ? 'Attempt Test' : 'Tests';
     if (!portalCurrent(uid)) return false;
     // Released online results are authoritative after re-publication.
-    const onlineScores = [...(cloudExams?.scoreRows() || []), ...sparkScores];
+    const onlineScores = [...(cloudRead.status==='fulfilled'?(cloudExams?.scoreRows() || []):[]), ...sparkScores];
     const onlineIds = new Set(onlineScores.map(score=>score.testId).filter(Boolean));
     data.testScores = [...(Array.isArray(data.testScores) ? data.testScores : []).filter(old=>!onlineIds.has(old.testId)), ...new Map(onlineScores.map((score,index)=>[score.testId||'online-'+index,score])).values()];
     foundContent.style.display='block';
@@ -6118,8 +6084,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const log=normalizeStudentAttendanceLog(data.attendance?.log);
     const currentMonthKey=todayInIndia().slice(0,7);
     const currentMonthLog=log.filter(e=>monthKeyForDate(e.date)===currentMonthKey);
-    const currentMonthPresent=currentMonthLog.filter(e=>e.status==='Present').length;
-    const currentMonthCounted=currentMonthLog.filter(e=>e.status==='Present'||e.status==='Absent').length;
+    const monthStats=attendanceSummary(log,currentMonthKey);
+    const currentMonthPresent=monthStats.present;
+    const currentMonthCounted=monthStats.total;
     const currentMonthPct=currentMonthCounted?Math.round(currentMonthPresent/currentMonthCounted*100):0;
     document.getElementById('attendance-ring').style.setProperty('--attendance',currentMonthPct + '%');
     const streak=calculateStreak(currentMonthLog);
@@ -6437,7 +6404,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       const q=query(collection(db,'homework'),where('recipientEmails','array-contains',email));
       const hs=await getDocs(q);
       if(!portalCurrent(uid))return;
-      homeworkItems=hs.docs.map(d=>({...d.data(),id:d.id})).filter(matchesStudentTarget).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+      homeworkItems=hs.docs.map(d=>({...d.data(),id:d.id})).filter(h=>homeworkRecipient(h,email,data)).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
     }catch(e){console.warn('Homework snapshot unavailable',e);homeworkItems=null;}
     if(portalCurrent(uid)){
       renderPhase2LearningHub(data,homeworkItems);

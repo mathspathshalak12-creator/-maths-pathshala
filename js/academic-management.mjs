@@ -1,6 +1,6 @@
 // Shared academic helpers; no Firebase side effects.
 export const statuses=['not-started','in-progress','completed'];
-export const normalizeClass=v=>String(v??'').trim().replace(/^class\s*/i,'').replace(/(?:st|nd|rd|th)$/i,'');
+export const normalizeClass=v=>String(v??'').trim().toLowerCase().replace(/^class\s*/,'').replace(/\s*standard$/,'').replace(/(?:st|nd|rd|th)$/,'').trim();
 export const normalizeBatch=v=>String(v??'').trim().replace(/\s+/g,' ').toLowerCase();
 export const activeStudent=d=>(d?.studentStatus||'Active')==='Active';
 export const batchKey=d=>JSON.stringify([normalizeClass(d?.class),normalizeBatch(d?.batchName??d?.name)]);
@@ -25,9 +25,12 @@ export function syllabusStats(rows){
  const chapters=cleanSyllabus(rows),completed=chapters.filter(c=>c.status==='completed').length,progress=chapters.filter(c=>c.status==='in-progress').length;
  return {chapters,completed,progress,total:chapters.length,percent:chapters.length?Math.round(completed/chapters.length*100):null};
 }
+export function matchesAcademicTarget(target={},student={}){
+ return (!target.targetClass||normalizeClass(target.targetClass)===normalizeClass(student.class))&&(!target.targetBatch||normalizeBatch(target.targetBatch)===normalizeBatch(student.batchName));
+}
 export function homeworkRecipient(h,id,d){
  if(!activeStudent(d)||!Array.isArray(h?.recipientEmails)||!h.recipientEmails.some(e=>String(e).toLowerCase()===String(id).toLowerCase()))return false;
- return (!h.targetClass||normalizeClass(h.targetClass)===normalizeClass(d.class))&&(!h.targetBatch||normalizeBatch(h.targetBatch)===normalizeBatch(d.batchName));
+ return matchesAcademicTarget(h,d);
 }
 export function homeworkMark(d,id){
  const marks=d?.academicHomework;

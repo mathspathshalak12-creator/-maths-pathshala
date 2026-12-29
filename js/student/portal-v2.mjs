@@ -1,4 +1,4 @@
-import {homeworkMark,homeworkState} from '../academic-management.mjs?v=1';
+import {homeworkMark,homeworkState} from '../academic-management.mjs?v=2';
 export const ROUTES=Object.freeze({home:'Dashboard',exams:'Test Centre',homework:'Homework',resources:'Study Material & Syllabus',progress:'Test Performance',attendance:'Attendance',notices:'Notices & Updates',fees:'Fee Status',doubts:'Ask Doubt'});
 const targets={'dash-found-content':'home','mp-test-centre':'exams','panel-upcoming-tests':'exams','student-homework':'homework','panel-homework':'homework','panel-study-material':'resources','panel-performance':'progress','panel-daily':'attendance','panel-notices':'notices','panel-fees':'fees','smart-doubts-student':'doubts'};
 export function routeForTarget(id,insideExam=false){return insideExam?'exams':Object.hasOwn(targets,id)?targets[id]:null;}
