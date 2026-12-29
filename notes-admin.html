@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self'; connect-src 'self' https://api.github.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://maths-pathshala.firebaseapp.com; form-action 'none'; base-uri 'none'">
 <title>Chapter Notes · Maths Pathshala</title>
-<link rel="stylesheet" href="css/notes-studio.css">
+<link rel="stylesheet" href="css/notes-studio.css?v=3">
 </head><body>
 <header><nav><strong><i>∑</i> Maths Pathshala</strong><a href="admin.html">← Admin</a></nav></header>
 <div id="access" class="card">
@@ -27,14 +27,14 @@
 <label>Subject<select id="subject" required></select></label></div>
 <label>Chapter<select id="chapter" required></select></label>
 <hr>
-<h2><b>2</b> Add your file</h2>
+<h2><b>2</b> Add study material</h2>
 <label id="drop">
 <svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v5q0 2 2 2h18q2 0 2-2v-5M16 21V5M9 12l7-7 7 7"/></svg>
-<strong id="filename">Choose a file or drop it here</strong>
-<span id="size">PDF or JPG · Up to 20 MB</span>
-<input id="file" required type="file" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg">
+<strong id="filename">Choose files or drop them here</strong>
+<span id="size">PDF or JPG · 10 files · 20 MB each · 50 MB total</span>
+<input id="file" disabled multiple type="file" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg">
 </label>
-<label>Notes title<input id="title" required maxlength="80" placeholder="Filled from your file name"></label>
+<p id="feedback" role="status"></p><div id="queue"></div>
 </div>
 <aside>
 <section class="card publish">
@@ -51,11 +51,11 @@
 <li>Allow Contents → Read and write. Generate the token and paste it here.</li></ol>
 <p>This token can edit the entire repository. Keep it private. It is sent only to GitHub and cleared when you leave.</p></details>
 <button type="submit" id="publish" class="primary" disabled>Publish notes →</button>
-<p role="status" id="status">Loading chapters…</p>
+<progress hidden id="progress" aria-label="Publishing progress"></progress><p role="status" id="status">Loading chapters…</p>
 <p>Published files are visible to everyone.</p>
 </div></section>
 <section class="card collection"><h3>In this chapter <span id="count">0</span></h3>
-<ul id="current"></ul></section>
+<ul id="current"></ul><button id="copy" type="button" disabled>Copy chapter link</button><p id="copy-result" role="status"></p></section>
 </aside>
 </form></main>
-<script type="module" src="js/admin/notes-auth.mjs?v=2"></script></body></html>
+<script type="module" src="js/admin/notes-auth.mjs?v=3"></script></body></html>
