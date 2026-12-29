@@ -4128,10 +4128,11 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
 </style>
 <link rel="stylesheet" href="css/site-controls.css">
+<link rel="stylesheet" href="css/student-portal-v2.css?v=1">
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
-<div id="student-dashboard" class="study-desk">
+<div id="student-dashboard" class="study-desk" data-portal-ready="false">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="mp-icon-home" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z"/></symbol><symbol id="mp-icon-tests" viewBox="0 0 24 24"><path d="M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 13l2 2 5-5"/></symbol><symbol id="mp-icon-book" viewBox="0 0 24 24"><path d="M3 4q5-1 9 2 4-3 9-2v15q-5-1-9 2-4-3-9-2z M12 6v15"/></symbol><symbol id="mp-icon-chart" viewBox="0 0 24 24"><path d="M3 3v17h18 M6 15l5-5 4 2 5-7"/></symbol><symbol id="mp-icon-note" viewBox="0 0 24 24"><path d="M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4"/></symbol><symbol id="mp-icon-bell" viewBox="0 0 24 24"><path d="M4 17l2-3v-4a6 6 0 0 1 12 0v4l2 3z M10 20q2 3 4 0"/></symbol><symbol id="mp-icon-calendar" viewBox="0 0 24 24"><path d="M3 6h18v15H3z M7 3v6 M17 3v6 M3 11h18"/></symbol><symbol id="mp-icon-fees" viewBox="0 0 24 24"><path d="M3 6h18v14H3z M3 10h18 M15 16h3"/></symbol></svg>
 <div class="wrap">
 <div class="student-lms-shell mp-premium-dashboard-shell">
@@ -4139,6 +4140,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   <div class="mp-dash-brand"><div class="mp-dash-brand-icon">∑</div><div><strong>Maths <span>Pathshala</span></strong><small>Learn · Practice · Grow</small></div></div>
   <nav class="mp-dash-side-links">
     <button type="button" class="is-active" data-dash-target="dash-found-content"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-home"/></svg>Dashboard</button>
+    <button type="button" data-dash-target="mp-test-centre"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-tests"/></svg>Test Centre</button>
+    <button type="button" data-dash-target="panel-study-material"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-book"/></svg>Study Material</button>
+    <button type="button" data-dash-target="smart-doubts-student"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-note"/></svg>Ask Doubt</button>
     <button type="button" data-dash-target="panel-notices"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-bell"/></svg>Notices</button>
     <button type="button" data-dash-target="student-homework"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-note"/></svg>Homework</button>
     <button type="button" data-dash-target="panel-performance"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-chart"/></svg>Results</button>
@@ -4164,50 +4168,59 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 </div>
 </div>
-<div id="dash-found-content">
-<div class="student-focus">
+<p id="portal-load-state" role="status" aria-live="polite"></p>
+<div id="dash-found-content" style="display:none">
+<div id="portal-route-bar" hidden><h2 id="portal-route-title">Dashboard</h2><button type="button" class="portal-back" data-dash-target="dash-found-content">← Dashboard</button></div>
+<div class="student-focus" data-portal-home>
   <section class="focus-today"><svg class="focus-curve" aria-hidden="true" viewBox="0 0 140 100"><path d="M0 83h140 M70 0v100 M5 8Q70 157 135 8"/></svg><div class="desk-dateline"><h2>Today</h2><time id="desk-date"></time></div><p id="focus-task">Your learning plan</p>
     <button type="button" data-dash-target="student-homework" id="focus-open">View homework</button>
   </section>
   <section class="focus-note"><h2><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-note"/></svg>From your teacher</h2><div id="focus-notes" aria-live="polite"></div></section>
 </div>
-<section id="smart-doubts-student" style="margin:12px 0;padding:12px;border:1px solid #dce5ef;border-radius:12px;background:white"></section>
-<div id="student-portal-actions" aria-label="Student shortcuts">
+<section data-portal-section="doubts" id="smart-doubts-student" style="margin:12px 0;padding:12px;border:1px solid #dce5ef;border-radius:12px;background:white"></section>
+<div data-portal-home id="student-portal-actions" aria-label="Student shortcuts">
   <button type="button" id="cloud-exams-shortcut" data-dash-target="mp-test-centre">Tests</button>
   <button type="button" data-dash-target="panel-notices">Notices</button>
-  <button type="button" data-dash-target="panel-fees">Monthly Fees</button>
+  <button type="button" data-dash-target="panel-fees">Fees</button>
+  <button type="button" data-dash-target="panel-study-material">Study Material</button>
+  <button type="button" data-dash-target="smart-doubts-student">Ask Doubt</button>
 </div>
-<div class="student-kpi-grid">
-<button type="button" class="student-kpi kpi-clickable" data-scroll-target="panel-daily"><span>This month's attendance</span><i id="attendance-ring" aria-hidden="true"></i><strong id="dash-kpi-attendance">—</strong><small id="dash-kpi-attendance-sub">Monthly view below</small></button>
+<div class="student-kpi-grid" data-portal-home>
+<button type="button" class="student-kpi kpi-clickable" data-dash-target="panel-daily"><span>This month's attendance</span><i id="attendance-ring" aria-hidden="true"></i><strong id="dash-kpi-attendance">—</strong><small id="dash-kpi-attendance-sub">Monthly view below</small></button>
 <div class="student-kpi result-summary"><span>Latest test score</span><strong id="dash-kpi-latest-score">—</strong><small id="result-name">No result yet</small><div class="review-links"><button hidden type="button" id="result-copy">View answer copy</button><button hidden type="button" id="result-mistakes"></button><button type="button" id="result-performance" data-dash-target="panel-performance">View progress</button></div></div>
-<div class="student-kpi kpi-clickable" data-scroll-target="panel-daily"><span>Current streak</span><strong id="dash-kpi-streak">—</strong><small>Consecutive present classes</small></div>
-<div class="student-kpi kpi-clickable" data-scroll-target="panel-performance"><span>Recent test rank</span><strong id="dash-kpi-rank">—</strong><small id="dash-kpi-rank-sub">Based on the latest test</small></div>
+<button type="button" class="student-kpi kpi-clickable" data-dash-target="panel-daily"><span>Current streak</span><strong id="dash-kpi-streak">—</strong><small>Consecutive present classes</small></button>
+<button type="button" class="student-kpi kpi-clickable" data-dash-target="panel-performance"><span>Recent test rank</span><strong id="dash-kpi-rank">—</strong><small id="dash-kpi-rank-sub">Based on the latest test</small></button>
 </div>
-<section class="desk-week" aria-labelledby="desk-week-title">
+<div class="portal-quick-grid" data-portal-home aria-label="Your academic work">
+<button type="button" data-dash-target="student-homework"><span>Open homework</span><strong id="portal-open-homework">—</strong><small>›</small></button>
+<button type="button" data-dash-target="panel-study-material"><span>Chapters completed</span><strong id="portal-syllabus-total">—</strong><small>›</small></button>
+<button type="button" data-dash-target="panel-study-material"><span>Study files</span><strong id="portal-study-files">—</strong><small>›</small></button>
+</div>
+<section class="desk-week" data-portal-home aria-labelledby="desk-week-title">
   <div class="desk-week-head"><h2 id="desk-week-title">My week</h2><span id="desk-week-range"></span></div>
   <div id="desk-week-days" aria-label="Choose a day"></div>
   <div id="desk-week-agenda" aria-live="polite">Loading your schedule…</div>
 </section>
-<div class="student-main-grid">
-<div class="student-panel student-panel-wide" id="panel-notices" hidden>
+<div class="student-main-grid" data-portal>
+<div class="student-panel student-panel-wide" id="panel-notices" data-portal-section="notices">
 <div class="student-panel-head"><div><span class="panel-kicker">ANNOUNCEMENTS</span><h3>Notices &amp; Updates</h3></div></div>
 <div class="dash-notices" id="dash-notices"></div>
 <div class="mp-p3-notification-list" id="mp-p3-notifications"></div>
 </div>
-<div class="student-panel student-panel-wide mp-p2-card" id="panel-upcoming-tests">
+<div class="student-panel student-panel-wide mp-p2-card" id="panel-upcoming-tests" data-portal-section="exams">
 <div class="mp-p2-head"><div><h4>🧪 Upcoming Tests</h4><p>Scheduled for your class and batch.</p></div><span class="mp-p2-pill" id="mp-p2-test-count">0 tests</span></div>
 <div id="mp-p2-upcoming-tests"><div class="mp-p2-empty">No upcoming tests scheduled.</div></div>
 </div>
-<div class="student-panel student-panel-wide mp-p2-card" id="panel-homework">
+<div class="student-panel student-panel-wide mp-p2-card" id="panel-homework" data-portal-section="homework">
 <div id="student-homework" class="mp-p2-head"><div><h4>📝 Homework</h4><p>Assignments and due dates.</p></div><span class="mp-p2-pill" id="mp-p2-homework-count">0 active</span></div>
-<div class="mp-p2-study-plan" id="mp-p2-homework-snapshot"><div class="mp-p2-empty">No homework loaded.</div></div>
+<div class="portal-tools"><label for="portal-homework-filter">Show</label><select class="portal-filter" id="portal-homework-filter"><option value="open">Open homework</option><option value="overdue">Overdue</option><option value="done">Teacher-verified done</option><option value="all">All assignments</option></select></div><div class="portal-homework-stats" id="portal-homework-stats"></div><div class="mp-p2-study-plan" id="mp-p2-homework-snapshot"><div class="mp-p2-empty">No homework loaded.</div></div>
 </div>
-<div class="student-panel student-panel-wide mp-p2-card" id="panel-study-material">
+<div class="student-panel student-panel-wide mp-p2-card" id="panel-study-material" data-portal-section="resources">
 <div class="mp-p2-head"><div><h4>📚 Study Material</h4><p>Notes and files shared with you.</p></div><span class="mp-p2-pill" id="mp-p2-resource-count">0 files</span></div>
-<div class="mp-p2-resource-list" id="mp-p2-resources"><div class="mp-p2-empty">No study material shared yet.</div></div>
+<div class="portal-tools"><label for="portal-resource-search">Find a file</label><input type="search" id="portal-resource-search" placeholder="Search title, subject or topic"></div><div class="mp-p2-resource-list" id="mp-p2-resources"><div class="mp-p2-empty">No study material shared yet.</div></div>
 <div style="margin-top:18px;padding-top:14px;border-top:1px solid #e3e7ee"><div class="mp-p2-head"><div><h4>Syllabus progress</h4><p>Chapter coverage published by your teacher.</p></div><span class="mp-p2-pill" id="mp-academic-syllabus-percent">—</span></div><div id="mp-academic-syllabus"><div class="mp-p2-empty">No syllabus published yet.</div></div></div>
 </div>
-<div class="student-panel student-panel-wide mp-phase1-performance-intel" id="panel-performance">
+<div class="student-panel student-panel-wide mp-phase1-performance-intel" id="panel-performance" data-portal-section="progress">
 <div class="student-panel-head">
 <div><span class="panel-kicker">RESULTS</span><h3>Test Performance</h3></div>
 </div>
@@ -4236,7 +4249,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </table>
 </div>
 </div>
-<div class="student-panel student-panel-wide" id="panel-daily">
+<div class="student-panel student-panel-wide" id="panel-daily" data-portal-section="attendance">
 <div class="student-panel-head">
 <div><span class="panel-kicker">ATTENDANCE CALENDAR</span><h3>Daily Attendance</h3></div>
 </div>
@@ -4244,7 +4257,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <div class="mp-att-cal-head">
 <div class="mp-att-cal-nav">
 <button aria-label="Previous month" class="mp-att-cal-btn" id="mp-att-prev" type="button">‹</button>
-<div class="mp-att-cal-month" id="mp-att-month-label">Attendance</div>
+<div class="mp-att-cal-month" id="mp-att-month-label">Attendance</div><input class="portal-filter" id="portal-att-month" type="month" aria-label="Choose attendance month">
 <button aria-label="Next month" class="mp-att-cal-btn" id="mp-att-next" type="button">›</button>
 </div>
 <button class="mp-att-cal-btn mp-att-today-btn" id="mp-att-today" type="button">Today</button>
@@ -4257,7 +4270,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 </div>
 </div>
-<div class="student-panel" id="panel-fees">
+<div class="student-panel" id="panel-fees" data-portal-section="fees">
 <div class="student-panel-head"><div><span class="panel-kicker">FEES</span><h3>Fee Status</h3></div></div>
 <ul class="payment-history-list" id="dash-monthly-fee-list"></ul>
 </div>
@@ -4270,9 +4283,18 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 <nav class="mp-dash-mobile-nav" aria-label="Mobile dashboard navigation">
   <button type="button" class="is-active" data-dash-target="dash-found-content"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-home"/></svg><small>Home</small></button>
-  <button type="button" data-dash-target="student-homework"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-book"/></svg><small>Homework</small></button>
+  <button type="button" data-dash-target="mp-test-centre"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-tests"/></svg><small>Tests</small></button>
+  <button type="button" data-dash-target="student-homework"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-note"/></svg><small>Homework</small></button>
   <button type="button" data-dash-target="panel-performance"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-chart"/></svg><small>Progress</small></button>
+  <button type="button" id="portal-more" aria-controls="portal-more-menu" aria-expanded="false"><span aria-hidden="true">☰</span><small>More</small></button>
 </nav>
+<div id="portal-more-menu" hidden aria-label="More student sections">
+  <button type="button" data-dash-target="panel-study-material"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-book"/></svg>Study Material &amp; Syllabus</button>
+  <button type="button" data-dash-target="panel-daily"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-calendar"/></svg>Attendance</button>
+  <button type="button" data-dash-target="panel-notices"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-bell"/></svg>Notices &amp; Updates</button>
+  <button type="button" data-dash-target="panel-fees"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-fees"/></svg>Fee Status</button>
+  <button type="button" data-dash-target="smart-doubts-student"><svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-note"/></svg>Ask Doubt</button>
+</div>
 </div>
 </div>
 <header>
@@ -5196,10 +5218,11 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   })();
 </script>
 <script type="module">
+  import { mountStudentPortal, homeworkView, searchResources, singleFlight } from "./js/student/portal-v2.mjs?v=1";
   import { syllabusStats, homeworkMark, homeworkState, safeStudyUrl } from "./js/academic-management.mjs?v=1";
   import { mountSparkTests } from "./js/exams/spark-student.mjs?v=phase6-results-1";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
-  import { monthlyBillingRecords } from "./js/student/billing.mjs?v=manual-month";
+  import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
   import {renderer,watchSite,settings} from "./js/website.mjs?v=3";
   import { renderMonthlyFeeStatus } from "./js/student/fee-status.mjs";
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
@@ -5243,6 +5266,11 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
   const loginModal = document.getElementById('login-modal');
   const studentDashboard = document.getElementById('student-dashboard');
+  const portal=mountStudentPortal(studentDashboard);
+  const portalRead=singleFlight(),portalRefresh=singleFlight();
+  let portalOwner=null;
+  const portalCurrent=uid=>!!uid&&auth.currentUser?.uid===uid&&portalOwner===uid;
+  const portalState=message=>{document.getElementById('portal-load-state').textContent=message;};
   const mainSite = document.getElementById('main-site');
   const loginMsg = document.getElementById('login-msg');
   const studentLoginBtn = document.getElementById('student-login-btn');
@@ -5632,82 +5660,57 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       });
   });
 
-  let dashboardAutoRefreshTimer = null;
-
-  onAuthStateChanged(auth, async (user) => {
+  let dashboardAutoRefreshTimer=null;
+  function clearPortalSession(){
+    portal.reset();portalRead.reset();portalRefresh.reset();
+    currentStudentClass=null;currentStudentBatchName=null;
+    document.getElementById('portal-resource-search').oninput=null;document.getElementById('portal-homework-filter').onchange=null;
+    renderDailyAttendance._month=null;
+    document.getElementById('dash-found-content').style.display='none';
+    document.getElementById('dash-not-found-content').style.display='none';
+    for(const id of ['focus-notes','dash-notices','mp-p3-notifications','mp-p2-homework-snapshot','mp-p2-resources','mp-academic-syllabus','mp-p1-history','dash-monthly-fee-list','mp-att-grid','mp-att-summary','desk-week-agenda','desk-week-days'])document.getElementById(id)?.replaceChildren();
+    for(const id of ['portal-open-homework','portal-syllabus-total','portal-study-files','dash-kpi-attendance','dash-kpi-streak','dash-kpi-rank','dash-kpi-latest-score'])document.getElementById(id).textContent='—';
+    for(const id of ['notice-popup','hw-popup','test-popup'])document.getElementById(id)?.classList.remove('show');
+    document.getElementById('dash-avatar').textContent='S';document.getElementById('dash-email').textContent='';document.getElementById('dash-name').textContent='Student';
+    document.getElementById('dash-batch-highlight').textContent='';document.getElementById('dash-batch-highlight').style.display='none';
+    if(window.scoreChartInstance){window.scoreChartInstance.destroy();window.scoreChartInstance=null;}
+    cloudExams?.reset();sparkTests.reset();
+  }
+  async function refreshPortalSession(user=auth.currentUser){
+    if(!user||!portalCurrent(user.uid))return;
+    return portalRefresh.run(user.uid,async()=>{
+      if(!portalCurrent(user.uid))return;
+      const ok=await loadStudentDashboard(user.email);
+      if(ok&&portalCurrent(user.uid))await loadNotices();
+    });
+  }
+  onAuthStateChanged(auth,async user=>{
+    if(dashboardAutoRefreshTimer){clearInterval(dashboardAutoRefreshTimer);dashboardAutoRefreshTimer=null;}
+    if(portalOwner!==user?.uid){portalOwner=user?.uid||null;clearPortalSession();}
     if(user){
-      isLoggedIn = true;
-      document.body.classList.add('student-logged-in');
-      // Authenticated students see only their private learning portal.
-      mainSite.style.display = 'none';
-      studentDashboard.style.display = 'block';
-      try{
-        await loadStudentDashboard(user.email);
-        await loadNotices();
-        await loadHomework();
-      }catch(err){
-        console.error('Student dashboard load error:', err);
-        showLoginMsg('Login successful, but the dashboard could not load completely. Please tap Refresh.', 'error');
-      }
-      studentLoginBtn.textContent = 'Logout';
-      mobileLoginBtn.textContent = 'Logout';
-      window.scrollTo({top: 0, behavior: 'instant'});
-
-      // Keep the dashboard fresh without hammering Firestore.
-      // A 60-second background refresh handles changes while the page stays open;
-      // returning to the tab/app triggers an immediate refresh.
-      if(dashboardAutoRefreshTimer) clearInterval(dashboardAutoRefreshTimer);
-      let dashboardRefreshBusy = false;
-      dashboardAutoRefreshTimer = setInterval(async () => {
-        if(auth.currentUser && document.visibilityState !== 'hidden' && !dashboardRefreshBusy){
-          dashboardRefreshBusy = true;
-          try{
-            await loadStudentDashboard(auth.currentUser.email);
-            await loadNotices();
-            await loadHomework();
-          }catch(err){
-            console.warn('Dashboard auto-refresh failed:', err);
-          }finally{
-            dashboardRefreshBusy = false;
-          }
-        }
-      }, 60000);
-
-    } else {
-      if(dashboardAutoRefreshTimer){ clearInterval(dashboardAutoRefreshTimer); dashboardAutoRefreshTimer = null; }
-      document.getElementById('focus-notes').replaceChildren();
-      document.getElementById('dash-found-content').style.display='none';
-      cloudExams?.reset();
-      sparkTests.reset();
-      isLoggedIn = false;
-      document.body.classList.remove('student-logged-in');
-      studentDashboard.style.display = 'none';
-      mainSite.style.display = 'block';
-      studentLoginBtn.textContent = 'Student Login';
-      mobileLoginBtn.textContent = 'Student Login';
+      isLoggedIn=true;document.body.classList.add('student-logged-in');mainSite.style.display='none';studentDashboard.style.display='block';
+      studentLoginBtn.textContent='Logout';mobileLoginBtn.textContent='Logout';
+      portalState('Loading your dashboard…');
+      try{await refreshPortalSession(user);}catch(err){if(portalCurrent(user.uid))portalState('Could not refresh. Tap Refresh to retry.');}
+      if(!portalCurrent(user.uid))return;
+      window.scrollTo({top:0,behavior:'instant'});
+      dashboardAutoRefreshTimer=setInterval(()=>{if(portalCurrent(user.uid)&&document.visibilityState!=='hidden')void refreshPortalSession(user).catch(console.warn);},60000);
+    }else{
+      isLoggedIn=false;document.body.classList.remove('student-logged-in');studentDashboard.style.display='none';mainSite.style.display='block';
+      studentLoginBtn.textContent='Student Login';mobileLoginBtn.textContent='Student Login';portalState('');
     }
   });
-
   async function refreshDashboardOnReturn(){
-    if(!auth.currentUser || document.visibilityState === 'hidden') return;
-    try{
-      await loadStudentDashboard(auth.currentUser.email);
-      await loadNotices();
-      await loadHomework();
-    }catch(err){
-      console.warn('Dashboard return refresh failed:', err);
-    }
+    if(!auth.currentUser||document.visibilityState==='hidden')return;
+    try{await refreshPortalSession();}catch(err){console.warn('Dashboard return refresh failed:',err);}
   }
-  window.addEventListener('pageshow', refreshDashboardOnReturn);
-  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') refreshDashboardOnReturn(); });
-
-  document.getElementById('dash-refresh-btn').addEventListener('click', async () => {
-    if(auth.currentUser){
-      const btn = document.getElementById('dash-refresh-btn');
-      btn.textContent = 'Refreshing...';
-      try{ await loadStudentDashboard(auth.currentUser.email); await loadNotices(); await loadHomework(); }
-      finally{ btn.textContent = '↻ Refresh'; }
-    }
+  window.addEventListener('pageshow',refreshDashboardOnReturn);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshDashboardOnReturn();});
+  document.getElementById('dash-refresh-btn').addEventListener('click',async()=>{
+    const user=auth.currentUser,btn=document.getElementById('dash-refresh-btn');if(!user||btn.disabled)return;
+    btn.disabled=true;btn.textContent='Refreshing…';portalState('Refreshing your records…');
+    try{await refreshPortalSession(user);}catch(e){if(portalCurrent(user.uid))portalState('Refresh failed. Try again.');}
+    finally{btn.disabled=false;btn.textContent='↻ Refresh';}
   });
   function normalizeDashClass(value){
     return String(value || '').replace(/class\s*/ig,'').replace(/[^0-9a-z]/ig,'').toLowerCase();
@@ -5761,12 +5764,13 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
   async function loadNotices(){
     const box = document.getElementById('dash-notices');
+    const uid=auth.currentUser?.uid;
     try{
       if(!auth.currentUser){ box.innerHTML = ''; return; }
       const email = auth.currentUser.email.toLowerCase();
       const q = query(collection(db, "notices"), where("recipientEmails", "array-contains", email));
       const snap = await getDocs(q);
-      if(auth.currentUser?.email?.toLowerCase() !== email) return;
+      if(!portalCurrent(uid))return;
       box.innerHTML = '';
       let shown = 0;
       let latestForStudent = null;
@@ -5779,7 +5783,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       renderTeacherNotes(docs.map(d => d.data()).filter(n => n.kind === 'teacherNote' && noticeMatchesCurrentStudent(n) && (!n.showThrough || n.showThrough >= today)));
       docs.forEach(docSnap => {
         if(docSnap.data().kind === 'teacherNote') return;
-        if(shown >= 3) return;
+        if(shown >= 30) return;
         const data = docSnap.data();
         if(!noticeMatchesCurrentStudent(data)) return;
         if(!latestForStudent) latestForStudent = {id:docSnap.id,data};
@@ -5792,9 +5796,10 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
         const msg = document.createElement('div');
         msg.className = 'notice-banner-msg';
         msg.textContent = data.message || '';
-        banner.appendChild(title); banner.appendChild(msg); box.appendChild(banner);
+        banner.appendChild(title); banner.appendChild(msg); const date=data.createdAt?.toDate?.();if(date){const time=document.createElement('small');time.className='portal-note-date';time.textContent=date.toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'});banner.appendChild(time);} box.appendChild(banner);
       });
 
+      if(!shown){const empty=document.createElement('p');empty.className='mp-p2-empty';empty.textContent='No recent notices.';box.append(empty);}
       // Popup is ONLY evaluated after Firebase authentication succeeds, so logged-out visitors never see it.
       if(latestForStudent && auth.currentUser){
         const signature = auth.currentUser.email.toLowerCase() + '|' + latestForStudent.id;
@@ -5811,7 +5816,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
         }
       }
     } catch(err){
-      box.innerHTML = '';
+      if(!portalCurrent(uid))return;
+      box.textContent='Notices could not load. Tap Refresh to retry.';
       document.getElementById('focus-notes').textContent = 'Teacher notes could not load. Tap Refresh to retry.';
     }
   }
@@ -5823,44 +5829,17 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   });
 
 
-  async function loadHomework(){
-    try{
-      const email = auth.currentUser.email.toLowerCase();
-      const q = query(collection(db, "homework"), where("recipientEmails", "array-contains", email));
-      const snap = await getDocs(q);
-      if(snap.empty) return;
-      let latestDoc = null;
-      const docs = snap.docs.slice().sort((a,b) => {
-        const at = a.data().createdAt?.toMillis?.() || 0;
-        const bt = b.data().createdAt?.toMillis?.() || 0;
-        return bt - at;
-      });
-      docs.forEach(docSnap => {
-        const data = docSnap.data();
-        if(!matchesStudentTarget(data)) return;
-        if(!latestDoc){ latestDoc = docSnap; }
-      });
-
-      if(latestDoc && auth.currentUser){
-        const signature = auth.currentUser.email.toLowerCase() + '|' + latestDoc.id;
-        if(!popupAlreadyShown('homework', signature)){
-          const data = latestDoc.data();
-          document.getElementById('hw-popup-title').textContent = data.title;
-          document.getElementById('hw-popup-details').textContent = data.details;
-          // Mark before showing so dashboard refresh cannot reopen it.
-          markPopupShown('homework', signature);
-          document.getElementById('hw-popup').classList.add('show');
-          document.getElementById('hw-popup-ok').onclick = () => {
-            document.getElementById('hw-popup').classList.remove('show');
-          };
-          document.getElementById('hw-popup-close').onclick = () => {
-            document.getElementById('hw-popup').classList.remove('show');
-          };
-        }
-      }
-    } catch(err){
-      /* the homework popup is optional */
-    }
+  function showHomeworkPopup(rows,uid){
+    if(!portalCurrent(uid)||!Array.isArray(rows))return;
+    const data=rows[0];if(!data)return;
+    const signature=auth.currentUser.email.toLowerCase()+'|'+data.id;
+    if(popupAlreadyShown('homework',signature))return;
+    document.getElementById('hw-popup-title').textContent=data.title||'Homework';
+    document.getElementById('hw-popup-details').textContent=data.details||'';
+    markPopupShown('homework',signature);
+    document.getElementById('hw-popup').classList.add('show');
+    document.getElementById('hw-popup-ok').onclick=()=>document.getElementById('hw-popup').classList.remove('show');
+    document.getElementById('hw-popup-close').onclick=()=>document.getElementById('hw-popup').classList.remove('show');
   }
 
   function parsePortalDate(value){
@@ -5929,8 +5908,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const summary=document.getElementById('mp-att-summary');
     if(!grid||!label||!summary) return;
 
-    const today=new Date();
-    const todayKey=attendanceDateKey(today);
+    const todayKey=todayInIndia();
+    const today=new Date(todayKey+'T12:00:00');
     const entries={};
     (Array.isArray(log)?log:[]).forEach(e=>{
       const key=attendanceDateKey(e?.date);
@@ -5946,6 +5925,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
     const year=viewDate.getFullYear(), month=viewDate.getMonth();
     label.textContent=viewDate.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    const picker=document.getElementById('portal-att-month');if(picker){picker.value=String(year)+'-'+String(month+1).padStart(2,'0');picker.onchange=()=>{if(/^\d{4}-\d{2}$/.test(picker.value)){const [yy,mm]=picker.value.split('-').map(Number);renderDailyAttendance._month=new Date(yy,mm-1,1);renderDailyAttendance(log);}};}
     const firstDay=new Date(year,month,1).getDay();
     const days=new Date(year,month+1,0).getDate();
     let present=0,absent=0,noClass=0,unmarked=0,upcoming=0;
@@ -6062,8 +6042,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     }
   }
 
-  async function loadStudentDashboard(email){
-    document.getElementById('dash-name').innerHTML = '<span class="spinner"></span>Loading...';
+  function loadStudentDashboard(email){const user=auth.currentUser;if(!user||!portalCurrent(user.uid)||String(user.email).toLowerCase()!==String(email).toLowerCase())return Promise.resolve(false);return portalRead.run(user.uid,()=>loadStudentDashboardFor(email,user.uid));}
+  async function loadStudentDashboardFor(email,uid){
+    if(!portalCurrent(uid))return false;
     studentDashboard.style.display = 'block';
     try {
     const foundContent = document.getElementById('dash-found-content');
@@ -6077,11 +6058,13 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('Student dashboard request timed out after 8 seconds.'), { code: 'student-read-timeout' })), 8000))
     ]);
 
+    if(!portalCurrent(uid))return false;
     if(!docSnap.exists()){
+      portal.setReady(false);portalState('Student record not found.');
       foundContent.style.display='none';
       notFoundContent.style.display='block';
       document.getElementById('dash-name').textContent='Student';
-      return;
+      return false;
     }
 
     const data=docSnap.data();
@@ -6091,7 +6074,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const examShortcut = document.getElementById('cloud-exams-shortcut');
     if (examShortcut) examShortcut.textContent = cloudExamItems.some(item => item.state === 'started')
       ? 'Resume Test' : cloudExamItems.some(item => item.state === 'live') ? 'Attempt Test' : 'Tests';
-    if (auth.currentUser?.email?.toLowerCase() !== canonicalEmail) return;
+    if (!portalCurrent(uid)) return false;
     // Released online results are authoritative after re-publication.
     const onlineScores = [...(cloudExams?.scoreRows() || []), ...sparkScores];
     const onlineIds = new Set(onlineScores.map(score=>score.testId).filter(Boolean));
@@ -6133,8 +6116,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       }
     }
     const log=normalizeStudentAttendanceLog(data.attendance?.log);
-    const todayForMonth=new Date();
-    const currentMonthKey=`${todayForMonth.getFullYear()}-${String(todayForMonth.getMonth()+1).padStart(2,'0')}`;
+    const currentMonthKey=todayInIndia().slice(0,7);
     const currentMonthLog=log.filter(e=>monthKeyForDate(e.date)===currentMonthKey);
     const currentMonthPresent=currentMonthLog.filter(e=>e.status==='Present').length;
     const currentMonthCounted=currentMonthLog.filter(e=>e.status==='Present'||e.status==='Absent').length;
@@ -6186,8 +6168,14 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     renderPhase1Performance(scores, recent);
     renderStudentUpdates(data);
     studentDashboard.style.display='block';
-    try{ await refreshPhase2LearningHub(); }catch(e){ console.warn('Phase 2 learning hub refresh failed',e); }
+    portal.setReady(true);
+    try{ await refreshPhase2LearningHub(data,uid); }catch(e){ console.warn('Phase 2 learning hub refresh failed',e); }
+    if(!portalCurrent(uid))return false;
+    portalState('Updated '+new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).format(new Date())+' IST');return true;
     } catch(err) {
+      if(!portalCurrent(uid))return false;
+      if(studentDashboard.dataset.portalReady==='true'){portalState('Could not refresh. Showing last loaded records. Tap Refresh to retry.');return false;}
+      portal.setReady(false);portalState('Unable to load records. Tap Refresh to retry.');
       console.error('Student dashboard load failed:', err);
       const foundContent = document.getElementById('dash-found-content');
       const notFoundContent = document.getElementById('dash-not-found-content');
@@ -6196,7 +6184,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
         notFoundContent.style.display='block';
         notFoundContent.innerHTML = '<div class="dash-not-found"><strong>We could not load your dashboard.</strong><br><span style="font-size:12px;color:#B9C2D6;">Please refresh once. If the problem continues, contact Maths Pathshala.</span></div>';
       }
-      document.getElementById('dash-name').textContent='Student';
+      document.getElementById('dash-name').textContent='Student';return false;
     }
   }
 
@@ -6292,7 +6280,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   }
   function renderStudentUpdates(data){
     const box=document.getElementById('mp-p3-notifications'); if(!box) return;
-    const items=Array.isArray(data?.phase3?.notifications)?data.phase3.notifications.slice(0,6):[];
+    const items=Array.isArray(data?.phase3?.notifications)?data.phase3.notifications.slice(0,20):[];
     box.innerHTML=items.map(n=>`<div class="mp-p3-notification"><div class="mp-p3-notification-top"><strong>${dashEscapeHtml(n.title||'Update')}</strong><span class="mp-p3-type">${dashEscapeHtml(n.type||'Update')}</span></div><p>${dashEscapeHtml(n.message||'')}</p><small>${n.createdAt?new Date(n.createdAt).toLocaleDateString('en-GB',{day:'2-digit',month:'short'}):''}</small></div>`).join('');
   }
 
@@ -6308,8 +6296,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   }
   function mpP2DayDiff(dateValue){
     const d=mpP2ParseDate(dateValue); if(!d) return null;
-    const today=new Date(); today.setHours(0,0,0,0); d.setHours(0,0,0,0);
-    return Math.round((d-today)/86400000);
+    const day=attendanceDateKey(d),today=todayInIndia();
+    return Math.round((Date.parse(day+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);
   }
   function mpP2Countdown(dateValue){
     const n=mpP2DayDiff(dateValue); if(n===null) return '';
@@ -6395,20 +6383,25 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       }).join(''):'<div class="mp-p2-empty">No upcoming tests scheduled.</div>';
     }
 
-    const notes=Array.isArray(data?.notes)?data.notes:[];
-    const resources=notes;
-    const rc=document.getElementById('mp-p2-resource-count'); if(rc) rc.textContent=`${resources.length} file${resources.length===1?'':'s'}`;
-    const rb=document.getElementById('mp-p2-resources');
-    if(rb){
+    const notes=Array.isArray(data?.notes)?data.notes.filter(Boolean):[];
+    document.getElementById('portal-study-files').textContent=notes.length;
+    const rc=document.getElementById('mp-p2-resource-count'),rb=document.getElementById('mp-p2-resources'),search=document.getElementById('portal-resource-search');
+    function drawResources(){
+      const resources=searchResources(notes,search.value);
+      rc.textContent=resources.length+' of '+notes.length+' files';
+      if(rb){
       rb.innerHTML=resources.length?resources.map(n=>{
         const url=mpP2SafeUrl(n?.url); const title=dashEscapeHtml(n?.title||'Study Note');
         return `<div class="mp-p2-resource"><span class="mp-p2-resource-title">📄 ${title}</span><span class="mp-p2-resource-actions">${url?`<a href="${url}" target="_blank" rel="noopener noreferrer">Open</a><a href="${url}" download>Download</a>`:''}</span></div>`;
-      }).join(''):'<div class="mp-p2-empty">No assigned resources yet.</div>';
+      }).join(''):'<div class="mp-p2-empty">'+(notes.length?'No files match your search.':'No assigned resources yet.')+'</div>';
+      }
     }
+    search.oninput=drawResources;drawResources();
 
     const syllabus=syllabusStats(data.academicSyllabus);
     const syBox=document.getElementById('mp-academic-syllabus'),syPct=document.getElementById('mp-academic-syllabus-percent');
     syPct.textContent=syllabus.total?syllabus.completed+'/'+syllabus.total+' complete':'—';
+    document.getElementById('portal-syllabus-total').textContent=syllabus.total?syllabus.completed+'/'+syllabus.total:'—';
     const labels={'completed':'Completed','in-progress':'In progress','not-started':'Not started'};
     syBox.innerHTML=syllabus.total?'<progress aria-label="Syllabus completion" value="'+syllabus.completed+'" max="'+syllabus.total+'" style="width:100%;accent-color:#248351;height:12px"></progress><div class="mp-p2-resource-list">'+syllabus.chapters.map(c=>'<div class="mp-p2-resource"><span class="mp-p2-resource-title">'+dashEscapeHtml((c.subject?c.subject+' · ':'')+c.name)+'</span><span class="mp-p2-pill">'+labels[c.status]+'</span></div>').join('')+'</div>':'<div class="mp-p2-empty">No syllabus published yet.</div>';
     const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
@@ -6419,15 +6412,17 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       document.getElementById('focus-task').textContent='Due today · '+(dueToday.title||'Homework');
       focusAction.textContent='View homework';focusAction.dataset.dashTarget='student-homework';
     }
-    const hc=document.getElementById('mp-p2-homework-count');if(hc)hc.textContent=hw.length+' open · '+(homeworkItems.length-hw.length)+' done';
-    const hb=document.getElementById('mp-p2-homework-snapshot');
-    const row=h=>'<div class="mp-p2-plan-row"><div class="mp-p2-plan-icon">📝</div><div style="min-width:0"><strong>'+dashEscapeHtml(h.title||'Homework')+'</strong><span>'+dashEscapeHtml(h.dueDate?'Due '+h.dueDate:'No due date')+' · '+dashEscapeHtml(homeworkState(h,data,today))+'</span><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px;font-size:12px">'+dashEscapeHtml(h.details||'')+'</div></div></div>';
-    if(hb){
-      const done=homeworkItems.filter(h=>homeworkMark(data,h.id)==='done');
-      hb.innerHTML=(hw.length?hw.slice(0,12).map(row).join(''):'<div class="mp-p2-empty">No open homework.</div>')+(hw.length>12?'<details><summary>Show '+(hw.length-12)+' more open assignments</summary>'+hw.slice(12).map(row).join('')+'</details>':'')+(done.length?'<details><summary>Teacher-verified completed homework ('+done.length+')</summary>'+done.map(row).join('')+'</details>':'');
+    const hc=document.getElementById('mp-p2-homework-count'),hb=document.getElementById('mp-p2-homework-snapshot'),hf=document.getElementById('portal-homework-filter'),stats=document.getElementById('portal-homework-stats');
+    const row=h=>'<div class="mp-p2-plan-row"><div class="mp-p2-plan-icon">📝</div><div style="min-width:0"><strong>'+dashEscapeHtml(h.title||'Homework')+'</strong><span>'+dashEscapeHtml(h.dueDate?'Due '+h.dueDate:'No due date')+' · '+dashEscapeHtml(h.label)+'</span><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px;font-size:12px">'+dashEscapeHtml(h.details||'')+'</div></div></div>';
+    function drawHomework(){
+      if(!homeworkAvailable){hc.textContent='Unavailable';hb.textContent='Unable to load homework. Please refresh.';stats.replaceChildren();document.getElementById('portal-open-homework').textContent='—';return;}
+      const view=homeworkView(homeworkItems,data,today,hf.value);
+      hc.textContent=view.open+' open · '+view.done+' done';
+      document.getElementById('portal-open-homework').textContent=view.open;
+      stats.innerHTML='<span>'+view.open+' open</span><span class="portal-overdue">'+view.overdue+' overdue</span><span class="portal-done">'+view.done+' verified done</span>';
+      hb.innerHTML=view.rows.length?view.rows.slice(0,20).map(row).join('')+(view.rows.length>20?'<details><summary>Show '+(view.rows.length-20)+' more</summary>'+view.rows.slice(20).map(row).join('')+'</details>':''):'<div class="mp-p2-empty">No assignments match this filter.</div>';
     }
-
-    if(!homeworkAvailable){hc.textContent='Unavailable';hb.textContent='Unable to load homework. Please refresh.';}
+    hf.onchange=drawHomework;drawHomework();
     const plan=[];
     if(upcoming[0]) plan.push({icon:'🧪',title:`Prepare for ${upcoming[0].title||'your next test'}`,sub:`${mpP2Countdown(upcoming[0].date)}${upcoming[0].topic?' · Focus: '+upcoming[0].topic:''}`});
     if(hw[0]) plan.push({icon:'📝',title:`Complete ${hw[0].title||'your homework'}`,sub:hw[0].dueDate?`Due ${hw[0].dueDate}`:'No due date — keep it moving'});
@@ -6435,37 +6430,30 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const pb=document.getElementById('mp-p2-study-plan'); if(pb) pb.innerHTML=plan.map(x=>`<div class="mp-p2-plan-row"><div class="mp-p2-plan-icon">${x.icon}</div><div><strong>${dashEscapeHtml(x.title)}</strong><span>${dashEscapeHtml(x.sub)}</span></div></div>`).join('');
   }
 
-  async function refreshPhase2LearningHub(){
-    const email = auth.currentUser?.email?.toLowerCase();
-    if(!email) return;
+  async function refreshPhase2LearningHub(data,uid){
+    if(!portalCurrent(uid))return;
+    const email=auth.currentUser.email.toLowerCase();let homeworkItems=[];
     try{
-      const snap=await getDoc(doc(db,'students',email));
-      if(!snap.exists()) return;
-      const data=snap.data()||{};
-      let homeworkItems=[];
-      try{
-        const q=query(collection(db,'homework'),where('recipientEmails','array-contains',email));
-        const hs=await getDocs(q);
-        homeworkItems=hs.docs.map(d=>({...d.data(),id:d.id})).filter(matchesStudentTarget).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
-      }catch(e){ console.warn('Phase 2 homework snapshot unavailable',e); homeworkItems=null; }
-      if(auth.currentUser?.email?.toLowerCase() === email){renderPhase2LearningHub(data,homeworkItems);}
-    }catch(err){console.warn('Phase 2 learning hub unavailable',err);}
+      const q=query(collection(db,'homework'),where('recipientEmails','array-contains',email));
+      const hs=await getDocs(q);
+      if(!portalCurrent(uid))return;
+      homeworkItems=hs.docs.map(d=>({...d.data(),id:d.id})).filter(matchesStudentTarget).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+    }catch(e){console.warn('Homework snapshot unavailable',e);homeworkItems=null;}
+    if(portalCurrent(uid)){
+      renderPhase2LearningHub(data,homeworkItems);
+      if(homeworkItems)showHomeworkPopup(homeworkItems.filter(h=>homeworkMark(data,h.id)!=='done'),uid);
+    }
   }
-  window.mpRefreshPhase2LearningHub=refreshPhase2LearningHub;
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible' && auth.currentUser) refreshPhase2LearningHub();});
-
+  window.mpRefreshPhase2LearningHub=()=>refreshPortalSession();
 
   // Maths Pathshala Test Centre — reads only the signed-in student's assignedTests.
   let mpActiveTest=null, mpTestIndex=0, mpTestAnswers={}, mpTestTick=null, mpTotalRemaining=0, mpQuestionRemaining=0;
   function mpTestEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
   function mpEnsureTestCentre(){
     const root=document.getElementById('student-dashboard'); if(!root||document.getElementById('mp-test-centre'))return;
-    const nav=root.querySelector('.mp-dash-side-links');
-    if(nav){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-tests"/></svg>Test Centre';nav.insertBefore(b,nav.children[2]||null);}
-    const mobile=root.querySelector('.mp-dash-mobile-nav'); if(mobile){const b=document.createElement('button');b.type='button';b.dataset.dashTarget='mp-test-centre';b.innerHTML='<svg class="dash-line-icon" aria-hidden="true"><use href="#mp-icon-tests"/></svg><small>Tests</small>';mobile.insertBefore(b,mobile.children[1]||null);}
     const main=root.querySelector('.mp-dash-main'); if(!main)return;
     const panel=document.createElement('section');panel.id='mp-test-centre';panel.className='mp-student-test-centre';panel.innerHTML=`<div class="mp-test-head"><div><span class="mp-test-kicker">MATHS PATHSHALA · ASSESSMENTS</span><h2>Test Centre</h2><p>Attempt your assigned tests in a focused, distraction-free space.</p></div><div class="mp-test-head-icon">✦</div></div><div id="cloud-exam-portal"></div><div id="mp-test-list" class="mp-test-list"><div class="mp-test-empty">Your assigned tests will appear here.</div></div><div id="mp-test-stage" class="mp-test-stage" hidden></div>`;
-    const anchor=main.querySelector('#dash-found-content'); if(anchor)anchor.after(panel);else main.appendChild(panel);
+    const anchor=main.querySelector('#dash-found-content'); if(anchor)anchor.after(panel);else main.appendChild(panel);portal.sync();
   }
   function mpRenderAssignedTests(tests, scores=[]){
     mpEnsureTestCentre(); const list=document.getElementById('mp-test-list'); if(!list)return;
@@ -6579,33 +6567,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
 
 
-<script id="mp-premium-dashboard-navigation">
-(function(){
-  const root=document.getElementById('student-dashboard');
-  if(!root || root.dataset.premiumNavReady==='1') return;
-  root.dataset.premiumNavReady='1';
-  root.addEventListener('click',function(event){
-    const button=event.target.closest('[data-dash-target]');
-    if(!button || !root.contains(button)) return;
-    const targetId=button.getAttribute('data-dash-target');
-    const target=document.getElementById(targetId);
-    if(!target) return;
-    if(target.matches('.spark-review-card')){
-      target.closest('.spark-tests')?.dispatchEvent(new Event('mp-show-results'));
-      const filter = target.querySelector('.mistakes-filter');
-      if(filter){
-        filter.checked = button.id === 'result-mistakes';
-        filter.dispatchEvent(new Event('change'));
-      }
-      const details = target.querySelector('details');
-      details.open = true;
-      details.querySelector('summary').focus({preventScroll:true});
-    }
-    target.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
-    root.querySelectorAll('.mp-dash-side-links button,.mp-dash-mobile-nav button').forEach(item=>item.classList.toggle('is-active',item.getAttribute('data-dash-target')===targetId));
-  });
-})();
-</script>
+
 
 
 
@@ -6640,16 +6602,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   }, true);
 })();
 </script>
-<script id="mp-notices-panel">
-(function(){
-  var panel=document.getElementById('panel-notices'); if(!panel) return;
-  var a=document.getElementById('dash-notices'), b=document.getElementById('mp-p3-notifications');
-  var links=document.querySelectorAll('[data-dash-target="panel-notices"]');
-  function sync(){ var has=!!((a&&a.children.length)||(b&&b.children.length)); panel.hidden=!has; links.forEach(function(x){ x.hidden=!has; }); }
-  if(window.MutationObserver){ var mo=new MutationObserver(sync); [a,b].forEach(function(el){ if(el) mo.observe(el,{childList:true}); }); }
-  sync();
-})();
-</script>
+
 <script id="mp-a11y-sync">
 (function(){
   var btn=document.getElementById('hamburger-btn'), menu=document.getElementById('mobile-menu');

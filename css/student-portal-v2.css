@@ -1,0 +1,60 @@
+/* Student Portal 2.0 — scoped to signed-in portal; public site unaffected. */
+#student-dashboard .mp-portal-inactive,#student-dashboard #portal-route-bar[hidden],#student-dashboard #portal-more-menu[hidden]{display:none!important}
+body.student-logged-in #student-dashboard.study-desk{--ink:#142743;--paper:#f5f7fb;--gold:#dca343;background:var(--paper)!important;color:var(--ink)}
+body.student-logged-in #student-dashboard.study-desk .mp-dash-main{background:var(--paper)!important;min-width:0}
+body.student-logged-in #student-dashboard.study-desk .mp-dash-sidebar{background:linear-gradient(170deg,#101e36,#1c365b)!important}
+body.student-logged-in #student-dashboard.study-desk .student-lms-topbar{border:1px solid #dfe5ee!important;box-shadow:none!important}
+body.student-logged-in #student-dashboard.study-desk .student-hero-card{padding:18px 0!important;margin:0 0 8px!important}
+body.student-logged-in #student-dashboard.study-desk .dash-welcome,body.student-logged-in #student-dashboard.study-desk .dash-welcome span{color:#142743!important}
+#student-dashboard.study-desk .focus-today{background:linear-gradient(130deg,#152744,#284c73);border-radius:18px}
+#student-dashboard.study-desk #focus-task{font-family:inherit;font-size:clamp(1.25rem,2.3vw,1.9rem);font-weight:700;letter-spacing:-.02em}
+#student-dashboard.study-desk #focus-open{background:#ffdf9d;color:#253858;border-radius:10px}
+#student-dashboard.study-desk .focus-note{background:#fff8e9;border-color:#ead5ae;box-shadow:inset 4px 0 #dca343;border-radius:18px}
+#student-dashboard.study-desk .focus-note h2,#student-dashboard.study-desk .desk-week h2{font-family:inherit;font-size:1.1rem}
+body.student-logged-in #student-dashboard.study-desk .student-kpi{border:1px solid #dfe5ee!important;border-radius:14px!important;background:#fff!important}
+body.student-logged-in #student-dashboard.study-desk .student-kpi:first-child{background:#edf8f3!important;border-color:#d3e9dc!important}
+body.student-logged-in #student-dashboard.study-desk .student-kpi:nth-child(2){background:#f0f5ff!important;border-color:#d8e3f7!important}
+#student-dashboard #portal-route-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 16px;scroll-margin-top:16px}
+#student-dashboard #portal-route-title{font-size:clamp(1.35rem,3vw,1.9rem);font-weight:750;margin:0;color:#142743}
+#student-dashboard .portal-back,#student-dashboard .portal-filter,#student-dashboard #portal-resource-search{font:inherit;font-size:.85rem;border:1px solid #ccd7e5;background:#fff;color:#183151;border-radius:10px;padding:10px 12px;min-height:42px}
+#student-dashboard .portal-back{cursor:pointer;font-weight:700}
+#student-dashboard .portal-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+#student-dashboard .portal-tools label{font-size:.82rem;font-weight:650;color:#293d59}
+#student-dashboard .portal-tools input,#student-dashboard .portal-tools select{flex:1;min-width:0;max-width:380px}
+#student-dashboard .portal-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+#student-dashboard .portal-quick-grid button{display:grid;grid-template-columns:1fr auto;gap:5px;align-items:center;text-align:left;min-width:0;padding:14px;border:1px solid #dfe5ee;border-radius:14px;background:#fff;color:#182d4b;cursor:pointer;font:inherit}
+#student-dashboard .portal-quick-grid button span{font-size:.78rem;font-weight:650;overflow-wrap:anywhere}
+#student-dashboard .portal-quick-grid button strong{grid-column:1;font-size:1.3rem;font-variant-numeric:tabular-nums}
+#student-dashboard .portal-quick-grid button small{grid-row:1/3;grid-column:2;color:#536d8d;font-size:1.1rem}
+#student-dashboard #portal-load-state{font-size:12px;color:#52647e;margin:6px 0 10px;min-height:1em}
+#student-dashboard .portal-homework-stats{display:flex;gap:8px;flex-wrap:wrap}
+#student-dashboard .portal-homework-stats span{padding:5px 9px;background:#edf3fc;color:#28456f;border-radius:8px;font-size:12px}
+#student-dashboard .portal-homework-stats .portal-overdue{background:#fff0e4;color:#864b1b}
+#student-dashboard .portal-homework-stats .portal-done{background:#eaf6ed;color:#286345}
+#student-dashboard .portal-note-date{display:block;font-size:11px;color:#596b84;margin-top:5px}
+#student-dashboard #portal-more-menu{display:none}
+#student-dashboard .student-main-grid[data-portal] .student-panel{grid-column:1/-1!important;min-width:0}
+#student-dashboard .mp-p2-plan-row{overflow-wrap:anywhere}
+#student-dashboard .mp-p2-resource-title{min-width:0;overflow-wrap:anywhere}
+#student-dashboard.study-desk :is(button,a,input,select):focus-visible{outline:2px solid #be8b30;outline-offset:3px}
+#student-dashboard[data-portal-ready="false"] .mp-dash-mobile-nav,#student-dashboard[data-portal-ready="false"] .mp-dash-side-links{visibility:hidden}
+#student-dashboard .mp-dash-side-links button:disabled,#student-dashboard .mp-dash-mobile-nav button:disabled{opacity:.6}
+@media(max-width:599px){
+ body.student-logged-in #student-dashboard .mp-dash-mobile-nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
+ body.student-logged-in #student-dashboard .mp-dash-mobile-nav button{min-height:44px!important}
+ body.student-logged-in #student-dashboard #portal-more-menu:not([hidden]){display:grid!important;position:fixed;z-index:9999;bottom:calc(79px + env(safe-area-inset-bottom));right:10px;left:10px;background:white;border:1px solid #dfe5ef;border-radius:16px;padding:10px;box-shadow:0 12px 45px #15274430;gap:4px}
+ #student-dashboard #portal-more-menu button{display:flex;align-items:center;gap:10px;background:#fff;border:0;border-radius:9px;padding:12px;color:#243a58;font:inherit;text-align:left;cursor:pointer}
+ #student-dashboard #portal-more-menu button.is-active{background:#eaf0fb;color:#173b60}
+ #student-dashboard .portal-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #student-dashboard .portal-quick-grid button{padding:12px}
+ #student-dashboard .portal-quick-grid button:last-child{grid-column:1/-1}
+ #student-dashboard .student-brand-lockup span{display:none!important}
+ #student-dashboard #portal-route-bar{margin-top:4px}
+ #student-dashboard .portal-tools{align-items:stretch}
+ #student-dashboard .mp-dash-main{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+}
+@media(prefers-reduced-motion:reduce){#student-dashboard *{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+#student-dashboard .mp-att-cal-nav{flex-wrap:wrap;min-width:0}
+#student-dashboard #portal-att-month{max-width:100%;width:auto;min-height:36px;padding:6px 8px}
+@media(max-width:599px){#student-dashboard #portal-att-month{flex:1 1 100%}}
