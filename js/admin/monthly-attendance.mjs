@@ -1,18 +1,6 @@
 // Monthly attendance reports are derived from saved records only (no writes).
-export function attendanceStats(log, month='') {
-  const seen=new Set(); let present=0, absent=0, noClass=0;
-  for (const entry of Array.isArray(log)?log:[]) {
-    const date=String(entry?.date||'');
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || (month && date.slice(0,7)!==month) || seen.has(date)) continue;
-    if(!['Present','Absent','No Class'].includes(entry.status)) continue;
-    seen.add(date);
-    if(entry.status==='Present') present++;
-    else if(entry.status==='Absent') absent++;
-    else noClass++;
-  }
-  const total=present+absent;
-  return {present,absent,noClass,total,percent:total?present/total*100:null,low:total>0&&present*4<total*3};
-}
+import {attendanceSummary} from '../records-integration.mjs?v=1';
+export const attendanceStats=attendanceSummary;
 export function formatPercent(value) {
   if(value===null) return 'No data';
   if(value<75 && value>=74.95) return '<75%';
