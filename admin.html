@@ -580,7 +580,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       </div>
       <div class="admission-toolbar">
         <div style="font-size:12px;color:var(--muted);" id="admissions-summary">Loading applications…</div>
-        <select class="admission-status" id="form-filter" aria-label="Enquiry type"><option value="">All forms</option><option value="admission">Admissions</option><option value="query">Questions</option><option value="test">Test registrations</option></select>
+        <select class="admission-status" id="form-filter" aria-label="Enquiry type"><option value="">All forms</option><option value="admission">Admissions</option><option value="query">Questions</option><option value="test">Test registrations</option><option value="custom">Custom forms · all</option></select>
         <select class="admission-status" id="admission-filter">
           <option value="Active">Active enquiries</option><option value="All">All active statuses</option><option value="New">New</option><option value="Contacted">Contacted</option><option value="Discussion / Demo">Discussion / Demo</option><option value="Selected">Selected</option><option value="Enrolled">Enrolled</option><option value="Closed">Closed</option><option value="Archived">Archived</option>
         </select>
@@ -3796,7 +3796,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     ['studentName','Student'],['dob','Date of Birth'],['className','Class'],['serviceName','Programme name'],['serviceMode','Service'],['programme','Programme'],['school','School'],['city','City / Area'],
     ['parentName','Parent / Guardian'],['relationship','Relationship'],['parentPhone','Parent Mobile'],['whatsapp','WhatsApp'],['parentEmail','Email'],
     ['preferredBatch','Preferred Batch'],['preferredTiming','Preferred Timing'],['homeSubjects','Home Tuition Subjects'],['homeArea','Home Tuition Area'],['homeDays','Home Tuition Days'],['homeTiming','Home Tuition Timing'],['homeRequirement','Home Tuition Requirement'],['goal','Academic Goal'],['previousResult','Previous Result'],
-    ['previousCoaching','Previous Coaching'],['concern','Question'],['source','Form']
+    ['previousCoaching','Previous Coaching'],['concern','Question / Answers'],['source','Form category'],['serviceId','Form reference']
   ];
   function admissionStatusOptions(current){
     return ['New','Contacted','Discussion / Demo','Selected','Enrolled','Closed'].map(x=>`<option value="${escapeHtml(x)}" ${x===current?'selected':''}>${escapeHtml(x)}</option>`).join('');
@@ -3804,9 +3804,17 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   function renderAdmissions(){
     const box=document.getElementById('admissions-list'); if(!box) return;
     const filter=document.getElementById('admission-filter')?.value || 'Active';
-    const type=document.getElementById('form-filter').value;
+    const typeSelect=document.getElementById('form-filter'),prior=typeSelect.value;
+    const isCustom=a=>/^custom-[0-9a-f-]{36}$/.test(String(a.serviceId||''));
+    const customForms=new Map(admissionsCache.filter(isCustom).map(a=>[a.serviceId,a.serviceName||a.programme||'Custom form']));
+    for(const opt of [...typeSelect.options])if(opt.dataset.custom==='true')opt.remove();
+    for(const [id,title] of customForms){const opt=new Option(title,id);opt.dataset.custom='true';typeSelect.add(opt);}
+    if([...typeSelect.options].some(opt=>opt.value===prior))typeSelect.value=prior;
+    const type=typeSelect.value;
     const list=admissionsCache.filter(a=>{
-      if(type && (a.formType||'admission')!==type)return false;
+      if(type==='custom'&&!isCustom(a))return false;
+      if(type.startsWith('custom-')&&a.serviceId!==type)return false;
+      if(type&&!type.startsWith('custom')&&(isCustom(a)||(a.formType||'admission')!==type))return false;
       const archived=!!a.archived || String(a.status||'')==='Archived';
       if(filter==='Active') return !archived;
       if(filter==='All') return !archived;

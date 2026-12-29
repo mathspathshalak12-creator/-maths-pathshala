@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Website Manager · Maths Pathshala</title><link rel="stylesheet" href="css/manager.css"></head>
+<title>Website Manager · Maths Pathshala</title><link rel="stylesheet" href="css/manager.css?v=3"></head>
 <body>
 <header><div><strong><b>∑</b> Maths Pathshala</strong><a href="admin.html">← Admin</a></div></header>
 <div id="access"><h1>Website Manager</h1><p id="session">Checking login…</p><a href="admin.html">Open admin login →</a></div>
 <main hidden>
 <div class="heading"><div><small>PUBLIC WEBSITE</small><h1>Website Manager</h1></div><a href="./" target="_blank" rel="noopener">Open site ↗</a></div>
-<nav><button data-tab="pages">Homepage</button><button data-tab="services">Services</button><button data-tab="forms">Forms & test</button><button data-tab="activities">Activities</button></nav>
+<nav><button data-tab="pages">Homepage</button><button data-tab="services">Services</button><button data-tab="forms">Forms & test</button><button data-tab="builder">Form Builder</button><button data-tab="order">Section Order</button><button data-tab="history">Version History</button><button data-tab="activities">Activities</button></nav>
 <section id="pages">
 <div class="flex"><h2>Edit website</h2><select id="area" aria-label="Select website section"></select></div>
 <div id="page"></div>
@@ -14,10 +14,14 @@
 <section id="services" hidden><h2>Services</h2><p>The service list controls programme cards and admission choices. Review related text in other sections when you change a service.</p>
 <div id="programmes"></div><button id="add-service">+ Add service</button></section>
 <section id="forms" hidden><h2>Forms & admission test</h2><p>Times use IST. Empty dates mean no time limit. Responses appear in Admin → Admissions. Test links are public and must have their own access controls.</p><div id="switches"></div></section>
+<section id="builder" hidden><div class="flex"><h2>Custom Form Builder</h2><button id="add-custom-form" type="button">+ Create form</button></div><p>Create a form for demo classes, scholarship test registration, feedback or student enquiries. Configure questions, availability and a homepage link. Responses appear in Admin → Admissions → Custom forms. A new form is disabled until you enable and publish it.</p><div id="custom-forms"></div></section>
+<section id="order" hidden><h2>Homepage Section Order</h2><p>Move sections up or down in the public website. The hero, navigation, fixed announcements and footer remain in their original positions. Preview before publishing.</p><div id="section-order"></div></section>
+<section id="history" hidden><h2>Version History</h2><p>Load a previously published website version as a new draft, review it, then publish only if you want to restore it. The last server version is available with Load previous below. Up to three older versions are saved on this browser.</p><p id="history-status" role="status"></p><label>Local versions<select id="local-version"></select></label><button type="button" id="load-local-version">Load version as draft</button></section>
 <section id="activities" hidden><h2>Activities & announcements</h2><p>Add a workshop, weekly quiz, doubt class or demo day. Cards appear below the hero and can link to a public page.</p><div id="banner"></div><div id="cards"></div><button id="add-block">+ Add activity</button></section>
 <footer><div><p role="status" id="state"></p><div class="actions">
 <button id="discard">Reset draft</button><button id="restore">Load previous</button><button id="preview">Preview</button><button id="publish">Publish changes</button>
 </div></div></footer>
 </main>
-<dialog><div class="flex"><strong>Homepage preview · links inactive</strong><button id="close">Close</button></div><iframe title="Draft homepage" sandbox="allow-same-origin"></iframe></dialog>
-<script type="module" src="js/admin/manager-auth.mjs"></script></body></html>
+<dialog id="homepage-preview"><div class="flex"><strong>Homepage preview · links inactive</strong><button id="close">Close</button></div><iframe title="Draft homepage" sandbox="allow-same-origin"></iframe></dialog>
+<dialog id="form-preview-dialog"><div class="flex"><strong>Form preview · not a live form</strong><button type="button" id="close-form-preview">Close</button></div><h2 id="form-preview-title"></h2><p id="form-preview-description"></p><div class="grid"><label>Student name *<input disabled></label><label>Class *<select disabled><option>Select class</option></select></label><label>Parent / guardian name *<input disabled></label><label>Parent WhatsApp *<input disabled placeholder="10 digits"></label></div><div id="form-preview-questions" class="grid"></div><button disabled type="button">Submit · preview only</button></dialog>
+<script type="module" src="js/admin/manager-auth.mjs?v=3"></script></body></html>

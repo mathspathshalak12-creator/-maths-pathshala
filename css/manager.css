@@ -48,3 +48,14 @@ button{padding:10px 6px;font-size:13px}
 article{padding:12px}
 #state{font-size:12px}
 }
+
+#form-preview-dialog{height:auto;max-height:90dvh;overflow:auto;width:min(720px,96%)}
+#form-preview-dialog h2{margin-top:16px}
+#form-preview-dialog input:disabled,#form-preview-dialog select:disabled,#form-preview-dialog textarea:disabled{opacity:1;background:#f4f7f6}
+.custom-question-list{display:grid;gap:12px}
+.custom-question{background:white;border:1px solid #dce8e7;border-radius:12px;padding:14px;margin:6px 0}
+.order-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #dce8e7;padding:12px 0}
+.order-row strong{min-width:0}
+.order-row .actions{width:auto;display:flex;flex-shrink:0}
+#custom-forms article .flex h3{overflow-wrap:anywhere;min-width:0}
+@media(max-width:560px){.order-row{align-items:flex-start}.order-row .actions{display:grid;grid-template-columns:1fr;gap:4px}}

@@ -24,7 +24,7 @@ onAuthStateChanged(getAuth(app),async user=>{
   }
   active=true;
   try {
-    const [{mount},snapshot,response]=await Promise.all([import('./manager.mjs'),getDocFromServer(ref),fetch('index.html',{cache:'no-store'})]);
+    const [{mount},snapshot,response]=await Promise.all([import('./manager.mjs?v=3'),getDocFromServer(ref),fetch('index.html',{cache:'no-store'})]);
     if(!response.ok) throw Error('Homepage could not load.');
     const read=s=>s.exists()?s.data():{};
     await mount(await response.text(),read(snapshot), (version,draft,previous)=>
