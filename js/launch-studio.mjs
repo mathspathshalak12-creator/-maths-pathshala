@@ -4,7 +4,12 @@ export const MAX_LAUNCHES=32;
 export const LAUNCH_CATEGORIES=['New batch','Home tuition','Test series','Scholarship test','Crash course','Demo class','Study material','Other'];
 export const LAUNCH_STATUSES=['draft','published','archived'];
 export const newLaunch=id=>({id,sourceType:'standalone',sourceId:'',category:'New batch',status:'draft',title:'',summary:'',details:'',imageUrl:'',videoUrl:'',className:'',subjects:'',fee:'',priority:5,featured:true,popup:true,alert:false,notification:true,start:'',end:'',registrationStart:'',registrationEnd:'',countdownAt:'',waitlist:true,preRegistration:false,registration:'admission',buttonText:'Register now'});
-export const launchDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)?Date.parse(value+'+05:30'):NaN;
+export function launchDate(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return NaN;
+ const ms=Date.parse(value+'+05:30');
+ if(!Number.isFinite(ms)||new Date(ms+19800000).toISOString().slice(0,16)!==value)return NaN;
+ return ms;
+}
 export const launchList=raw=>Array.isArray(raw)?raw.filter(x=>x&&typeof x==='object'&&typeof x.id==='string'):[];
 // The siteSettings document is public-readable. Never include local drafts or
 // archived campaigns in that document, even when other website edits are published.
@@ -28,7 +33,7 @@ export function countdownParts(value,now=Date.now()){
 export function batchSeatState(batch,stats){
  if(!batch)return {known:false};
  const capacity=Number(batch.capacity)>0?Number(batch.capacity):7;
- const match=stats?.find(x=>x.id===batch.id);
+ const match=Array.isArray(stats)?stats.find(x=>x?.id===batch.id):null;
  if(!match||typeof match.filled!=='number'||!Number.isInteger(match.filled)||match.filled<0)return {known:false,capacity};
  return {known:true,capacity,filled:match.filled,remaining:Math.max(0,capacity-match.filled),full:match.filled>=capacity};
 }
