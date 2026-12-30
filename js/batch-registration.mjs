@@ -1,6 +1,6 @@
-import {settings,available,live} from './website.mjs?v=5';
+import {settings,available,live} from './website.mjs?v=6';
 import {withLaunchReference} from './launch-attribution.mjs?v=1';
-import {verifiedSeat,campaignMode} from './launch-automation.mjs?v=1';
+import {verifiedSeat,campaignMode} from './launch-automation.mjs?v=2';
 
 export function batchSubjects(grade){
  const cls=String(grade??'').trim().replace(/^class\s*/i,'');
@@ -46,6 +46,7 @@ export function mountBatchRegistration({db,doc,getDocFromServer,addDoc,collectio
  let displayed=null,finished=false,busy=false;
  async function read(){
   const [form,stats]=await Promise.all([getDocFromServer(doc(db,'siteSettings','services')),getDocFromServer(doc(db,'stats','public'))]);
+  if(form.metadata?.fromCache||form.metadata?.hasPendingWrites||stats.metadata?.fromCache||stats.metadata?.hasPendingWrites)throw Error('Unable to verify current availability. Please refresh.');
   return {...resolveBatchRegistration(form.exists()?form.data():{},stats.exists()?stats.data():{},batchId,Date.now(),launchId),channel};
  }
  function render(context){
