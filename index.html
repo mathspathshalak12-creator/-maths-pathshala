@@ -4135,6 +4135,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <script defer src="js/public-release.js?v=1"></script>
 <script defer src="js/homepage-v3.js?v=4" data-public-release="true"></script>
 <link rel="stylesheet" href="css/performance-v3.css?v=1">
+<link rel="stylesheet" href="css/student-premium.css?v=1">
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -4177,6 +4178,12 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <p id="portal-load-state" role="status" aria-live="polite"></p>
 <div id="dash-found-content" style="display:none">
 <div id="portal-route-bar" hidden><h2 id="portal-route-title">Dashboard</h2><button type="button" class="portal-back" data-dash-target="dash-found-content">← Dashboard</button></div>
+<div class="student-kpi-grid" data-portal-home>
+<button type="button" class="student-kpi kpi-clickable" data-dash-target="panel-daily"><span>This month's attendance</span><i id="attendance-ring" aria-hidden="true"></i><strong id="dash-kpi-attendance">—</strong><small id="dash-kpi-attendance-sub">Monthly view below</small></button>
+<div class="student-kpi result-summary"><svg class="mp-kpi-icon" aria-hidden="true"><use href="#mp-icon-tests"/></svg><span>Latest test score</span><strong id="dash-kpi-latest-score">—</strong><small id="result-name">No result yet</small><div class="review-links"><button hidden type="button" id="result-copy">View answer copy</button><button hidden type="button" id="result-mistakes"></button><button type="button" id="result-performance" data-dash-target="panel-performance">View progress</button></div></div>
+<button type="button" class="student-kpi kpi-clickable" data-dash-target="panel-daily"><svg class="mp-kpi-icon" aria-hidden="true"><use href="#mp-icon-calendar"/></svg><span>Current streak</span><strong id="dash-kpi-streak">—</strong><small>Consecutive present classes</small></button>
+<button type="button" class="student-kpi kpi-clickable" data-dash-target="panel-performance"><svg class="mp-kpi-icon" aria-hidden="true"><use href="#mp-icon-chart"/></svg><span>Recent test rank</span><strong id="dash-kpi-rank">—</strong><small id="dash-kpi-rank-sub">Based on the latest test</small></button>
+</div>
 <div class="student-focus" data-portal-home>
   <section class="focus-today"><svg class="focus-curve" aria-hidden="true" viewBox="0 0 140 100"><path d="M0 83h140 M70 0v100 M5 8Q70 157 135 8"/></svg><div class="desk-dateline"><h2>Today</h2><time id="desk-date"></time></div><p id="focus-task">Your learning plan</p>
     <button type="button" data-dash-target="student-homework" id="focus-open">View homework</button>
@@ -4191,17 +4198,12 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   <button type="button" data-dash-target="panel-study-material">Study Material</button>
   <button type="button" data-dash-target="smart-doubts-student">Ask Doubt</button>
 </div>
-<div class="student-kpi-grid" data-portal-home>
-<button type="button" class="student-kpi kpi-clickable" data-dash-target="panel-daily"><span>This month's attendance</span><i id="attendance-ring" aria-hidden="true"></i><strong id="dash-kpi-attendance">—</strong><small id="dash-kpi-attendance-sub">Monthly view below</small></button>
-<div class="student-kpi result-summary"><span>Latest test score</span><strong id="dash-kpi-latest-score">—</strong><small id="result-name">No result yet</small><div class="review-links"><button hidden type="button" id="result-copy">View answer copy</button><button hidden type="button" id="result-mistakes"></button><button type="button" id="result-performance" data-dash-target="panel-performance">View progress</button></div></div>
-<button type="button" class="student-kpi kpi-clickable" data-dash-target="panel-daily"><span>Current streak</span><strong id="dash-kpi-streak">—</strong><small>Consecutive present classes</small></button>
-<button type="button" class="student-kpi kpi-clickable" data-dash-target="panel-performance"><span>Recent test rank</span><strong id="dash-kpi-rank">—</strong><small id="dash-kpi-rank-sub">Based on the latest test</small></button>
-</div>
 <div class="portal-quick-grid" data-portal-home aria-label="Your academic work">
 <button type="button" data-dash-target="student-homework"><span>Open homework</span><strong id="portal-open-homework">—</strong><small>›</small></button>
 <button type="button" data-dash-target="panel-study-material"><span>Chapters completed</span><strong id="portal-syllabus-total">—</strong><small>›</small></button>
 <button type="button" data-dash-target="panel-study-material"><span>Study files</span><strong id="portal-study-files">—</strong><small>›</small></button>
 </div>
+<div class="mp-premium-insights" data-portal-home>
 <section id="mp-v4-monthly" data-portal-home aria-labelledby="mp-v4-monthly-title">
   <div class="mpv4-head"><div><h2 id="mp-v4-monthly-title">Your monthly progress</h2><p>Attendance and scores from your saved records.</p></div><label>Period <select id="mp-v4-range"><option value="3">Last 3 months</option><option value="6" selected>Last 6 months</option></select></label></div>
   <div id="mp-v4-monthly-plot"></div>
@@ -4212,6 +4214,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   <div id="desk-week-days" aria-label="Choose a day"></div>
   <div id="desk-week-agenda" aria-live="polite">Loading your schedule…</div>
 </section>
+</div>
 <div class="student-main-grid" data-portal>
 <div class="student-panel student-panel-wide" id="panel-notices" data-portal-section="notices">
 <div class="student-panel-head"><div><span class="panel-kicker">ANNOUNCEMENTS</span><h3>Notices &amp; Updates</h3></div></div>
