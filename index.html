@@ -51,7 +51,7 @@
 <meta content="Maths Pathshala | Offline Coaching &amp; Online Live Classes" name="twitter:title"/>
 <meta content="Focused offline coaching in Kalyanpur and online live classes for Class 9–10 PCM and Class 11–12 Mathematics. Home tuition also available on request." name="twitter:description"/>
 <meta content="https://mathspathshalak12-creator.github.io/-maths-pathshala/banner.png" name="twitter:image"/>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" defer></script>
+
 <link href="manifest.json" rel="manifest"/>
 <link href="icon-192.png" rel="icon" type="image/png"/>
 <meta content="#0B1E3D" name="theme-color"/>
@@ -4135,7 +4135,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <link rel="stylesheet" href="css/exam-v3.css?v=1">
 <script defer src="js/design-preview.js?v=1" data-surface="website"></script>
 <script defer src="js/public-release.js?v=1"></script>
-<script defer src="js/homepage-v3.js?v=3" data-public-release="true"></script>
+<script defer src="js/homepage-v3.js?v=4" data-public-release="true"></script>
+<link rel="stylesheet" href="css/performance-v3.css?v=1">
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -5230,6 +5231,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   })();
 </script>
 <script type="module">
+  import { shareInFlight, withDeadline, loadChart } from "./js/performance.mjs?v=1";
   import { mountStudentPortal, homeworkView, searchResources, singleFlight } from "./js/student/portal-v2.mjs?v=3";
   import { mountVisualProgress } from "./js/student/visual-progress.mjs?v=1";
   import { syllabusStats, homeworkMark, homeworkState, safeStudyUrl, matchesAcademicTarget, homeworkRecipient } from "./js/academic-management.mjs?v=2";
@@ -5283,7 +5285,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   const portal=mountStudentPortal(studentDashboard);
   const visualProgress=mountVisualProgress(studentDashboard);
   const portalRead=singleFlight(),portalRefresh=singleFlight();
-  let portalOwner=null;
+  let portalOwner=null, scoreChartGeneration=0;
   const portalCurrent=uid=>!!uid&&auth.currentUser?.uid===uid&&portalOwner===uid;
   const portalState=message=>{document.getElementById('portal-load-state').textContent=message;};
   const mainSite = document.getElementById('main-site');
@@ -5324,11 +5326,12 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     sessionStorage.setItem(popupSessionKey(type, signature), '1');
   }
 
+  const readPublicStats=shareInFlight(()=>getDoc(doc(db,"stats","public")));
   async function loadSeatsDisplay(){
     const popup=document.getElementById('seats-popup');
     if(!popup) return;
     try{
-      const snap=await getDoc(doc(db,'stats','public'));
+      const snap=await readPublicStats();
       const batchStats=snap.exists()?(snap.data().batchStats||[]):[];
       const launch=batchStats.find(b=>b.launchActive);
       const launchSignature=[launch?.class||'',launch?.name||'',launch?.launchTitle||'',launch?.launchPrice||launch?.baseFee||''].join('|');
@@ -5348,6 +5351,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       // Mark immediately before the delayed open, preventing duplicate async calls and reload repeats.
       markPopupShown('launch', launchSignature);
       setTimeout(()=>{
+        if(document.body.classList.contains('student-logged-in')||popup.hasAttribute('data-site-off'))return;
         popup.classList.add('show');
         popup.setAttribute('aria-hidden','false');
       }, 1400);
@@ -5424,14 +5428,14 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       // Public cache — this is the primary source so the public page never
       // depends on an admin-only Firestore document.
       try{
-        const publicSnap=await getDoc(doc(db,'stats','public'));
+        const publicSnap=await readPublicStats();
         if(publicSnap.exists()) videos=collectVideos(publicSnap.data());
       }catch(e){ console.warn('Public YouTube cache read failed:',e); }
 
       // Compatibility with older public-cache shapes.
       if(!videos.length){
         try{
-          const snap=await getDoc(doc(db,'siteSettings','youtube'));
+          const snap=await withDeadline(()=>getDoc(doc(db,'siteSettings','youtube')));
           if(snap.exists()) videos=collectVideos(snap.data());
         }catch(e){ console.warn('YouTube settings read unavailable:',e); }
       }
@@ -5465,12 +5469,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     // Firestore can occasionally remain pending because of network/rules issues.
     let batchStats = [];
     try{
-      const snap = await Promise.race([
-        getDoc(doc(db, "stats", "public")),
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Batch data request timed out')), 7000)
-        )
-      ]);
+      const snap = await readPublicStats();
       if(snap && snap.exists()) batchStats = snap.data().batchStats || [];
     } catch(err){
       console.warn('Public batch data unavailable:', err);
@@ -5532,48 +5531,10 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   loadBatchCardsGrid();
   loadSeatsDisplay();
 
-  // Scroll-reveal: fade + slide up cards/sections as they enter the viewport
-  document.querySelectorAll('.service-card, .prog-card, .why-item, .t-card, .price-card, .batch-card, .class-detail, .tutor-card, .student-panel, .student-kpi').forEach(el => el.classList.add('reveal'));
-  const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry, idx) => {
-      if(entry.isIntersecting){
-        setTimeout(() => entry.target.classList.add('in-view'), (idx % 6) * 70);
-        revealObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.15 });
-  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
-  // Re-observe batch cards after they load asynchronously from Firestore
-  const batchGridObserver = new MutationObserver(() => {
-    document.querySelectorAll('#batch-cards-grid .batch-card:not(.reveal)').forEach(el => {
-      el.classList.add('reveal');
-      revealObserver.observe(el);
-    });
-    });
-  const batchGridEl = document.getElementById('batch-cards-grid');
-  if(batchGridEl) batchGridObserver.observe(batchGridEl, { childList: true });
-
-  // Live count-up stat cards
-  const statObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if(!entry.isIntersecting) return;
-      const el = entry.target;
-      const target = Number(el.dataset.countTo) || 0;
-      const suffix = el.dataset.suffix || '';
-      const duration = 1400;
-      const start = performance.now();
-      function tick(now){
-        const progress = Math.min(1, (now - start) / duration);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        el.textContent = Math.round(target * eased) + suffix;
-        if(progress < 1) requestAnimationFrame(tick);
-      }
-      requestAnimationFrame(tick);
-      statObserver.unobserve(el);
-    });
-  }, { threshold: 0.4 });
-  document.querySelectorAll('.stat-card-num:not([data-static-value="true"])').forEach(el => {
-    if (el.hasAttribute('data-count-to')) statObserver.observe(el);
+  // Content is visible immediately, including on browsers without observers.
+  document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in-view'));
+  document.querySelectorAll('.stat-card-num[data-count-to]:not([data-static-value="true"])').forEach(el=>{
+    el.textContent=(Number(el.dataset.countTo)||0)+(el.dataset.suffix||'');
   });
 
   document.querySelectorAll('.kpi-clickable').forEach(el => {
@@ -5677,6 +5638,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
   let dashboardAutoRefreshTimer=null;
   function clearPortalSession(){
+    scoreChartGeneration++;
     portal.reset();portalRead.reset();portalRefresh.reset();visualProgress.clear();
     document.getElementById("mp-v4-chart-status").textContent="";
     document.getElementById('score-chart').parentElement.hidden=true;
@@ -6150,11 +6112,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     try{
       visualProgress.setRecords(log,scores,currentMonthKey);
     }catch(e){console.warn('Monthly progress unavailable',e);visualProgress.clear();}
-    try{renderScoreChart(scores);}catch(e){
-      console.warn('Score chart unavailable',e);
-      document.getElementById('mp-v4-chart-status').textContent='Chart unavailable. Your exact scores are listed below.';
-      document.getElementById('score-chart').parentElement.hidden=true;
-    }
+    scheduleScoreChart(scores,uid);
     renderPhase1Performance(scores, recent);
     renderStudentUpdates(data);
     studentDashboard.style.display='block';
@@ -6176,6 +6134,25 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       }
       document.getElementById('dash-name').textContent='Student';return false;
     }
+  }
+
+  function scheduleScoreChart(scores,uid){
+    const generation=++scoreChartGeneration;
+    const status=document.getElementById('mp-v4-chart-status');
+    const canvas=document.getElementById('score-chart');
+    const current=()=>portalCurrent(uid)&&generation===scoreChartGeneration;
+    if(window.scoreChartInstance){window.scoreChartInstance.destroy();window.scoreChartInstance=null;}
+    canvas.parentElement.hidden=true;
+    if(!scores.some(s=>Number.isFinite(Number(s.score))&&Number(s.max)>0)){
+      status.textContent='No test scores to plot yet.';return;
+    }
+    status.textContent='Loading performance chart…';
+    void loadChart().then(()=>{if(current())renderScoreChart(scores);}).catch(e=>{
+      if(!current())return;
+      console.warn('Score chart unavailable',e);
+      status.textContent='Chart unavailable. Your exact scores are listed below.';
+      canvas.parentElement.hidden=true;
+    });
   }
 
   function renderScoreChart(scores){
