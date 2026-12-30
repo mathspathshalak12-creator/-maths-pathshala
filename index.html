@@ -52,8 +52,6 @@
 <meta content="Focused offline coaching in Kalyanpur and online live classes for Class 9–10 PCM and Class 11–12 Mathematics. Home tuition also available on request." name="twitter:description"/>
 <meta content="https://mathspathshalak12-creator.github.io/-maths-pathshala/banner.png" name="twitter:image"/>
 
-<link href="manifest.json" rel="manifest"/>
-<link href="icon-192.png" rel="icon" type="image/png"/>
 <meta content="#0B1E3D" name="theme-color"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet"/>
@@ -5231,6 +5229,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   })();
 </script>
 <script type="module">
+  import { extractYouTubeId } from "./js/public-video.mjs?v=1";
   import { shareInFlight, withDeadline, loadChart } from "./js/performance.mjs?v=1";
   import { mountStudentPortal, homeworkView, searchResources, singleFlight } from "./js/student/portal-v2.mjs?v=3";
   import { mountVisualProgress } from "./js/student/visual-progress.mjs?v=1";
@@ -5332,7 +5331,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     if(!popup) return;
     try{
       const snap=await readPublicStats();
-      const batchStats=snap.exists()?(snap.data().batchStats||[]):[];
+      const raw=snap.exists()?snap.data().batchStats:[];
+      const batchStats=Array.isArray(raw)?raw.filter(b=>b&&typeof b==='object'):[];
       const launch=batchStats.find(b=>b.launchActive);
       const launchSignature=[launch?.class||'',launch?.name||'',launch?.launchTitle||'',launch?.launchPrice||launch?.baseFee||''].join('|');
       if(!launch || popupAlreadyShown('launch', launchSignature)) return;
@@ -5357,20 +5357,6 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       }, 1400);
     }catch(err){ console.warn('Site popup load failed:',err); }
   }
-  function extractYouTubeId(value){
-    const raw=(value||'').trim();
-    if(!raw) return '';
-    if(/^[A-Za-z0-9_-]{11}$/.test(raw)) return raw;
-    try{
-      const u=new URL(raw);
-      if(u.hostname.includes('youtu.be')) return (u.pathname.split('/').filter(Boolean)[0]||'').slice(0,11);
-      if(u.searchParams.get('v')) return u.searchParams.get('v').slice(0,11);
-      const parts=u.pathname.split('/').filter(Boolean);
-      const idx=parts.findIndex(x=>x==='embed'||x==='shorts'||x==='live');
-      if(idx>=0 && parts[idx+1]) return parts[idx+1].slice(0,11);
-    }catch(e){}
-    return '';
-  }
 
   async function loadLatestYouTubeVideos(){
     const grid=document.getElementById('youtube-latest-grid');
@@ -5394,12 +5380,15 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
         if(Array.isArray(value)) value.forEach(v=>{const n=normaliseVideo(v); if(n) out.push(n);});
         else if(value){const n=normaliseVideo(value); if(n) out.push(n);}
       };
+      if(Array.isArray(data.youtubeVideos))add(data.youtubeVideos);
+      else {
       add(data.youtubeVideos);
       add(data.youtubeLatest);
       add(data.videos);
       add(data.latestVideo);
       add(data.youtube?.videos);
       add(data.youtube?.latest);
+      }
       const seen=new Set();
       return out.filter(v=>{
         const key=String(v.videoId||v.url||'').trim();
@@ -5409,14 +5398,14 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     };
 
     const render=(videos)=>{
-      const valid=videos.map(v=>{
-        const id=extractYouTubeId(v.videoId||v.url||'');
+      const valid=(Array.isArray(videos)?videos:[]).filter(v=>v&&typeof v==='object').map(v=>{
+        const id=extractYouTubeId(v.videoId)||extractYouTubeId(v.url);
         return id ? {...v,id} : null;
       }).filter(Boolean);
       if(!valid.length) return false;
       grid.innerHTML=valid.map((v,n)=>{
-        const title=(v.title||`Maths Pathshala Video ${n+1}`).replace(/</g,'&lt;');
-        const desc=(v.description||'').replace(/</g,'&lt;');
+        const title=escapeHtml(v.title||`Maths Pathshala Video ${n+1}`);
+        const desc=escapeHtml(v.description||'');
         return `<article class="yt-card"><div class="yt-frame"><iframe src="https://www.youtube.com/embed/${v.id}?rel=0" title="${title}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><div class="yt-body"><div class="yt-label">${n===0?'Latest video':'Previous video'}</div><h3 class="yt-title">${title}</h3>${desc?`<p class="yt-desc">${desc}</p>`:''}</div></article>`;
       }).join('');
       return true;
@@ -5470,7 +5459,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     let batchStats = [];
     try{
       const snap = await readPublicStats();
-      if(snap && snap.exists()) batchStats = snap.data().batchStats || [];
+      if(snap && snap.exists() && Array.isArray(snap.data().batchStats)) batchStats = snap.data().batchStats.filter(b=>b&&typeof b==='object');
     } catch(err){
       console.warn('Public batch data unavailable:', err);
       grid.innerHTML = '<div class="batch-empty-state">Current batches could not be loaded right now. <button type="button" id="retry-public-batches" style="margin-left:6px;border:0;background:none;color:var(--amber-dark);font-weight:800;cursor:pointer;text-decoration:underline;">Retry</button></div>';
@@ -5496,7 +5485,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
         </div>
         <div class="batch-card-body">
           <div class="batch-card-toprow">
-            <span class="batch-card-class">Class ${b.class || ''}</span>
+            <span class="batch-card-class">Class ${escapeHtml(b.class || '')}</span>
             <span class="batch-card-mode">Offline</span>
           </div>
           <div class="batch-card-name">${escapeHtml(b.name || 'New batch')}</div>
@@ -5504,7 +5493,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
           ${hasOffer ? `<div class="batch-card-price-row">
             <span class="batch-card-price">₹${price.toLocaleString('en-IN')}</span>
             <span class="batch-card-price-old">₹${Number(b.baseFee).toLocaleString('en-IN')}</span>
-            <span class="batch-card-off">${b.offerPercent}% off</span>
+            <span class="batch-card-off">${Number(b.offerPercent)}% off</span>
           </div>` : '<div class="batch-card-price-row"><span class="batch-card-meta" style="margin:0;">Fee discussed personally</span></div>'}
           <div class="batch-card-ctas">
             <a class="batch-card-cta" href="https://wa.me/${WA_NUMBER}?text=${waMsg}" target="_blank" rel="noopener noreferrer">${launch ? 'Enroll now' : 'Enquire now'}</a>
@@ -6012,9 +6001,10 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     mpRenderAssignedTests(data.assignedTests||[],data.testScores||[]);
     // Optional test sources refresh independently. Failure in one must not
     // hide attendance, fees, notes or the other exam source.
-    const [cloudRead,sparkRead]=await Promise.allSettled([cloudExams?cloudExams.sync():Promise.resolve([]),sparkTests.refresh()]);
+    const [cloudRead,sparkRead]=await Promise.allSettled([cloudExams?withDeadline(()=>cloudExams.sync(),8000):Promise.resolve([]),withDeadline(()=>sparkTests.refresh(),8000)]);
+    const examRefreshIncomplete=cloudRead.status==='rejected'||sparkRead.status==='rejected';
     const cloudExamItems=cloudRead.status==='fulfilled'&&Array.isArray(cloudRead.value)?cloudRead.value:[];
-    const sparkScores=sparkRead.status==='fulfilled'&&Array.isArray(sparkRead.value)?sparkRead.value:[];
+    const sparkScores=sparkRead.status==='fulfilled'&&Array.isArray(sparkRead.value)?sparkRead.value:sparkTests.academicSnapshot().scores;
     const examShortcut = document.getElementById('cloud-exams-shortcut');
     if (examShortcut) examShortcut.textContent = cloudExamItems.some(item => item.state === 'started')
       ? 'Resume Test' : cloudExamItems.some(item => item.state === 'live') ? 'Attempt Test' : 'Tests';
@@ -6117,9 +6107,10 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     renderStudentUpdates(data);
     studentDashboard.style.display='block';
     portal.setReady(true);
+    if(examRefreshIncomplete)portalState('Dashboard loaded. Online results may be incomplete. Tap Refresh to retry.');
     try{ await refreshPhase2LearningHub(data,uid); }catch(e){ console.warn('Phase 2 learning hub refresh failed',e); }
     if(!portalCurrent(uid))return false;
-    portalState('Updated '+new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).format(new Date())+' IST');return true;
+    portalState(examRefreshIncomplete?'Dashboard loaded. Online results may be incomplete. Tap Refresh to retry.':'Updated '+new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}).format(new Date())+' IST');return true;
     } catch(err) {
       if(!portalCurrent(uid))return false;
       if(studentDashboard.dataset.portalReady==='true'){portalState('Could not refresh. Showing last loaded records. Tap Refresh to retry.');return false;}

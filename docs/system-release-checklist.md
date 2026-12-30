@@ -25,3 +25,11 @@ Use a designated dummy student only, preferably in a separate test batch/project
 ## Release safety
 
 No migration is required for this release. Do not change production Firebase rules or permissions to make a test pass. Server rules and authenticated end-to-end operations require separate verification; a passing local test is not proof of live authorization. Keep the previous working deployment available for rollback. Stop a release if an exam is active.
+
+## Design 3.0 — final release (30 December 2026)
+- Automated regression: 55 tests (including shared public-video validation, duplicate filtering, atomic publishing integration, and bounded optional exam catalog reads).
+- Static HTML check: nine entry pages, no duplicate static IDs. Inline JavaScript syntax checked for the seven application entry pages; missing manifest and icon references removed (both absent on main).
+- Client-side injection hardening: dynamic video titles and IDs, batch labels, legacy admin score rows, record previews and image attributes are escaped or validated; no database rules modified.
+- Public YouTube settings now publish through a single Firestore batch to the administrative settings and public cache. Confirm with an owner-authorized dummy video before relying on it in production.
+- Optional exam catalog reads have an 8-second dashboard deadline. The separate attempt window is unchanged; incomplete online results are explicitly marked. Refresh retries against existing test data.
+- Browser smoke test blocked: Chromium executable wrapper had no underlying browser binary. Local tests do not certify actual device layout, Firebase security rules, or authenticated end-to-end workflows. Use the live acceptance checks above before declaring those verified.
