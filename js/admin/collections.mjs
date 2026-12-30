@@ -4,6 +4,8 @@ import {buildAccountsMonth,filterAccounts,monthFeePatch} from './accounts-overvi
 
 import {ledgerPatch} from './fee-ledger.mjs?v=1';
 
+import {mountAccountsExtras,drawStudentExtras} from './accounts-extras.mjs?v=1';
+
 export function mountCollections({ db, api, refreshStudents, getStudents, canRead=()=>true }) {
   const { collection, doc, getDoc, getDocsFromServer, runTransaction, deleteField } = api;
   const container = document.getElementById('collections-rows');
@@ -13,9 +15,10 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
   const dueOnly = document.getElementById('collections-due-only');
   const search = document.getElementById('collections-search');
   const statusFilter=document.getElementById('collections-status'),batchFilter=document.getElementById('collections-batch'),amounts=document.getElementById('collections-amounts'),metricsHost=document.getElementById('collections-metrics'),progressHost=document.getElementById('collections-progress'),count=document.getElementById('collections-count');
+  const extras=mountAccountsExtras({db,api,canRead,host:document.getElementById('accounts-extras')});
   let cachedFinances, amountsVisible=false, activeEditor=null, loading=null;
   const node=(tag,text='',cls='')=>{const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el;};
-  function reset(){generation++;cachedFinances=null;loading=null;amountsVisible=false;activeEditor=null;amounts.textContent='Show amounts';amounts.setAttribute('aria-pressed','false');container.replaceChildren();metricsHost.replaceChildren();progressHost.replaceChildren();totals.textContent='Waiting for verified fee records.';count.textContent='';message.textContent='';}
+  function reset(){extras.reset();generation++;cachedFinances=null;loading=null;amountsVisible=false;activeEditor=null;amounts.textContent='Show amounts';amounts.setAttribute('aria-pressed','false');container.replaceChildren();metricsHost.replaceChildren();progressHost.replaceChildren();totals.textContent='Waiting for verified fee records.';count.textContent='';message.textContent='';}
 
   const rupees = new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR' });
   monthInput.value = todayInIndia().slice(0, 7);
@@ -117,12 +120,12 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
   async function render(useCache = false) {
     const ticket=++generation,month=monthInput.value;
     if(!canRead()){reset();return;}
-    if(!isMonth(month)){container.textContent='Choose a valid billing month.';metricsHost.replaceChildren();progressHost.replaceChildren();return;}
+    if(!isMonth(month)){extras.reset();container.textContent='Choose a valid billing month.';metricsHost.replaceChildren();progressHost.replaceChildren();return;}
     activeEditor=null;
     try {
       if(!useCache)cachedFinances=null;
       if(!cachedFinances){
-        metricsHost.replaceChildren();progressHost.replaceChildren();totals.textContent='Checking private fee records…';container.textContent='Loading fee records…';
+        extras.reset();metricsHost.replaceChildren();progressHost.replaceChildren();totals.textContent='Checking private fee records…';container.textContent='Loading fee records…';
         if(!loading){
           const pending=getDocsFromServer(collection(db,'studentFinance')).then(snapshot=>{
             if(snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)throw Error('Private fee records are not verified.');
@@ -136,7 +139,7 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
         cachedFinances=fresh;
       }
       const today=todayInIndia(),model=buildAccountsMonth(getStudents(),cachedFinances,month,today);
-      displayMetrics(model.metrics);refreshBatchOptions(model.rows);
+      displayMetrics(model.metrics);refreshBatchOptions(model.rows);void extras.render(model,month,amountsVisible,!useCache);
       const rows=filterAccounts(model.rows,{search:search.value,status:dueOnly.checked?'Outstanding':statusFilter.value,batch:batchFilter.value});
       count.textContent=rows.length+' of '+model.rows.length+' students';
       const elements=rows.map(r=>{
@@ -160,7 +163,7 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
       container.replaceChildren(...elements);
       if(!rows.length)container.textContent='No students match this view.';
     }catch(error){
-      if(ticket===generation){cachedFinances=null;metricsHost.replaceChildren();progressHost.replaceChildren();count.textContent='';totals.textContent='Private fee amounts unavailable.';container.textContent='Could not load private fee records. Refresh or check Firestore access.';}
+      if(ticket===generation){extras.reset();cachedFinances=null;metricsHost.replaceChildren();progressHost.replaceChildren();count.textContent='';totals.textContent='Private fee amounts unavailable.';container.textContent='Could not load private fee records. Refresh or check Firestore access.';}
     }
   }
   function drawEditor(row,r,month,today){
@@ -228,6 +231,7 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
         }));
         editor.open=true;if(!r.ledger)row.append(editor);
         drawLedger(row,r,month,today);
+        drawStudentExtras(row,r,month,today,canRead);
 
         const historyItems = [...history.map(item => ({ label:item?.date || item?.isoDate, amount:item?.amount })),
           ...Object.entries(finance.payments || {}).filter(([key]) => !Object.hasOwn(finance.monthRecords || {}, key)&&!Object.hasOwn(finance.ledgers||{},key))
