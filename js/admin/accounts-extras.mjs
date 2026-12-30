@@ -1,5 +1,6 @@
 import {todayInIndia} from '../student/billing.mjs?v=manual-month';
-import {EXPENSE_CATEGORIES,EXPENSE_MODES,expenseDocId,expenseSummary,expensePatch,receiptEntries,receiptRef,feeReminder,whatsappDraft,statement,csv,monthlyReportRows} from './accounts-reports.mjs?v=1';
+import {EXPENSE_CATEGORIES,EXPENSE_MODES,expenseDocId,expenseSummary,expensePatch,receiptEntries,receiptRef,feeReminder,whatsappDraft,statement,csv,monthlyReportRows} from './accounts-reports.mjs?v=2';
+import {displayDate} from './fee-ledger.mjs?v=2';
 const fmt=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n);
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,fn)=>{const b=el('button',text,'btn btn-secondary btn-small');b.type='button';b.addEventListener('click',fn);return b;};
@@ -37,10 +38,10 @@ export function drawStudentExtras(host,row,month,today,canRead){
  if(!entries.length)receipt.append(el('p','No verified dated payment for this billing month. A Paid flag alone does not create a receipt.','acct-note'));
  else for(const entry of entries){
   const r=el('div','','acct-extra-line');
-  r.append(el('span',entry.date+' · '+fmt(entry.amount/100)+' · '+entry.method));
+  r.append(el('span',displayDate(entry.date)+' · '+fmt(entry.amount/100)+' · '+entry.method));
   // Precompute reference before enabling button: keep popup creation synchronous with click.
   const b=button('Print / PDF receipt',()=>{if(!canRead()||!b.dataset.ref)return;printDocument('Fee payment receipt',[
-   {rows:[['Receipt reference',b.dataset.ref],['Student',row.data.name||'Student'],['Class / batch',row.batchLabel],['Billing month',monthName(month)],['Payment received',entry.date],['Payment method',entry.method],['Amount received',fmt(entry.amount/100)]]},
+   {rows:[['Receipt reference',b.dataset.ref],['Student',row.data.name||'Student'],['Class / batch',row.batchLabel],['Billing month',monthName(month)],['Payment received',displayDate(entry.date)],['Payment method',entry.method],['Amount received',fmt(entry.amount/100)]]},
    {text:'Acknowledgement of this recorded payment only. This is not a statement of full settlement. Generated from the current admin payment record.'}
   ]);});b.disabled=true;
   receiptRef(row.id,month,entry).then(ref=>{if(canRead()){b.dataset.ref=ref;b.disabled=false;}}).catch(()=>{b.textContent='Receipt reference unavailable';});
