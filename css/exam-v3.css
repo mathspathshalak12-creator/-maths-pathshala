@@ -1,0 +1,113 @@
+/* Examination Phase 5: presentation only. Scoped to existing exam surfaces. */
+#student-dashboard #mp-test-centre{
+ --tc-ink:#142c49;--tc-muted:#405775;--tc-line:#d0ddec
+}
+html body.student-logged-in #student-dashboard.study-desk #mp-test-centre .mp-test-head{
+ background:radial-gradient(ellipse at 100% 5%,#315d8d,transparent 55%),linear-gradient(120deg,#12243d,#214870)!important;
+ color:#fff!important;border:1px solid #4b6788;border-radius:16px;box-shadow:0 4px 0 #d1ddeb,0 12px 24px #18385620
+}
+#student-dashboard #mp-test-centre .mp-test-head :is(h2,p,.mp-test-kicker){color:#fff!important;-webkit-text-fill-color:currentColor!important}
+#student-dashboard #mp-test-centre .mp-test-head .mp-test-kicker{color:#f4d58c!important}
+#student-dashboard #mp-test-centre nav[aria-label="Test Centre sections"]>button{box-shadow:0 3px 0 #d3deeb,0 7px 15px #182d4610;border-radius:13px;min-width:0}
+#student-dashboard #mp-test-centre nav[aria-label="Test Centre sections"]>button[aria-pressed="true"]{box-shadow:0 3px 0 #b7c8dd,inset 0 -3px #ffffff55}
+#student-dashboard #mp-test-centre nav[aria-label="Test Centre sections"]>button :is(strong,small){color:inherit!important;overflow-wrap:anywhere}
+#student-dashboard #mp-test-centre .spark-tests>div>section>.mp-test-card,
+#student-dashboard #mp-test-centre .spark-tests>div>section>.cloud-exam-form{
+ background:#fff!important;color:#142c49!important;border:1px solid #d0ddec!important;border-radius:13px;
+ box-shadow:0 3px 0 #d9e3ef,0 7px 17px #142e4c0d;padding:clamp(12px,2vw,19px)!important
+}
+#student-dashboard #mp-test-centre .spark-tests>div>section>.cloud-exam-form :is(h3,h4){color:#142c49!important}
+#student-dashboard #mp-test-centre .spark-tests>div>section>.cloud-exam-form>p{color:#405775!important;overflow-wrap:anywhere}
+#student-dashboard #mp-test-centre .spark-test-button{font-size:13px;line-height:1.4}
+#student-dashboard #mp-test-centre .spark-review-card .spark-review-score-line{font-weight:750;font-size:clamp(16px,2vw,22px);color:#204f80!important}
+#student-dashboard #mp-test-centre .spark-review-toggle,.mp-exam-attempt .spark-review-toggle{background:#214870!important;color:#fff!important;border:1px solid #214870;border-radius:10px;white-space:normal}
+#student-dashboard #mp-test-centre .spark-review-question,.mp-exam-attempt .spark-review-question{background:#fff!important;color:#142c49!important;border:1px solid #d0ddec;border-radius:13px}
+#student-dashboard #mp-test-centre .spark-review-number{color:#465e7c!important}
+#student-dashboard #mp-test-centre .spark-review-question>h4{color:#142c49!important;overflow-wrap:anywhere}
+#student-dashboard #mp-test-centre .spark-review-card .review-filter-label{display:flex;align-items:center;gap:8px;margin:10px 0;padding:10px;border:1px solid #c8d7ea;border-radius:10px;background:#f0f5fc;color:#142c49!important;font-weight:650;line-height:1.5}
+#student-dashboard #mp-test-centre .spark-review-card .mistakes-filter{width:18px;height:18px;flex:none;accent-color:#214870}
+#student-dashboard #mp-test-centre .spark-review-card .spark-review-option{color:#223c56!important}
+#student-dashboard #mp-test-centre .spark-review-card .spark-review-option.is-correct{color:#14532d!important}
+#student-dashboard #mp-test-centre .spark-review-card .spark-review-option.is-wrong{color:#991b1b!important}
+#student-dashboard #mp-test-centre .spark-review-card .spark-review-option.is-selected{color:#1e40af!important}
+#student-dashboard #mp-test-centre .mp-exam-breakdown,.mp-exam-attempt .mp-exam-breakdown{margin:8px 0 12px;min-width:0}
+.mp-exam-breakdown-title{color:#405775!important;font-size:12px;margin:0 0 8px;font-weight:700;line-height:1.5}
+.mp-exam-breakdown-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:8px}
+.mp-exam-stat{display:grid;gap:3px;border:1px solid #d0ddec;border-radius:11px;padding:10px;background:#eff4fb;color:#1e3b60;min-width:0}
+.mp-exam-stat strong{font-size:clamp(20px,2vw,28px);line-height:1.2;color:inherit!important;font-variant-numeric:tabular-nums}
+.mp-exam-stat span{font-size:12px;line-height:1.35;color:inherit!important;overflow-wrap:anywhere}
+.mp-exam-stat.mp-exam-correct{background:#e9f8ee;color:#14532d;border-color:#bcdac6}
+.mp-exam-stat.mp-exam-incorrect{background:#fff0f0;color:#991b1b;border-color:#e7bcbc}
+.mp-exam-stat.mp-exam-manual{background:#fff4dd;color:#78510a;border-color:#ead1a2}
+.mp-exam-stat.mp-exam-unanswered,.mp-exam-stat.mp-exam-other{background:#edf2f8;color:#405575}
+/* Full-screen examination workspace: keep existing timer, form, drawer and sticky action positions. */
+body.mp-exam-attempt{background:#edf2f9;color:#172b46;color-scheme:light;font-family:Inter,system-ui,sans-serif}
+body.mp-exam-attempt .exam-top{background:linear-gradient(115deg,#10223d,#214870);border-bottom:1px solid #526f90}
+body.mp-exam-attempt .exam-brand>span{background:#f2d38c;color:#172b46;flex:none}
+body.mp-exam-attempt .exam-brand{min-width:0}
+body.mp-exam-attempt .exam-brand small{color:#d1e0f2}
+body.mp-exam-attempt .exam-top a{color:#fff;font-weight:650}
+body.mp-exam-attempt .exam-main{max-width:1200px}
+body.mp-exam-attempt .cloud-exam-form{border-color:#d0ddec;box-shadow:0 4px 0 #d3deeb,0 12px 28px #182d4610;min-width:0;color:#172b46}
+body.mp-exam-attempt .spark-attempt-header{border-color:#d0ddec;background:#fff}
+body.mp-exam-attempt .spark-timer{background:#142c49;color:#fff;border:1px solid #405f84;font-size:1rem;padding:9px 12px;line-height:1.3;white-space:nowrap}
+body.mp-exam-attempt .spark-test-button{background:#214870;color:#fff;line-height:1.4;min-height:44px;justify-content:center}
+body.mp-exam-attempt .spark-attempt-header button[type="submit"]{background:#146348;color:#fff}
+body.mp-exam-attempt .spark-attempt-question,body.mp-exam-attempt .spark-attempt-sidebar{border-color:#d0ddec;box-shadow:0 3px 0 #dbe4f0}
+body.mp-exam-attempt .spark-attempt-sidebar{background:#f4f7fc}
+body.mp-exam-attempt .cloud-exam-question legend{color:#172b46;line-height:1.6;max-width:100%}
+body.mp-exam-attempt .cloud-exam-question label{background:#fff;border-color:#bfcde0;color:#172b46;min-width:0;white-space:normal;overflow-wrap:anywhere;gap:10px;line-height:1.5}
+body.mp-exam-attempt .cloud-exam-question label:has(input:checked){background:#e9f6ef;border-color:#287a55;color:#173d2a}
+body.mp-exam-attempt .cloud-exam-question input[type="radio"]{accent-color:#146348;flex:none}
+body.mp-exam-attempt .spark-question-jump{border-color:#b1c2d9;color:#243e60;background:#fff;font-weight:650;min-width:0}
+body.mp-exam-attempt .spark-question-jump.spark-answered{background:#d9f1e5;border-color:#42936d;color:#14532d}
+body.mp-exam-attempt .spark-question-jump.spark-flagged{box-shadow:inset 0 -4px #b77a1d}
+body.mp-exam-attempt .spark-question-jump[aria-current="step"]{outline:2px solid #214870;outline-offset:2px}
+body.mp-exam-attempt .spark-mark[aria-pressed="true"]{background:#fff1d3;color:#754a0d}
+body.mp-exam-attempt .spark-question-count{color:#214870}
+body.mp-exam-attempt .spark-mobile-palette{background:#e7effa;color:#183e66}
+body.mp-exam-attempt .spark-palette-sheet{border-color:#b9cbe0;color:#172b46;overflow:auto}
+body.mp-exam-attempt .spark-live-attempt>p[role="status"]{font-size:13px;color:#405775;overflow-wrap:anywhere}
+body.mp-exam-attempt .mp-exam-answer-meter{display:block;appearance:auto;width:100%;height:12px;accent-color:#146348;margin:6px 0 10px}
+body.mp-exam-attempt .mp-exam-palette-legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin:6px 0 13px}
+body.mp-exam-attempt .mp-exam-palette-key{display:flex;align-items:center;gap:5px;line-height:1.3;font-size:10px;color:#405775}
+body.mp-exam-attempt .mp-exam-palette-key:before{content:"";width:13px;height:13px;flex:0 0 13px;border:1px solid #a0b3ce;border-radius:3px;background:#fff}
+body.mp-exam-attempt .mp-exam-palette-key.answered:before{background:#d9f1e5;border-color:#42936d}
+body.mp-exam-attempt .mp-exam-palette-key.flagged:before{box-shadow:inset 0 -4px #b77a1d}
+body.mp-exam-attempt .mp-exam-palette-key.current:before{outline:2px solid #214870;outline-offset:1px}
+body.mp-exam-attempt .mp-exam-palette-note{margin-top:12px;font-size:11px;color:#405775;line-height:1.45}
+body.mp-exam-attempt :is(button,a,input,textarea,summary):focus-visible,#student-dashboard #mp-test-centre :is(button,a,input,summary):focus-visible{outline:3px solid #295c97;outline-offset:3px}
+@media(max-width:720px){
+ body.mp-exam-attempt .exam-main{width:calc(100% - 16px);margin:10px auto}
+ body.mp-exam-attempt .spark-live-attempt{padding:12px 10px calc(80px + env(safe-area-inset-bottom))}
+ body.mp-exam-attempt .spark-live-attempt .spark-attempt-header{gap:8px;padding:9px 3px}
+ body.mp-exam-attempt .spark-live-attempt .spark-attempt-header h3{overflow-wrap:anywhere;min-width:0;line-height:1.4}
+ body.mp-exam-attempt .spark-live-attempt .spark-attempt-actions{border-top:1px solid #c7d6e9}
+ body.mp-exam-attempt .spark-live-attempt .spark-attempt-actions button{min-height:48px}
+ body.mp-exam-attempt .spark-palette-sheet .spark-attempt-sidebar{padding:12px}
+}
+@media(max-width:400px){
+ #student-dashboard #mp-test-centre .mp-exam-breakdown-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.mp-exam-attempt .exam-top{gap:8px;padding-inline:10px}
+ body.mp-exam-attempt .exam-top a{font-size:12px;white-space:normal;text-align:right}
+}
+/* Test Studio's existing React/Tailwind surfaces. No bundle, event or data changes. */
+body.mp-exam-admin{background:#eef3fa;color:#172b46}
+body.mp-exam-admin #root>main{max-width:100%;overflow-wrap:anywhere}
+body.mp-exam-admin #root .mb-6.space-y-4>.rounded-2xl.p-5.text-white{
+ background:radial-gradient(ellipse at 100% 0%,#37658f,transparent 55%),linear-gradient(115deg,#10223d,#214870)!important;
+ color:#fff!important;border:1px solid #48668a;box-shadow:0 4px 0 #d3deeb,0 12px 28px #142e4c18
+}
+body.mp-exam-admin #root .mb-6.space-y-4>.rounded-2xl.p-5.text-white>.text-xs{color:#f3d58e}
+body.mp-exam-admin #root .mb-6.space-y-4 .grid>button.rounded-xl.border.p-4{
+ box-shadow:0 3px 0 #d5e0ee,0 7px 18px #172b4610;text-align:left;line-height:1.5;min-height:105px;overflow-wrap:anywhere
+}
+body.mp-exam-admin #root .mb-6.space-y-4 .grid>button.rounded-xl.border.p-4>strong{font-size:1rem}
+body.mp-exam-admin #root :is(section,article).bg-white.rounded-xl{border-color:#d0ddec;box-shadow:0 3px 0 #d7e2ef,0 8px 18px #172b460d}
+body.mp-exam-admin #root .overflow-x-auto{max-width:100%;overscroll-behavior-x:contain}
+body.mp-exam-admin #root :is(button,a,input,select,textarea):focus-visible{outline:3px solid #3268a8;outline-offset:2px}
+body.mp-exam-admin #root .text-slate-400:not(svg){color:#52647d}
+@media(max-width:640px){
+ body.mp-exam-admin #root .mb-6.space-y-4 .grid>button.rounded-xl.border.p-4{min-height:88px}
+}
+@media(prefers-reduced-motion:reduce){body.mp-exam-attempt *,body.mp-exam-admin *,#student-dashboard #mp-test-centre *{transition-duration:.01ms!important;animation-duration:.01ms!important}}
