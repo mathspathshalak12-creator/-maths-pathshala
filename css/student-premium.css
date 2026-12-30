@@ -172,3 +172,9 @@ html body.student-logged-in #student-dashboard.study-desk #dash-found-content .m
 @media(prefers-reduced-motion:reduce){
  html body.student-logged-in #student-dashboard.study-desk :is(.student-kpi,.mp-dash-side-links button,.portal-quick-grid button){transition:none!important}
 }
+
+/* Keep the body-level support button clear of the signed-in mobile navigation. */
+@media(max-width:760px){
+ html body.student-logged-in #float-wa{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;right:max(14px,env(safe-area-inset-right,0px))!important;width:50px!important;height:50px!important}
+ html body.student-logged-in:has(#student-dashboard #portal-more-menu:not([hidden])) #float-wa{visibility:hidden!important;pointer-events:none!important}
+}
