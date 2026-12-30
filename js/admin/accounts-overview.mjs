@@ -1,5 +1,6 @@
 // Admin-only presentation model. Never write private amounts into student records.
 import {billingStatus,isMonth} from '../student/billing.mjs?v=manual-month';
+import {ledgerTotals} from './fee-ledger.mjs?v=1';
 const money=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))&&Number(value)>=0?Number(value):null;
 const own=(obj,key)=>Object.hasOwn(obj||{},key);
 export const accountBatchKey=data=>JSON.stringify([String(data.class||'').trim(),String(data.batchName||'').trim()]);
@@ -10,35 +11,43 @@ export function buildAccountsMonth(students,finances,month,today){
  const rows=students.map(({id,data})=>{
   const finance=finances.get(id)||{}, plan=data.billing||{};
   const record=plan.paid?.[month]===true?{status:'Paid'}:(Array.isArray(data.monthlyFees)?data.monthlyFees.find(row=>row?.monthKey===month):null);
-  const status=billingStatus(plan,month,record,today)||'Not set';
+  let status=billingStatus(plan,month,record,today)||'Not set';
   const monthRecord=finance.monthRecords?.[month]||finance.payments?.[month]||null;
   const planned=isMonth(plan.startMonth)&&month>=plan.startMonth?money(finance.amount):null;
   const recorded=money(monthRecord?.amount);
-  const expected=recorded??planned;
-  const actualPaid=status==='Paid'&&monthRecord&&((monthRecord.status==='Paid')||(!own(finance.monthRecords,month)&&own(finance.payments,month)))?recorded:null;
+  let expected=recorded??planned;
+  let actualPaid=status==='Paid'&&monthRecord&&((monthRecord.status==='Paid')||(!own(finance.monthRecords,month)&&own(finance.payments,month)))?recorded:null;
+  const ledger=finance.ledgers?.[month]||null;
+  const ledgerSummary=ledger?ledgerTotals(ledger):null;
+  let balance=status==='Due'?expected:null;
+  if(ledgerSummary){
+   status=ledgerSummary.status;expected=ledgerSummary.net/100;actualPaid=ledgerSummary.paid/100;balance=ledgerSummary.balance/100;
+   metrics.partial=(metrics.partial||0)+(status==='Partial'?1:0);metrics.discounts=(metrics.discounts||0)+ledgerSummary.discount/100;
+  }
   metrics.students++;
   if(status==='Paid'){metrics.paid++;if(actualPaid!==null){metrics.paidAmount+=actualPaid;metrics.paidAmountKnown++;}}
-  else if(status==='Due'){metrics.due++;if(expected!==null){metrics.dueAmount+=expected;metrics.dueAmountKnown++;}}
+  else if(status==='Due'||status==='Partial'){metrics.due++;if(balance!==null){metrics.dueAmount+=balance;metrics.dueAmountKnown++;}if(ledgerSummary&&actualPaid>0){metrics.paidAmount+=actualPaid;metrics.paidAmountKnown++;}}
   else metrics.other++;
   if(expected!==null){metrics.expected+=expected;metrics.expectedKnown++;}
   const history=[...(Array.isArray(finance.legacyPayments)?finance.legacyPayments:[]),...(Array.isArray(data.feeHistory)?data.feeHistory:[])];
-  const paymentRecords=Object.entries(finance.payments||{}).filter(([key])=>!own(finance.monthRecords,key)).map(([,item])=>item)
-   .concat(Object.values(finance.monthRecords||{}).filter(item=>item?.status==='Paid'));
-  for(const item of [...paymentRecords,...history]){
+  const paymentRecords=Object.entries(finance.payments||{}).filter(([key])=>!own(finance.monthRecords,key)&&!own(finance.ledgers,key)).map(([,item])=>item)
+   .concat(Object.entries(finance.monthRecords||{}).filter(([key,item])=>!own(finance.ledgers,key)&&item?.status==='Paid').map(([,item])=>item));
+  for(const item of [...paymentRecords,...history,...Object.values(finance.ledgers||{}).flatMap(l=>{ledgerTotals(l);return l.entries.map(e=>({...e,amount:e.amount/100}));})]){
    const d=String(item?.isoDate||item?.date||''),amount=money(item?.amount);
    if(d.startsWith(month+'-')&&amount!==null){metrics.cashCollected+=amount;metrics.cashRecords++;}
   }
-  return {id,data,finance,plan,status,monthRecord,expected,actualPaid,history,batchKey:accountBatchKey(data),batchLabel:accountBatchLabel(data)};
+  return {id,data,finance,plan,status,monthRecord,expected,actualPaid,balance,ledger,ledgerSummary,history,batchKey:accountBatchKey(data),batchLabel:accountBatchLabel(data)};
  });
  return {rows,metrics};
 }
 export function filterAccounts(rows,{search='',status='',batch=''}={}){
  const term=String(search).trim().toLowerCase();
- return rows.filter(r=>(!status||r.status===status)&&(!batch||r.batchKey===batch)&&(!term||[r.data.name,r.id,r.data.batchName,r.data.class].some(v=>String(v||'').toLowerCase().includes(term))))
-  .sort((a,b)=>({Due:0,Paid:1,'Not set':2}[a.status]??3)-({Due:0,Paid:1,'Not set':2}[b.status]??3)||String(a.data.name||a.id).localeCompare(String(b.data.name||b.id),undefined,{sensitivity:'base'}));
+ return rows.filter(r=>(!status||r.status===status||(status==='Outstanding'&&['Due','Partial'].includes(r.status)))&&(!batch||r.batchKey===batch)&&(!term||[r.data.name,r.id,r.data.batchName,r.data.class].some(v=>String(v||'').toLowerCase().includes(term))))
+  .sort((a,b)=>({Due:0,Partial:1,Paid:2,'Not set':3}[a.status]??3)-({Due:0,Partial:1,Paid:2,'Not set':3}[b.status]??3)||String(a.data.name||a.id).localeCompare(String(b.data.name||b.id),undefined,{sensitivity:'base'}));
 }
 // Existing transaction schema; public student record receives the status only.
 export function monthFeePatch(student,finance,month,{amount,status,date},today){
+ if(own(finance.ledgers,month))throw Error('This month uses the ledger. Use its payment or fee controls.');
  if(!isMonth(month)||!['Paid','Due'].includes(status)||money(amount)===null||Number(amount)<=0)throw Error('Enter the amount and choose Paid or Unpaid / Due.');
  if(status==='Paid'&&(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||!Number.isFinite(Date.parse(date+'T00:00:00Z'))||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date||date>today))throw Error('Choose a valid payment date up to today.');
  const billing=student.billing||{};
