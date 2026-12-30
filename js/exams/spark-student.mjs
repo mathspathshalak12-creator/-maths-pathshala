@@ -3,6 +3,7 @@ import { openAnswerDraft } from './answer-draft.mjs?v=dual-store-1';
 import { collection, doc, getDocs, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc, writeBatch }
   from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { examKey } from './spark-keys.mjs';
+import { appendReviewBreakdown } from './exam-visuals.mjs?v=1';
 
 const element = (tag,text,cls) => {
   const node = document.createElement(tag);
@@ -84,7 +85,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     if(placement === 'centre') card.id = 'review-' + test.id;
     card.append(element('h3',test.title||'Submitted Test'),
       element('p',typeof attempt.score==='number'
-        ? 'Score: '+attempt.score+' / '+test.maxScore : 'Submitted · Result pending'));
+        ? 'Score: '+attempt.score+' / '+test.maxScore : 'Submitted · Result pending','spark-review-score-line'));
     const details = element('details');
     const key = placement+':'+test.id;
     details.open = expandedReviews.get(key) ?? false;
@@ -94,6 +95,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     details.append(reviewBody);
     const canShowKey = (!test.live || Date.now()>=ends(test)) && typeof attempt.score==='number';
     const review = Array.isArray(attempt.responseSheet) ? attempt.responseSheet : [];
+    if(placement==='centre')appendReviewBreakdown(card,review,canShowKey);
     const incorrect = row => row.isAttempted === true && row.isCorrect === false && !row.manuallyOverridden;
     const wrongCount = canShowKey && placement === 'centre' ? review.filter(incorrect).length : 0;
     if(wrongCount){
@@ -525,9 +527,13 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       save('flag/'+selected,flagged.has(selected));showQuestion(selected);
     },'spark-question-jump spark-mark');
     const answerCount=element('p',null,'spark-answer-count');
+    const answerMeter=element('progress',null,'mp-exam-answer-meter');
+    answerMeter.max=Math.max(1,questionCount);answerMeter.value=0;
+    answerMeter.setAttribute('aria-label','Online answers entered out of all questions');
     function updateCount() {
       const count=(run.questions||[]).filter(q=>run.answers[q.id]?.selectedOptionId||run.answers[q.id]?.textAnswer?.trim()).length;
       answerCount.textContent=count+' of '+questionCount+' answered';
+      answerMeter.value=count;
     }
     function showQuestion(index) {
       if (index < 0 || index >= questionCount) return;
@@ -729,7 +735,12 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     }
     if (examId && questionCount) {
       const sidebar=element('aside',null,'spark-attempt-sidebar');
-      sidebar.append(element('h4','Question Navigator'),answerCount,questionNav);
+      const legend=element('div',null,'mp-exam-palette-legend');
+      for(const [label,cls] of [['Answered','answered'],['Not answered','unanswered'],['Marked for review','flagged'],['Current question','current']]){
+        const key=element('span',label);key.className='mp-exam-palette-key '+cls;legend.append(key);
+      }
+      sidebar.append(element('h4','Question Navigator'),answerCount,answerMeter,legend,questionNav);
+      if(run.questions.some(q=>q.evaluation==='manual'))sidebar.append(element('p','Hard-copy answers are not counted as online answers.','mp-exam-palette-note'));
       const drawer=element('dialog',null,'spark-palette-sheet');
       drawer.setAttribute('aria-label','Question Navigator');
       const drawerBar=element('div',null,'spark-palette-bar');
