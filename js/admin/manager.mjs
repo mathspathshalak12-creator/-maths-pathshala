@@ -1,9 +1,11 @@
-import {areas,forms,fields,settings,renderer,validLink,https,available,movableAreas,normalizeOrder,section,destination} from '../website.mjs?v=3';
+import {areas,forms,fields,settings,renderer,validLink,https,available,movableAreas,normalizeOrder,section,destination} from '../website.mjs?v=4';
 import {MAX_CUSTOM_FORMS,MAX_CUSTOM_FIELDS,validateCustomForms,renderCustomFields} from '../form-builder.mjs?v=1';
-import {changedGroups,cmsSummary,previewWidth,fieldMatches,preparePublicPreview,drawPreviewModel} from './cms-visuals.mjs?v=1';
+import {changedGroups,cmsSummary,previewWidth,fieldMatches,preparePublicPreview,drawPreviewModel} from './cms-visuals.mjs?v=2';
+import {mountLaunchEditor} from './launch-editor.mjs?v=1';
+import {validateLaunches,publicLaunchSnapshot,hasLocalLaunches} from '../launch-studio.mjs?v=1';
 const $=id=>document.getElementById(id);
 const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
-export async function mount(html,data,save) {
+export async function mount(html,data,save,loadLaunchSources=async()=>({batches:[],stats:[],known:false,stamp:''})) {
   const template=new DOMParser().parseFromString(html,'text/html');
   template.querySelectorAll('script,iframe,object,embed,base,meta[http-equiv],link:not([rel="stylesheet"])').forEach(el=>el.remove());
   const style=make('style','*{animation:none!important;transition:none!important} .reveal{opacity:1!important;transform:none!important} a,button{pointer-events:none} .faq-answer{max-height:none!important} .popup-overlay{display:none!important}');
@@ -34,22 +36,22 @@ export async function mount(html,data,save) {
     const saved=JSON.parse(localStorage.getItem(storageKey)||'null');
     if(saved?.version===version&&saved.draft&&Array.isArray(saved.draft.customForms)){
       // Keep unfinished form questions as written; validation happens on publish.
-      draft=structuredClone(saved.draft);draftStored=true;
+      draft=structuredClone(saved.draft);draft.launches??=structuredClone(published.launches);draftStored=true;
     }else if(saved?.draft)staleDraft=true;
   }catch{}
   function remember(){
     try{
-      if(dirty){localStorage.setItem(storageKey,JSON.stringify({version,draft}));draftStored=true;}
+      if(dirty||hasLocalLaunches(draft)){localStorage.setItem(storageKey,JSON.stringify({version,draft}));draftStored=true;}
       else{if(!staleDraft)localStorage.removeItem(storageKey);draftStored=false;}
     }catch{draftStored=false;}
   }
   function updateSummary(){
-    const liveState=cmsSummary(published),groups=changedGroups(published,draft);
+    const liveState=cmsSummary(published),groups=changedGroups(published,publicLaunchSnapshot(draft));
     $('cms-version').textContent='v'+version;
     $('cms-draft-state').textContent=groups.length?groups.length+' changed areas':dirty?'Draft edited':'Up to date';
     $('cms-services').textContent=liveState.services+' / '+liveState.serviceTotal;
     $('cms-forms').textContent=liveState.forms+' / '+liveState.formTotal;
-    $('cms-change-list').textContent=groups.length?groups.join(' · '):'No pending changes';
+    $('cms-change-list').textContent=(groups.length?groups.join(' · '):'No pending public changes')+(hasLocalLaunches(draft)?' · local launch drafts/archives':'');
   }
   function state(text,error=false){
     updateSummary();
@@ -60,11 +62,12 @@ export async function mount(html,data,save) {
     $('restore').disabled=!previous||busy;
   }
   function changed(){
-    dirty=JSON.stringify(draft)!==JSON.stringify(published);
+    dirty=JSON.stringify(publicLaunchSnapshot(draft))!==JSON.stringify(published);
     if(dirty)staleDraft=false;
     remember();
-    state(dirty?(draftStored?'Draft saved on this device · not published':'Draft · not saved locally'):'No pending changes');
+    state(dirty?(draftStored?'Draft saved on this device · not published':'Draft · not saved locally'):hasLocalLaunches(draft)?(draftStored?'Launch drafts saved on this device only':'Launch drafts not saved locally'):'No pending changes');
   }
+  const launchEditor=mountLaunchEditor($('launch-studio'),{getDraft:()=>draft,changed,loadSources:loadLaunchSources});
   function field(host,label,obj,key,opts={}){
     const wrap=make('label',label);
     const input=make(opts.long?'textarea':opts.options?'select':'input');
@@ -154,6 +157,7 @@ export async function mount(html,data,save) {
     page();
     drawOrder();
     drawCustomForms();
+    launchEditor.draw();
     for(const x of draft.items)x.enabled??=true;
     list('items');list('blocks');
     $('banner').replaceChildren();
@@ -259,6 +263,8 @@ export async function mount(html,data,save) {
   };
   function validate(){
     validateCustomForms(draft.customForms);
+    const source=launchEditor.getSources();
+    validateLaunches(publicLaunchSnapshot(draft).launches,draft,source.batches,{known:source.known,previous:published.launches||[]});
     if(!['demo','notes','none',...Object.keys(forms),...draft.customForms.map(f=>f.id)].includes(draft.action))throw Error('Choose a valid hero button destination.');
     if(draft.phone && !/^\d{10,15}$/.test(draft.phone))throw Error('Enter 10–15 digits including country code in Menu & contact.');
     const names=new Set();
@@ -277,20 +283,21 @@ export async function mount(html,data,save) {
   document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{
     document.querySelectorAll('[data-tab]').forEach(x=>{x.classList.toggle('active',x===btn);$(x.dataset.tab).hidden=x!==btn;if(x===btn)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});
     if(btn.dataset.tab==='pages')page();
+    if(btn.dataset.tab==='launches'){launchEditor.draw();void launchEditor.refresh();}
   });
   const requested=new URLSearchParams(location.search);
   const preferredTab=[...document.querySelectorAll('[data-tab]')].find(b=>b.dataset.tab===requested.get('tab'));
   const preferredArea=[...$('area').options].find(o=>o.value===requested.get('area'));
   if(preferredArea)$('area').value=preferredArea.value;
   (preferredTab||document.querySelector('[data-tab]')).click();
-  $('discard').onclick=()=>{draft=structuredClone(published);draw();changed();};
+  $('discard').onclick=()=>{if(hasLocalLaunches(draft)&&!confirm('Reset draft and remove this device’s unpublished launch drafts and archives?'))return;draft=structuredClone(published);draw();changed();};
   $('load-local-version').onclick=()=>{
     const value=$('local-version').value;if(!value)return state('Choose a saved version first.',true);
     const entry=localHistory.find(v=>String(v.version)===value);if(!entry)return;
-    if(dirty&&!confirm('Replace the current unpublished draft with this previous version?'))return;
+    if((dirty||hasLocalLaunches(draft))&&!confirm('Replace the current unpublished draft and local launches with this previous version?'))return;
     draft=editSettings(entry.snapshot);draw();changed();
   };
-  $('restore').onclick=()=>{if(dirty&&!confirm('Replace your unpublished draft with the previous published version?'))return;draft=editSettings(structuredClone(previous));draw();changed();};
+  $('restore').onclick=()=>{if((dirty||hasLocalLaunches(draft))&&!confirm('Replace your unpublished draft and local launches with the previous published version?'))return;draft=editSettings(structuredClone(previous));draw();changed();};
   const dialog=$('homepage-preview'),frame=dialog.querySelector('iframe');
   const mode=$('cms-preview-mode'),size=$('cms-preview-size'),previewState=$('cms-preview-state');
   let renderPreview=null,previewTarget='';
@@ -316,6 +323,7 @@ export async function mount(html,data,save) {
   $('preview').onclick=()=>{
     try{validate();}catch(error){return state(error.message,true);}
     previewTarget=document.querySelector('nav .active').dataset.tab;
+    if(previewTarget==='launches'){$('launch-studio').querySelector('.ls-preview')?.scrollIntoView({block:'center'});return state('Live launch preview shown in Launch Studio.');}
     mode.value='draft';resizePreview();renderPreview=null;
     previewState.textContent='Loading read-only preview…';
     const previewTemplate=template.cloneNode(true);
@@ -336,21 +344,22 @@ export async function mount(html,data,save) {
   $('publish').onclick=async()=>{
     try {validate();}catch(error){return state(error.message,true);}
     const active=[...Object.keys(forms),...draft.customForms.map(f=>f.id)].filter(k=>available(draft,k)).map(k=>forms[k]||draft.customForms.find(f=>f.id===k)?.title);
-    if(!confirm('Publish to the public website?\nChanged areas: '+(changedGroups(published,draft).join(', ')||'No changes')+'\nOpen now: '+(active.join(', ')||'No forms or test links')))return;
+    if(!confirm('Publish to the public website?\nChanged areas: '+(changedGroups(published,publicLaunchSnapshot(draft)).join(', ')||'No changes')+'\nOpen now: '+(active.join(', ')||'No forms or test links')))return;
     busy=true;
     const body=document.querySelector('main');
     body.inert=true;state('Publishing…');
     try {
-      await save(version,draft,published);
+      const publicDraft=publicLaunchSnapshot(draft);
+      await save(version,publicDraft,published);
       try{saveHistory(version,published);}catch{}
-      previous=published;published=structuredClone(draft);version++;dirty=false;staleDraft=false;remember();
+      previous=published;published=structuredClone(publicDraft);version++;dirty=false;staleDraft=false;remember();
       state('Published · version '+version);
     }catch(error){state(error.message,true);}
     finally{busy=false;body.inert=false;state($('state').textContent,$('state').className==='error');}
   };
-  window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+  window.addEventListener('beforeunload',event=>{if(dirty||hasLocalLaunches(draft)&&!draftStored){event.preventDefault();event.returnValue='';}});
   draw();
-  dirty=JSON.stringify(draft)!==JSON.stringify(published);
+  dirty=JSON.stringify(publicLaunchSnapshot(draft))!==JSON.stringify(published);
   if(dirty)state('Restored local draft · not published');
-  else state(staleDraft?'Live · version '+version+' · older local draft was not restored':'Live · version '+version);
+  else state(staleDraft?'Live · version '+version+' · older local draft was not restored':hasLocalLaunches(draft)?'Local launch drafts restored · not public':'Live · version '+version);
 }
