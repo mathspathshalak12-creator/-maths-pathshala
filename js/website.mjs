@@ -1,5 +1,6 @@
 import { defaultServices, setupProgrammeLinks } from './services.mjs';
 import {customFormId,readCustomForms} from './form-builder.mjs?v=1';
+import {launchWindow} from './launch-studio.mjs?v=1';
 
 export const areas = {
   hero:'Hero', navigation:'Menu & contact', ribbon:'Announcement', services:'Offline coaching', 'online-classes':'Online classes',
@@ -193,20 +194,21 @@ export async function publicSettings(){
   return settings(decode({mapValue:body}));
 }
 export function watchSite(ref,onSnapshot,render) {
-  let config,connected=false,last='';
+  let config,connected=false,serverVerified=false,last='';
   const refresh=()=>{
     if(!config)return;
-    const signature=JSON.stringify([config,config.items.map(x=>live(x)),config.blocks.map(x=>live(x)),Object.keys(forms).map(k=>available(config,k)),(config.customForms||[]).map(f=>available(config,f.id))]);
-    if(signature!==last){render(config);last=signature;}
+    const signature=JSON.stringify([config,config.items.map(x=>live(x)),config.blocks.map(x=>live(x)),Object.keys(forms).map(k=>available(config,k)),(config.customForms||[]).map(f=>available(config,f.id)),(config.launches||[]).map(c=>launchWindow(c)),serverVerified]);
+    if(signature!==last){render(config,{serverVerified});last=signature;}
   };
   async function fallback(){
     if(connected)return;
-    try{const latest=await publicSettings();if(!connected){config=latest;refresh();}}catch{}
+    try{const latest=await publicSettings();if(!connected){config=latest;serverVerified=true;refresh();}}catch{}
   }
   setTimeout(fallback,2500);
   onSnapshot(ref,{includeMetadataChanges:true},snap=>{
     if(snap.metadata?.fromCache && !snap.exists()) return;
     connected=!snap.metadata?.fromCache;
+    serverVerified=connected&&!snap.metadata?.hasPendingWrites;
     config=settings(snap.exists()?snap.data():{});
     refresh();
   },err=>console.warn('Website settings unavailable',err.code));
