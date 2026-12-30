@@ -986,6 +986,10 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
           <option value="Due">Fee: Due</option>
         </select>
       </div>
+      <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+        <span id="student-record-count" role="status" aria-live="polite">Checking server records…</span>
+        <button type="button" class="btn btn-secondary btn-small" id="student-show-all-btn">Show all and refresh</button>
+      </div>
       <div style="margin-top:12px;display:flex;justify-content:flex-end;">
         <button class="btn btn-secondary btn-small" id="repair-student-ids-btn">Repair student IDs</button>
       </div>
@@ -1211,7 +1215,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
   import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, getCountFromServer, writeBatch, addDoc, deleteDoc, deleteField, query, orderBy, serverTimestamp, where, documentId, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, getDocsFromServer, getCountFromServer, writeBatch, addDoc, deleteDoc, deleteField, query, orderBy, serverTimestamp, where, documentId, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
   import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 
   const firebaseConfig = {
@@ -1613,6 +1617,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
 
   let allStudentsCache = [];
+  let studentLoadSequence=0;
   const monthlyAttendance=mountMonthlyAttendance({getCurrentMonth:()=>todayInIndia().slice(0,7),onRefresh:loadStudentList});
   const syllabusBatch=document.getElementById('academic-syllabus-batch'), syllabusLines=document.getElementById('academic-syllabus-lines'), syllabusStatus=document.getElementById('academic-syllabus-status');
   const academicById=id=>document.getElementById(id);
@@ -1714,31 +1719,39 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   academicById('academic-homework-refresh').onclick=async()=>{if(!await isAuthorizedAdmin(auth.currentUser))return;await loadStudentList();await loadHomeworkAdminList();};
 
   async function loadStudentList(){
+    const request=++studentLoadSequence;
     const analyticsToken=adminAnalytics.begin(),analyticsUid=auth.currentUser?.uid;
     const publishAnalytics=students=>{
       if(analyticsUid&&auth.currentUser?.uid===analyticsUid&&String(auth.currentUser.email||'').trim().toLowerCase()===ADMIN_EMAIL){
         try{adminAnalytics.setStudents(analyticsToken,students);}catch(e){adminAnalytics.fail(analyticsToken);console.warn('Visual analytics unavailable',e);}
       }
     };
+    const isCurrent=()=>request===studentLoadSequence&&analyticsUid&&auth.currentUser?.uid===analyticsUid;
     academicLoadOK=false;
     const list = document.getElementById('student-list');
+    const recordCount=document.getElementById('student-record-count');
+    recordCount.textContent='Checking server records…';
     for(const id of ['stat-total','stat-due','stat-present-today','stat-absent-today','stat-low-attendance'])adminWorkspace.metric(id,null);
     list.innerHTML = '<li class="loading-row"><span class="spinner"></span>Loading...</li>';
     monthlyAttendance.clear();
     try {
       const snap = await withTimeout(
-        getDocs(collection(db, "students")),
-        10000,
+        getDocsFromServer(collection(db, "students")),
+        20000,
         'student-read-timeout',
-        'Firestore student request timed out after 10 seconds.'
+        'Firestore student request timed out after 20 seconds.'
       );
+      if(!isCurrent())return;
+      if(snap.metadata?.fromCache || snap.metadata?.hasPendingWrites)throw Object.assign(new Error('Student records are not yet fully synchronized. Retry once online.'),{code:'student-unverified'});
 
       let total = 0, paid = 0, due = 0, markedToday = 0, presentToday = 0, absentToday = 0, lowAttendance = 0;
     const todayStr = todayInIndia();
 
-    allStudentsCache = [];
-    academicLoadOK=true;
+    const nextStudents = [];
     if(snap.empty){
+      allStudentsCache=[];
+      academicLoadOK=true;
+      recordCount.textContent='Showing 0 of 0 server records.';
       refreshSyllabusGroups();
       monthlyAttendance.setStudents([]);
       publishAnalytics([]);
@@ -1769,9 +1782,12 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       const todayEntry=log.find(e=>e.date===todayKey);
       if(todayEntry){markedToday++;if(todayEntry.status==='Present')presentToday++;if(todayEntry.status==='Absent')absentToday++;}
       if(attendanceStats(log,month).low){lowAttendance++;}
-      allStudentsCache.push({id:docSnap.id,canonicalId:canonicalStudentId(docSnap.id),data});
+      nextStudents.push({id:docSnap.id,canonicalId:canonicalStudentId(docSnap.id),data});
     });
-
+    allStudentsCache=nextStudents;
+    academicLoadOK=true;
+    recordCount.textContent='Server returned '+allStudentsCache.length+' student records.';
+    
     monthlyAttendance.setStudents(allStudentsCache);
     publishAnalytics(allStudentsCache);
     document.getElementById('stat-total').textContent = total;
@@ -1788,6 +1804,8 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       // Public seat counters are useful, but must never delay the admin screen.
       updatePublicStats().catch(syncErr => console.warn('Public stats sync failed:', syncErr));
     } catch(err) {
+      if(!isCurrent())return;
+      recordCount.textContent='Student count not verified — retry server load.';
       adminAnalytics.fail(analyticsToken);
       academicLoadOK=false;renderHomeworkTracker();
       console.error('Student list load error:', err);
@@ -1795,7 +1813,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       const detail = code === 'permission-denied'
         ? 'Firestore rules are denying admin access to /students. Publish the latest Firestore Rules and confirm the admin account.'
         : code === 'student-read-timeout'
-          ? 'Firestore did not respond within 10 seconds. Check the network/Firebase status and retry.'
+          ? 'Firestore did not respond within 20 seconds. Check the network/Firebase status and retry.'
           : (err?.message || 'Please try again.');
       list.innerHTML = '<li style="padding:14px 0;color:#C0392B;"><strong>Unable to load students.</strong><br>' + escapeHtml(detail) + '<br><span style="font-size:11px;color:var(--muted);">Error code: ' + escapeHtml(code) + '</span><br><button type="button" id="retry-students-btn" class="btn btn-secondary btn-small" style="margin-top:10px;">Retry</button></li>';
       document.getElementById('retry-students-btn')?.addEventListener('click', loadStudentList);
@@ -1995,18 +2013,20 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   }
 
   function renderStudentList(){
+    if(!academicLoadOK)return;
     const list = document.getElementById('student-list');
     const searchTerm = document.getElementById('student-search').value.trim().toLowerCase();
     const filterVal = document.getElementById('student-filter').value;
 
     let filtered = allStudentsCache.filter(s => {
       const matchesSearch = !searchTerm ||
-        (s.data.name || '').toLowerCase().includes(searchTerm) ||
+        String(s.data.name || '').toLowerCase().includes(searchTerm) ||
         canonicalStudentId(s.canonicalId || s.id).includes(searchTerm);
       const matchesFilter = filterVal === 'all' || s.data.feeStatus === filterVal || (s.data.studentStatus || 'Active') === filterVal;
       return matchesSearch && matchesFilter;
     });
 
+    document.getElementById('student-record-count').textContent='Showing '+filtered.length+' of '+allStudentsCache.length+' server records'+(filtered.length!==allStudentsCache.length?' (filters active).':'.');
     if(filtered.length === 0){
       list.innerHTML = '<li>No matching students.</li>';
       return;
@@ -2049,6 +2069,11 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     const msg=document.getElementById('repair-student-ids-msg'),btn=document.getElementById('repair-student-ids-btn');btn.disabled=true;btn.textContent='Checking...';
     try{const snap=await getDocs(collection(db,'students'));const ids=new Set(snap.docs.map(d=>d.id));const safe=snap.docs.filter(d=>canonicalStudentId(d.id)!==d.id&&!ids.has(canonicalStudentId(d.id)));if(!safe.length){msg.textContent='All student IDs are already canonical.';msg.className='msg success';return;}const ops=safe.flatMap(d=>[wb=>wb.set(doc(db,'students',canonicalStudentId(d.id)),{...d.data(),email:canonicalStudentId(d.id)},{merge:false}),wb=>wb.delete(doc(db,'students',d.id))]);await commitBatchOps(ops);msg.textContent=`Repaired ${safe.length} legacy student ID(s).`;msg.className='msg success';await loadStudentList();await loadBulkAttendanceRows();}catch(err){console.error(err);msg.textContent='Repair failed: '+(err?.message||'Unknown error');msg.className='msg error';}finally{btn.disabled=false;btn.textContent='Repair student IDs';}});
 
+  document.getElementById('student-show-all-btn').addEventListener('click',()=>{
+    document.getElementById('student-search').value='';
+    document.getElementById('student-filter').value='all';
+    void loadStudentList();
+  });
   document.getElementById('student-search').addEventListener('input', renderStudentList);
   document.getElementById('student-filter').addEventListener('change', renderStudentList);
 
