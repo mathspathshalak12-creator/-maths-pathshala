@@ -6,11 +6,11 @@
 <main id="mp-launch-detail" aria-live="polite"><p>Checking service availability…</p></main>
 <script type="module">
 import {publicSettings} from './js/website.mjs?v=5';
-import {visibleLaunches,renderLaunchDetail,registrationState,updateCountdowns} from './js/public-launches.mjs?v=2';
+import {visibleLaunches,renderLaunchDetail,registrationState,updateCountdowns} from './js/public-launches.mjs?v=3';
 import {publicBatchStats,verifiedSeat} from './js/launch-automation.mjs?v=1';
 const id=new URLSearchParams(location.search).get('id');
 let config,stats=null,last='';
-function apply(){if(!config)return;const c=visibleLaunches(config).find(x=>x.id===id),signature=JSON.stringify([c,c?registrationState(c,config,Date.now(),stats):null,c?verifiedSeat(stats,c.sourceId):null]);if(signature===last)return;last=signature;renderLaunchDetail(document,c,config,stats);if(c)document.title=c.title+' | Maths Pathshala';}
+function apply(){if(!config)return;const c=visibleLaunches(config).find(x=>x.id===id),signature=JSON.stringify([c,c?registrationState(c,config,Date.now(),stats):null,c?verifiedSeat(stats,c.sourceId):null]);if(signature===last)return;last=signature;renderLaunchDetail(document,c,config,stats,new URLSearchParams(location.search).get('via'));if(c)document.title=c.title+' | Maths Pathshala';}
 async function refresh(){
  try{[config,stats]=await Promise.all([publicSettings(),publicBatchStats().catch(()=>null)]);apply();}
  catch{last='';config=null;const main=document.getElementById('mp-launch-detail');main.replaceChildren();const p=document.createElement('p');p.textContent='Unable to verify this service. Refresh or return to the homepage.';main.append(p);}
