@@ -1197,6 +1197,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 </div>
 
 <script type="module">
+  import { extractYouTubeId, nextPublicVideos } from "./js/public-video.mjs?v=1";
   import { loadChart } from "./js/performance.mjs?v=1";
   import { CRM_STAGES, CRM_TEST_STATES, archived as crmArchived, stage as crmStage, followupState, crmMetrics, filterCrm, validateCrm, canOnboard } from "./js/admin/admission-crm.mjs?v=1";
   import { activeStudent, batchKey, parseSyllabus, syllabusText, syllabusStats, homeworkSummary, homeworkRecipient, normalizeClass, normalizeBatch, matchesAcademicTarget } from "./js/academic-management.mjs?v=2";
@@ -1406,6 +1407,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       try { await loadStudentList(); } catch(e) { console.warn("Students load failed:", e); }
       try { await loadBulkAttendanceRows(); } catch(e) { console.warn("Attendance load failed:", e); }
       try { loadNotices(); } catch(e) { console.warn("Notices load failed:", e); }
+      void loadYouTubeManager();
       try { loadBranding(); } catch(e) { console.warn("Branding load failed:", e); }
       await Promise.allSettled([loadHomeworkAdminList(),loadAdmissionsAdminList(),refreshDoubtCount()]);
       adminWorkspace.setStatus("Refresh finished. A dash means the record count is unavailable.");
@@ -1845,7 +1847,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     const dueBox = document.getElementById('fin-due-students');
     const dueStudents = allStudentsCache.filter(s => s.data.feeStatus !== 'Paid' && (s.data.studentStatus || 'Active') === 'Active');
     dueBox.innerHTML = dueStudents.length
-      ? dueStudents.map(s => `<div class="payment-item"><span><b>${escapeHtml(s.data.name || 'Unnamed')}</b><small style="display:block;color:var(--muted);margin-top:2px;">${s.data.parentPhone || 'No parent WhatsApp saved'}</small></span><button class="btn btn-secondary btn-small due-open-student" data-email="${s.id}">Open profile</button></div>`).join('')
+      ? dueStudents.map(s => `<div class="payment-item"><span><b>${escapeHtml(s.data.name || 'Unnamed')}</b><small style="display:block;color:var(--muted);margin-top:2px;">${escapeHtml(s.data.parentPhone || 'No parent WhatsApp saved')}</small></span><button class="btn btn-secondary btn-small due-open-student" data-email="${escapeHtml(s.id)}">Open profile</button></div>`).join('')
       : '<div style="font-size:13px;color:var(--muted);">No active students with fee due.</div>';
     dueBox.querySelectorAll('.due-open-student').forEach(btn => btn.addEventListener('click', () => {
       const student = allStudentsCache.find(s => s.id === btn.dataset.email);
@@ -1938,7 +1940,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     listBox.innerHTML = perfData.map(p => `
       <div class="batch-item">
         <div>
-          <div class="batch-item-name">${p.label}</div>
+          <div class="batch-item-name">${escapeHtml(p.label)}</div>
           <div class="batch-item-meta">${p.studentCount} student(s)</div>
         </div>
         <div style="text-align:right;font-size:13px;">
@@ -2020,7 +2022,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
         </div>
         <div style="display:flex;align-items:center;gap:14px;">
           <span style="font-size:12px;color:var(--muted);">Edit →</span>
-          <button class="notice-delete" data-email="${s.id}" data-name="${escapeHtml(s.data.name || 'this student')}">🗑 Remove</button>
+          <button class="notice-delete" data-email="${escapeHtml(s.id)}" data-name="${escapeHtml(s.data.name || 'this student')}">🗑 Remove</button>
         </div>`;
       li.addEventListener('click', (e) => {
         if(e.target.classList.contains('notice-delete')) return;
@@ -2160,7 +2162,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       return;
     }
     box.innerHTML = currentPayments.map((p, i) =>
-      `<div class="payment-item"><span>${p.date} — ₹${p.amount}</span><button class="remove-btn" data-idx="${i}">Remove</button></div>`
+      `<div class="payment-item"><span>${escapeHtml(p.date)} — ₹${escapeHtml(p.amount)}</span><button class="remove-btn" data-idx="${i}">Remove</button></div>`
     ).join('');
     box.querySelectorAll('.remove-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2430,7 +2432,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
     <div class="sign-row">
       <div class="sign-box">
-        ${teacherSignatureUrl?`<img src="${teacherSignatureUrl}" alt="Teacher signature">`:''}
+        ${teacherSignatureUrl?`<img src="${escapeHtml(teacherSignatureUrl)}" alt="Teacher signature">`:''}
         <div class="sign-line">Vipin Kumar</div>
         <div class="sign-role">Teacher, Maths Pathshala</div>
       </div>
@@ -2645,22 +2647,22 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
     const paymentsList = document.getElementById('pr-payments');
     paymentsList.innerHTML = currentPayments.length
-      ? currentPayments.map(p => `<li>${p.date} — ₹${p.amount}</li>`).join('')
+      ? currentPayments.map(p => `<li>${escapeHtml(p.date)} — ₹${escapeHtml(p.amount)}</li>`).join('')
       : '<li>No payment records</li>';
 
     const attList = document.getElementById('pr-attendance-log');
     attList.innerHTML = currentAttendanceLog.length
-      ? currentAttendanceLog.map(e => `<li>${e.date} — ${e.status}</li>`).join('')
+      ? currentAttendanceLog.map(e => `<li>${escapeHtml(e.date)} — ${escapeHtml(e.status)}</li>`).join('')
       : '<li>No attendance records</li>';
 
     const scoresList = document.getElementById('pr-scores');
     scoresList.innerHTML = currentTestScores.length
-      ? currentTestScores.map(s => `<li>${s.date} — ${s.name}: ${s.score}/${s.max}</li>`).join('')
+      ? currentTestScores.map(s => `<li>${escapeHtml(s.date)} — ${escapeHtml(s.name)}: ${escapeHtml(s.score)}/${escapeHtml(s.max)}</li>`).join('')
       : '<li>No test scores</li>';
 
     const notesListEl = document.getElementById('pr-notes');
     notesListEl.innerHTML = currentNotes.length
-      ? currentNotes.map(n => `<li>${n.title}</li>`).join('')
+      ? currentNotes.map(n => `<li>${escapeHtml(n.title)}</li>`).join('')
       : '<li>No notes assigned</li>';
 
     window.print();
@@ -2953,7 +2955,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
           </div>
           <div style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
             <button type="button" class="notice-edit-btn" style="color:var(--navy);font-size:12px;cursor:pointer;font-weight:600;background:none;border:none;">Edit</button>
-            <button class="notice-delete" data-id="${docSnap.id}">Delete</button>
+            <button class="notice-delete" data-id="${escapeHtml(docSnap.id)}">Delete</button>
           </div>
         `;
         item.querySelector('.notice-edit-btn')?.addEventListener('click', () => {
@@ -3373,10 +3375,10 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     }
 
     rowsBox.innerHTML = bulkScoreStudents.map(s => `
-      <div class="score-row" data-email="${s.id}">
+      <div class="score-row" data-email="${escapeHtml(s.id)}">
         <div>
-          <div class="score-row-name">${s.data.name || 'Unnamed'}</div>
-          <div class="score-row-email">${s.id}</div>
+          <div class="score-row-name">${escapeHtml(s.data.name || 'Unnamed')}</div>
+          <div class="score-row-email">${escapeHtml(s.id)}</div>
         </div>
         <input type="number" class="bulk-score-input" placeholder="Score">
       </div>
@@ -3461,7 +3463,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       return;
     }
     const url = URL.createObjectURL(file);
-    preview.innerHTML = `<img src="${url}" alt="Batch poster preview" style="max-width:220px;max-height:130px;object-fit:cover;border-radius:10px;border:1px solid #e5e9f0;box-shadow:0 8px 18px rgba(11,30,61,.08);">`;
+    preview.innerHTML = `<img src="${escapeHtml(url)}" alt="Batch poster preview" style="max-width:220px;max-height:130px;object-fit:cover;border-radius:10px;border:1px solid #e5e9f0;box-shadow:0 8px 18px rgba(11,30,61,.08);">`;
     preview.querySelector('img')?.addEventListener('load', () => URL.revokeObjectURL(url), {once:true});
   });
 
@@ -3481,7 +3483,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       const url=await withTimeout(getDownloadURL(snap.ref),15000);
       await setDoc(doc(db,'siteSettings','brandingPrivate'),{teacherSignatureUrl:url,updatedAt:serverTimestamp()},{merge:true});
       teacherSignatureUrl=url;
-      document.getElementById('signature-preview').innerHTML=`<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Current signature</div><img src="${url}" alt="Teacher signature" style="max-width:240px;max-height:90px;background:#fff;padding:8px;border:1px solid #e5e9f0;border-radius:8px;">`;
+      document.getElementById('signature-preview').innerHTML=`<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Current signature</div><img src="${escapeHtml(url)}" alt="Teacher signature" style="max-width:240px;max-height:90px;background:#fff;padding:8px;border:1px solid #e5e9f0;border-radius:8px;">`;
       msg.textContent='Signature uploaded. Future report cards can reuse it automatically.';
       msg.className='msg success';
     }catch(e){
@@ -3495,7 +3497,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       btn.disabled=false; btn.textContent=origText;
     }
   });
-  async function loadBranding(){try{const privateSnap=await getDoc(doc(db,'siteSettings','brandingPrivate'));let u=privateSnap.exists()?privateSnap.data().teacherSignatureUrl:'';if(!u){const legacySnap=await getDoc(doc(db,'siteSettings','branding'));const legacyUrl=legacySnap.exists()?legacySnap.data().teacherSignatureUrl:'';if(legacyUrl){u=legacyUrl;await setDoc(doc(db,'siteSettings','brandingPrivate'),{teacherSignatureUrl:legacyUrl,migratedAt:serverTimestamp()},{merge:true});await updateDoc(doc(db,'siteSettings','branding'),{teacherSignatureUrl:deleteField()});}}if(u)document.getElementById('signature-preview').innerHTML=`<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Current signature</div><img src="${u}" alt="Teacher signature" style="max-width:240px;max-height:90px;background:#fff;padding:8px;border:1px solid #e5e9f0;border-radius:8px;">`;}catch(e){}}
+  async function loadBranding(){try{const privateSnap=await getDoc(doc(db,'siteSettings','brandingPrivate'));let u=privateSnap.exists()?privateSnap.data().teacherSignatureUrl:'';if(!u){const legacySnap=await getDoc(doc(db,'siteSettings','branding'));const legacyUrl=legacySnap.exists()?legacySnap.data().teacherSignatureUrl:'';if(legacyUrl){u=legacyUrl;await setDoc(doc(db,'siteSettings','brandingPrivate'),{teacherSignatureUrl:legacyUrl,migratedAt:serverTimestamp()},{merge:true});await updateDoc(doc(db,'siteSettings','branding'),{teacherSignatureUrl:deleteField()});}}if(u)document.getElementById('signature-preview').innerHTML=`<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Current signature</div><img src="${escapeHtml(u)}" alt="Teacher signature" style="max-width:240px;max-height:90px;background:#fff;padding:8px;border:1px solid #e5e9f0;border-radius:8px;">`;}catch(e){}}
 
   const launchPreview = document.getElementById('batch-launch-preview');
   function updateLaunchPreview(){
@@ -3530,7 +3532,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     document.getElementById('batch-photo-input').value = '';
     const preview = document.getElementById('batch-photo-preview');
     preview.innerHTML = b.photoUrl
-      ? `<img src="${b.photoUrl}" style="max-width:160px;border-radius:8px;display:block;"><div style="font-size:11px;color:var(--muted);margin-top:4px;">Current photo — choose a new file only to replace it.</div>`
+      ? `<img src="${escapeHtml(b.photoUrl)}" style="max-width:160px;border-radius:8px;display:block;"><div style="font-size:11px;color:var(--muted);margin-top:4px;">Current photo — choose a new file only to replace it.</div>`
       : '';
     updateLaunchPreview();
     const banner = document.getElementById('batch-edit-banner');
@@ -3623,8 +3625,8 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
             <div style="font-size:12.5px;color:var(--muted);margin-top:4px;white-space:pre-wrap;">${escapeHtml(h.details || '')}</div>
           </div>
           <div style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
-            <button type="button" class="homework-edit-btn" data-id="${docSnap.id}" style="color:var(--navy);font-size:12px;cursor:pointer;font-weight:600;background:none;border:none;">Edit</button>
-            <button type="button" class="homework-delete-btn notice-delete" data-id="${docSnap.id}">Delete</button>
+            <button type="button" class="homework-edit-btn" data-id="${escapeHtml(docSnap.id)}" style="color:var(--navy);font-size:12px;cursor:pointer;font-weight:600;background:none;border:none;">Edit</button>
+            <button type="button" class="homework-delete-btn notice-delete" data-id="${escapeHtml(docSnap.id)}">Delete</button>
           </div>
         </div>`;
 
@@ -3767,30 +3769,16 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
   document.getElementById('homework-target-class')?.addEventListener('change', refreshHomeworkBatchDropdown);
 
-  function extractYouTubeId(value){
-    const raw=(value||'').trim();
-    if(!raw) return '';
-    if(/^[A-Za-z0-9_-]{11}$/.test(raw)) return raw;
-    try{
-      const u=new URL(raw);
-      if(u.hostname.includes('youtu.be')) return (u.pathname.split('/').filter(Boolean)[0]||'').slice(0,11);
-      if(u.searchParams.get('v')) return u.searchParams.get('v').slice(0,11);
-      const parts=u.pathname.split('/').filter(Boolean);
-      const idx=parts.findIndex(x=>x==='embed'||x==='shorts'||x==='live');
-      if(idx>=0 && parts[idx+1]) return parts[idx+1].slice(0,11);
-    }catch(e){}
-    return '';
-  }
 
   async function loadYouTubeManager(){
     const list=document.getElementById('yt-admin-list');
-    if(!list) return;
+    if(!list||!await isAuthorizedAdmin(auth.currentUser)) return;
     try{
       const snap=await getDoc(doc(db,'siteSettings','youtube'));
-      const videos=snap.exists() && Array.isArray(snap.data().videos)?snap.data().videos.slice(0,2):[];
+      const videos=snap.exists() && Array.isArray(snap.data().videos)?snap.data().videos.filter(v=>v&&typeof v==='object').slice(0,2):[];
       list.innerHTML=videos.length?videos.map((v,i)=>{
-        const id=extractYouTubeId(v.videoId||v.url||'');
-        const safe=(v.title||'Untitled video').replace(/</g,'&lt;');
+        const id=extractYouTubeId(v.videoId)||extractYouTubeId(v.url);
+        const safe=escapeHtml(v.title||'Untitled video');
         return `<div class="yt-admin-preview-card"><div style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--amber-dark);margin-bottom:7px;">${i===0?'Video 1 · Latest':'Video 2 · Previous'}</div>${id?`<iframe src="https://www.youtube.com/embed/${id}" title="${safe}" loading="lazy" allowfullscreen></iframe>`:''}<div style="font-weight:800;color:var(--navy);margin-top:9px;">${safe}</div></div>`;
       }).join(''):'<div style="grid-column:1/-1;font-size:13px;color:var(--muted);">No videos added yet.</div>';
     }catch(err){
@@ -3801,6 +3789,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   document.getElementById('yt-save-btn')?.addEventListener('click', async ()=>{
     const btn=document.getElementById('yt-save-btn');
     const msg=document.getElementById('yt-msg');
+    if(!await isAuthorizedAdmin(auth.currentUser))return;
     const input=document.getElementById('yt-url-input').value.trim();
     const id=extractYouTubeId(input);
     if(!id){ msg.textContent='Please enter a valid YouTube video link or 11-character video ID.'; msg.className='msg error'; return; }
@@ -3809,7 +3798,11 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       const snap=await getDoc(doc(db,'siteSettings','youtube'));
       const oldVideos=snap.exists() && Array.isArray(snap.data().videos)?snap.data().videos:[];
       const newVideo={videoId:id,title:document.getElementById('yt-title-input').value.trim()||'Latest Maths Pathshala Video',description:document.getElementById('yt-desc-input').value.trim()};
-      await setDoc(doc(db,'siteSettings','youtube'),{videos:[newVideo,...oldVideos].slice(0,2),updatedAt:serverTimestamp()},{merge:true});
+      const videos=nextPublicVideos(newVideo,oldVideos);
+      const batch=writeBatch(db);
+      batch.set(doc(db,'siteSettings','youtube'),{videos,updatedAt:serverTimestamp()},{merge:true});
+      batch.set(doc(db,'stats','public'),{youtubeVideos:videos,updatedAt:serverTimestamp()},{merge:true});
+      await batch.commit();
       document.getElementById('yt-url-input').value='';
       document.getElementById('yt-title-input').value='';
       document.getElementById('yt-desc-input').value='';
@@ -3820,7 +3813,6 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     }finally{ btn.disabled=false; btn.textContent='+ Add / Replace Latest Video'; }
   });
   document.getElementById('yt-refresh-btn')?.addEventListener('click',loadYouTubeManager);
-  loadYouTubeManager();
 
   document.getElementById('add-batch-btn').addEventListener('click', async () => {
     const cls = document.getElementById('batch-class-input').value;
