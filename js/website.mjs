@@ -15,7 +15,7 @@ export function settings(data={}) {
     items:Array.isArray(data.items)?data.items:defaultServices.map(s=>({...s})),
     text:data.text||{}, links:data.links||{}, hidden:data.hidden||{}, forms:data.forms||{},
     phone:data.phone||'', notice:data.notice||'', action:data.action||'demo', blocks:data.blocks||[],
-    customForms:readCustomForms(data.customForms), order:normalizeOrder(data.order)
+    customForms:readCustomForms(data.customForms), order:normalizeOrder(data.order), launches:Array.isArray(data.launches)?data.launches:[]
   };
 }
 export function normalizeOrder(order){

@@ -3,6 +3,7 @@ const groups=[
  ['Homepage content',['text','links','phone','action']],
  ['Section visibility',['hidden']],
  ['Services',['items']],
+ ['Launch Studio',['launches']],
  ['Forms & test links',['forms','customForms']],
  ['Section order',['order']],
  ['Announcements & activities',['notice','blocks']]
