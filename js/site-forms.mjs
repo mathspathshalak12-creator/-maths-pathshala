@@ -1,12 +1,15 @@
 import {settings,forms,available,live,publicSettings,customForm} from './website.mjs?v=3';
 import {customFormId,customFormSignature,collectCustomAnswers,renderCustomFields} from './form-builder.mjs?v=1';
+import {withLaunchReference} from './launch-attribution.mjs?v=1';
 import {campaignFormAllowed} from './launch-automation.mjs?v=1';
 import {setupProgrammeOptions} from './services.mjs';
 
 export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection,serverTimestamp,syncMode}) {
   const $=id=>document.getElementById(id);
   const params=new URLSearchParams(location.search);
-  const requested=params.get('form'),launchId=params.get('launch');
+  const requested=params.get('form'),launchId=params.get('launch'),channel=params.get('via');
+  const attribution=()=>launchId?{launchId,channel}:null;
+  const campaign=()=>config?.launches?.find(c=>c.id===launchId&&c.registration===key);
   const key=requested===null||requested==='admission'?'admission':(['test','query'].includes(requested)||customFormId(requested)?requested:'invalid');
   const custom=customFormId(key);
   const standard=key==='admission';
@@ -39,11 +42,12 @@ export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection
     }
     message.textContent=form.closed||'This form is currently closed. Please check again later.';
     if(!standard) return;
-    const items=config.items.filter(s=>live(s));
+    const c=campaign();
+    const items=config.items.filter(s=>live(s)&&(!c||c.sourceType!=='service'||s.id===c.sourceId));
     const next=JSON.stringify(items);
     if(signature===next) return;
     const prior=selected();
-    const current=prior||params.get('service');
+    const current=prior||(c?.sourceType==='service'?c.sourceId:params.get('service'));
     setupProgrammeOptions($('service-choices'),items,current,syncMode);
     signature=next;
     if(prior && !selected()){
@@ -59,8 +63,9 @@ export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection
     const snap=await getDocFromServer(ref);
     config=settings(snap.exists()?snap.data():{});
     render();
-    if(finished || !available(config,key) || !campaignFormAllowed(config,launchId,key) || (standard && !config.items.some(s=>s.id===id && live(s))))
+    if(finished || !available(config,key) || !campaignFormAllowed(config,launchId,key) || (standard && !config.items.some(s=>s.id===id && live(s) && (campaign()?.sourceType!=='service'||campaign().sourceId===id))))
       throw Error('This form or programme is closed.');
+    return attribution();
   }
   $('question').required=key==='query';
   $('question-label').textContent=key==='query'?'Your question':'Question (optional)';
@@ -78,7 +83,7 @@ export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection
       const name=config.forms[key]?.title||forms[key];
       const result=await addDoc(collection(db,'admissions'),{
         studentName:value('studentName'),parentName:value('parentName'),parentPhone:value('phone'),
-        className:value('grade'),whatsapp:value('phone'),concern:value('question'),formType:key,
+        className:value('grade'),whatsapp:value('phone'),concern:withLaunchReference(value('question'),launchId,channel),formType:key,
         serviceMode:name,programme:name,source:forms[key],status:'New',createdAt:serverTimestamp()
       });
       finished=true;
@@ -111,7 +116,7 @@ export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection
       // or security-rule expansion is needed; serviceId identifies the form.
       const result=await addDoc(collection(db,'admissions'),{
         studentName:value('studentName'),parentName:value('parentName'),parentPhone:value('phone'),
-        whatsapp:value('phone'),className:value('grade'),concern,formType:'query',
+        whatsapp:value('phone'),className:value('grade'),concern:withLaunchReference(concern,launchId,channel),formType:'query',
         serviceMode:form.title,programme:form.title,source:forms.query,serviceId:form.id,
         serviceName:form.title,status:'New',createdAt:serverTimestamp()
       });
