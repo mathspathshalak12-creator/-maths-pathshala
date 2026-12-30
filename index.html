@@ -4131,6 +4131,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <link rel="stylesheet" href="css/student-portal-v2.css?v=1">
 <link rel="stylesheet" href="css/design-v3.css?v=1" data-mp-design-css="true">
 <link rel="stylesheet" href="css/public-contrast.css?v=2">
+<link rel="stylesheet" href="css/student-v3.css?v=1">
 <script defer src="js/design-preview.js?v=1" data-surface="website"></script>
 <script defer src="js/public-release.js?v=1"></script>
 <script defer src="js/homepage-v3.js?v=3" data-public-release="true"></script>
@@ -4201,6 +4202,11 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <button type="button" data-dash-target="panel-study-material"><span>Chapters completed</span><strong id="portal-syllabus-total">—</strong><small>›</small></button>
 <button type="button" data-dash-target="panel-study-material"><span>Study files</span><strong id="portal-study-files">—</strong><small>›</small></button>
 </div>
+<section id="mp-v4-monthly" data-portal-home aria-labelledby="mp-v4-monthly-title">
+  <div class="mpv4-head"><div><h2 id="mp-v4-monthly-title">Your monthly progress</h2><p>Attendance and scores from your saved records.</p></div><label>Period <select id="mp-v4-range"><option value="3">Last 3 months</option><option value="6" selected>Last 6 months</option></select></label></div>
+  <div id="mp-v4-monthly-plot"></div>
+  <p class="mpv4-caption">Attendance excludes no-class and unrecorded days. Test average uses saved score records; bar lengths are limited to 0–100%.</p>
+</section>
 <section class="desk-week" data-portal-home aria-labelledby="desk-week-title">
   <div class="desk-week-head"><h2 id="desk-week-title">My week</h2><span id="desk-week-range"></span></div>
   <div id="desk-week-days" aria-label="Choose a day"></div>
@@ -4218,7 +4224,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 <div class="student-panel student-panel-wide mp-p2-card" id="panel-homework" data-portal-section="homework">
 <div id="student-homework" class="mp-p2-head"><div><h4>📝 Homework</h4><p>Assignments and due dates.</p></div><span class="mp-p2-pill" id="mp-p2-homework-count">0 active</span></div>
-<div class="portal-tools"><label for="portal-homework-filter">Show</label><select class="portal-filter" id="portal-homework-filter"><option value="open">Open homework</option><option value="overdue">Overdue</option><option value="done">Teacher-verified done</option><option value="all">All assignments</option></select></div><div class="portal-homework-stats" id="portal-homework-stats"></div><div class="mp-p2-study-plan" id="mp-p2-homework-snapshot"><div class="mp-p2-empty">No homework loaded.</div></div>
+<div class="portal-tools"><label for="portal-homework-filter">Show</label><select class="portal-filter" id="portal-homework-filter"><option value="open">Open homework</option><option value="overdue">Overdue</option><option value="done">Teacher-verified done</option><option value="all">All assignments</option></select></div><div class="portal-homework-stats" id="portal-homework-stats"></div><div id="mp-v4-homework-progress"></div><div class="mp-p2-study-plan" id="mp-p2-homework-snapshot"><div class="mp-p2-empty">No homework loaded.</div></div>
 </div>
 <div class="student-panel student-panel-wide mp-p2-card" id="panel-study-material" data-portal-section="resources">
 <div class="mp-p2-head"><div><h4>📚 Study Material</h4><p>Notes and files shared with you.</p></div><span class="mp-p2-pill" id="mp-p2-resource-count">0 files</span></div>
@@ -4235,7 +4241,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <div><span>Improvement</span><strong id="mp-p1-improvement">—</strong></div>
 <div><span>Performance streak</span><strong id="mp-p1-streak">—</strong></div>
 </div>
-<div class="score-chart-wrap student-score-chart"><canvas id="score-chart"></canvas></div>
+<p id="mp-v4-chart-status" role="status"></p><div class="score-chart-wrap student-score-chart" hidden><canvas id="score-chart" role="img" aria-label="Test score percentages over time. Exact scores are in the test history below."></canvas></div>
 <div class="mp-p1-grid">
 <div class="mp-p1-box">
 <div class="mp-p1-box-head"><strong>🏆 Achievements</strong><span id="mp-p1-achievement-count">0</span></div>
@@ -5224,6 +5230,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </script>
 <script type="module">
   import { mountStudentPortal, homeworkView, searchResources, singleFlight } from "./js/student/portal-v2.mjs?v=3";
+  import { mountVisualProgress } from "./js/student/visual-progress.mjs?v=1";
   import { syllabusStats, homeworkMark, homeworkState, safeStudyUrl, matchesAcademicTarget, homeworkRecipient } from "./js/academic-management.mjs?v=2";
   import { normalizeAttendanceRecords, attendanceSummary, normalizeScoreRecords } from "./js/records-integration.mjs?v=1";
   import { mountSparkTests } from "./js/exams/spark-student.mjs?v=phase6-results-1";
@@ -5273,6 +5280,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   const loginModal = document.getElementById('login-modal');
   const studentDashboard = document.getElementById('student-dashboard');
   const portal=mountStudentPortal(studentDashboard);
+  const visualProgress=mountVisualProgress(studentDashboard);
   const portalRead=singleFlight(),portalRefresh=singleFlight();
   let portalOwner=null;
   const portalCurrent=uid=>!!uid&&auth.currentUser?.uid===uid&&portalOwner===uid;
@@ -5668,7 +5676,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
   let dashboardAutoRefreshTimer=null;
   function clearPortalSession(){
-    portal.reset();portalRead.reset();portalRefresh.reset();
+    portal.reset();portalRead.reset();portalRefresh.reset();visualProgress.clear();
+    document.getElementById("mp-v4-chart-status").textContent="";
+    document.getElementById('score-chart').parentElement.hidden=true;
     currentStudentClass=null;currentStudentBatchName=null;
     document.getElementById('portal-resource-search').oninput=null;document.getElementById('portal-homework-filter').onchange=null;
     renderDailyAttendance._month=null;
@@ -6028,7 +6038,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
     if(!portalCurrent(uid))return false;
     if(!docSnap.exists()){
-      portal.setReady(false);portalState('Student record not found.');
+      visualProgress.clear();portal.setReady(false);portalState('Student record not found.');
       foundContent.style.display='none';
       notFoundContent.style.display='block';
       document.getElementById('dash-name').textContent='Student';
@@ -6099,7 +6109,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const attendanceSub=document.getElementById('dash-kpi-attendance-sub');
     const attendanceLow=currentMonthCounted>0&&currentMonthPresent*4<currentMonthCounted*3;
     attendanceSub.textContent=currentMonthCounted ? currentMonthPresent + ' of ' + currentMonthCounted + ' marked classes attended'+(attendanceLow?' · Below 75%':'') : 'Attendance pending';
-    attendanceSub.style.color=attendanceLow?'#982a28':'';
+    attendanceSub.style.color=attendanceLow?'#982a28':'';attendanceSub.dataset.low=String(attendanceLow);
     document.getElementById('dash-kpi-streak').textContent=streak?`🔥 ${streak}`:'—';
     renderDailyAttendance(log);
     const stats=data.batchStats||{};
@@ -6136,7 +6146,14 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       mistakes.dataset.dashTarget = copy.id;
       mistakes.textContent = copy.querySelector('.mistakes-filter')?.dataset.label || '';
     }
-    if(scores.length)renderScoreChart(scores); else if(window.scoreChartInstance)window.scoreChartInstance.destroy();
+    try{
+      visualProgress.setRecords(log,scores,currentMonthKey);
+    }catch(e){console.warn('Monthly progress unavailable',e);visualProgress.clear();}
+    try{renderScoreChart(scores);}catch(e){
+      console.warn('Score chart unavailable',e);
+      document.getElementById('mp-v4-chart-status').textContent='Chart unavailable. Your exact scores are listed below.';
+      document.getElementById('score-chart').parentElement.hidden=true;
+    }
     renderPhase1Performance(scores, recent);
     renderStudentUpdates(data);
     studentDashboard.style.display='block';
@@ -6162,7 +6179,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 
   function renderScoreChart(scores){
     const canvas = document.getElementById('score-chart');
-    if(!canvas || typeof Chart === 'undefined') return;
+    const chartStatus=document.getElementById('mp-v4-chart-status');
+    if(!canvas || typeof Chart === 'undefined'){chartStatus.textContent='Chart unavailable. See your recent test history below.';if(canvas)canvas.parentElement.hidden=true;return;}
+    chartStatus.textContent='';
 
     const validScores = (Array.isArray(scores) ? scores : [])
       .filter(s => Number.isFinite(Number(s.score)) && Number(s.max) > 0)
@@ -6173,8 +6192,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
         return da - db;
       });
 
-    if(window.scoreChartInstance){ window.scoreChartInstance.destroy(); }
-    if(!validScores.length) return;
+    if(window.scoreChartInstance){ window.scoreChartInstance.destroy();window.scoreChartInstance=null; }
+    if(!validScores.length){chartStatus.textContent="No test scores to plot yet.";canvas.parentElement.hidden=true;return;}
+    canvas.parentElement.hidden=false;
 
     const labels = validScores.map(s => `${s.name || 'Test'} · ${s.date || ''}`);
     const percentages = validScores.map(s => scorePct(s));
@@ -6186,11 +6206,11 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
         datasets: [{
           label: 'Score %',
           data: percentages,
-          borderColor: '#F5A623',
-          backgroundColor: 'rgba(245,166,35,0.15)',
+          borderColor: '#285d9a',
+          backgroundColor: 'rgba(40,93,154,0.14)',
           tension: 0.3,
           fill: true,
-          pointBackgroundColor: '#F5A623',
+          pointBackgroundColor: '#285d9a',
           pointRadius: 5,
           pointHoverRadius: 7
         }]
@@ -6218,13 +6238,13 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
         scales: {
           y: {
             beginAtZero: true,
-            max: 100,
-            title: { display: true, text: 'Percentage', color: '#B9C2D6' },
-            ticks: { color: '#B9C2D6', font: { size: 10 } },
-            grid: { color: 'rgba(255,255,255,0.08)' }
+            suggestedMax: 100,
+            title: { display: true, text: 'Percentage', color: '#304761' },
+            ticks: { color: '#304761', font: { size: 11 } },
+            grid: { color: '#dce5f1' }
           },
           x: {
-            ticks: { color: '#B9C2D6', font: { size: 10 }, maxRotation: 45, minRotation: 0 },
+            ticks: { color: '#304761', font: { size: 11 }, maxRotation: 45, minRotation: 0 },
             grid: { display: false }
           }
         }
@@ -6387,8 +6407,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     const hc=document.getElementById('mp-p2-homework-count'),hb=document.getElementById('mp-p2-homework-snapshot'),hf=document.getElementById('portal-homework-filter'),stats=document.getElementById('portal-homework-stats');
     const row=h=>'<div class="mp-p2-plan-row"><div class="mp-p2-plan-icon">📝</div><div style="min-width:0"><strong>'+dashEscapeHtml(h.title||'Homework')+'</strong><span>'+dashEscapeHtml(h.dueDate?'Due '+h.dueDate:'No due date')+' · '+dashEscapeHtml(h.label)+'</span><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px;font-size:12px">'+dashEscapeHtml(h.details||'')+'</div></div></div>';
     function drawHomework(){
-      if(!homeworkAvailable){hc.textContent='Unavailable';hb.textContent='Unable to load homework. Please refresh.';stats.replaceChildren();document.getElementById('portal-open-homework').textContent='—';return;}
+      if(!homeworkAvailable){visualProgress.setHomework(null);hc.textContent='Unavailable';hb.textContent='Unable to load homework. Please refresh.';stats.replaceChildren();document.getElementById('portal-open-homework').textContent='—';return;}
       const view=homeworkView(homeworkItems,data,today,hf.value);
+      visualProgress.setHomework(view);
       hc.textContent=view.open+' open · '+view.done+' done';
       document.getElementById('portal-open-homework').textContent=view.open;
       stats.innerHTML='<span>'+view.open+' open</span><span class="portal-overdue">'+view.overdue+' overdue</span><span class="portal-done">'+view.done+' verified done</span>';
