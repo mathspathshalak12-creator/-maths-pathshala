@@ -1,4 +1,4 @@
-import {MAX_LAUNCHES,LAUNCH_CATEGORIES,LAUNCH_STATUSES,newLaunch,sortedLaunches,launchWindow,countdownParts,batchSeatState,registrationOptions,registrationHref} from '../launch-studio.mjs?v=1';
+import {MAX_LAUNCHES,LAUNCH_CATEGORIES,LAUNCH_STATUSES,newLaunch,sortedLaunches,launchWindow,countdownParts,batchSeatState,registrationOptions,registrationHref} from '../launch-studio.mjs?v=2';
 const node=(tag,text='',cls='')=>{const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;};
 const button=(text,fn,cls='')=>{const b=node('button',text,cls);b.type='button';b.onclick=fn;return b;};
 export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
@@ -34,12 +34,12 @@ export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
   }
   if(!matching.length)list.append(node('p',all.length?'No campaigns match the selected filter.':'No campaigns yet. Create a launch or link an existing batch or service.','ls-empty'));
  }
- function field(parent,label,c,key,{options,type='text',max=300,placeholder=''}={}){
+ function field(parent,label,c,key,{options,type='text',max=300,placeholder='',fallback=false}={}){
   const wrap=node('label',label),input=node(type==='textarea'?'textarea':options?'select':'input');
   if(options){for(const [value,text] of Object.entries(options))input.add(new Option(text,value));if(c[key]&&!Object.hasOwn(options,c[key]))input.add(new Option('Unavailable · '+c[key],c[key]));}
   else if(type!=='textarea')input.type=type;
   if(type==='number'){input.min=1;input.max=10;input.step=1;}
-  if(type==='checkbox'){wrap.className='ls-check';input.checked=!!c[key];wrap.prepend(input);}
+  if(type==='checkbox'){wrap.className='ls-check';input.checked=Boolean(c[key]??fallback);wrap.prepend(input);}
   else{input.value=c[key]??'';if(!options){input.maxLength=max;input.placeholder=placeholder;}wrap.append(input);}
   input.oninput=()=>{c[key]=type==='checkbox'?input.checked:type==='number'?Number(input.value):input.value;notify();};parent.append(wrap);return input;
  }
@@ -92,7 +92,9 @@ export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
   for(const [label,key] of [['Featured homepage card','featured'],['Launch popup','popup'],['Announcement bar','alert'],['Visitor notification','notification']])field(p,label,c,key,{type:'checkbox'});
   const timing=section('Scheduling & countdown · IST'),t=grid(timing);
   for(const [label,key] of [['Promotion opens','start'],['Promotion expires','end'],['Registration opens','registrationStart'],['Registration closes','registrationEnd'],['Countdown target','countdownAt']])field(t,label,c,key,{type:'datetime-local'});
-  timing.append(node('p','Empty dates mean no scheduled limit. Timer and promotion configurations are stored now; public display is implemented in Phase 2/3.'));
+  field(t,'Allow waiting list when batch is full',c,'waitlist',{type:'checkbox',fallback:true});
+  field(t,'Allow batch pre-registration before opening',c,'preRegistration',{type:'checkbox'});
+  timing.append(node('p','Times are IST. Empty dates mean no scheduled limit. The countdown is public; waiting list and pre-registration apply to linked batch registration only.'));
   drawPreview();
  }
  function drawPreview(){
@@ -110,7 +112,9 @@ export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
    seat.append(node('strong',seats.known?(seats.full?'Batch full':seats.remaining+' seats available'):'Seat count not verified'),node('small',seats.known?seats.filled+' / '+seats.capacity+' filled · last public sync':seats.capacity+' configured capacity'));
    if(seats.known){const bar=node('div','','ls-seat-track'),fill=node('div');fill.style.width=Math.min(100,seats.filled/seats.capacity*100)+'%';bar.append(fill);seat.append(bar);}
    body.append(seat);
+   if(seats.known&&seats.remaining<=2)body.append(node('p',seats.full?'Admin alert: batch full':'Admin alert: only '+seats.remaining+' seats left','ls-preview-meta'));
   }
+  for(const [key,label] of [['end','Promotion expires'],['registrationEnd','Registration closes']]){const diff=Date.parse(c[key]+'+05:30')-Date.now();if(diff>0&&diff<=48*3600000)body.append(node('p',label+' within 48 hours','ls-preview-meta'));}
   const parts=countdownParts(c.countdownAt);if(parts){const timer=node('div','','ls-timer');['Days','Hrs','Min','Sec'].forEach((label,i)=>{const tile=node('div');const number=node('strong',String(parts[i]).padStart(2,'0'));number.dataset.countdownIndex=String(i);tile.append(number,node('small',label));timer.append(tile);});body.append(timer);}
   if(c.registration!=='none'){const cta=node('div',c.buttonText||'Register now','ls-cta');body.append(cta);}
   const href=registrationHref(c,getDraft());if(href)body.append(node('small','Registration destination configured','ls-preview-meta'));
