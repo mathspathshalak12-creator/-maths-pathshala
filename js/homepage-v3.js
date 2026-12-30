@@ -24,17 +24,19 @@
   css.addEventListener('load', () => {
     visual.prepend(model); document.documentElement.dataset.mpHomepage = '2';
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
-    let running = !preference.matches, inView = true, frame = 0, last = 0, angle = .5;
+    const narrow=matchMedia("(max-width: 760px), (pointer: coarse)");
+    const autoMotion=()=>!preference.matches&&!narrow.matches&&!globalThis.navigator?.connection?.saveData&&"IntersectionObserver" in window;
+    let running = autoMotion(), inView = true, frame = 0, last = 0, angle = .5;
     let width=0,height=0;
     function resize() {
       const box=canvas.getBoundingClientRect();
       if(!box.width||!box.height) return;
       width=box.width; height=box.height;
-      const dpr=Math.min(devicePixelRatio||1,2);
+      const dpr=Math.min(devicePixelRatio||1,narrow.matches?1.5:2);
       canvas.width=Math.round(width*dpr); canvas.height=Math.round(height*dpr);
       context.setTransform(dpr,0,0,dpr,0,0); draw();
     }
-    const TAU=2*Math.PI,U=32,V=16;
+    const TAU=2*Math.PI,U=narrow.matches?24:32,V=narrow.matches?12:16;
     function draw() {
       if(!width||!height) return;
       context.clearRect(0,0,width,height);
@@ -57,8 +59,8 @@
       for(const {p,z,j} of faces){
         const light=Math.max(0,Math.min(1,(z+2)/4));
         context.beginPath();context.moveTo(p[0].x,p[0].y);for(let k=1;k<4;k++)context.lineTo(p[k].x,p[k].y);context.closePath();
-        context.fillStyle=j<8?`hsla(${39+light*9},70%,${20+light*34}%,.94)`:`hsla(215,62%,${18+light*27}%,.95)`;
-        context.strokeStyle=j<8?`rgba(255,222,137,${.18+light*.68})`:`rgba(151,197,255,${.18+light*.48})`;
+        context.fillStyle=j<V/2?`hsla(${39+light*9},70%,${20+light*34}%,.94)`:`hsla(215,62%,${18+light*27}%,.95)`;
+        context.strokeStyle=j<V/2?`rgba(255,222,137,${.18+light*.68})`:`rgba(151,197,255,${.18+light*.48})`;
         context.lineWidth=.7;context.fill();context.stroke();
       }
     }
@@ -66,7 +68,7 @@
     function animate(now){
       frame=0;
       if(!canRun())return;
-      if(!last||now-last>=33){angle+=(last?Math.min(now-last,70):0)*.00038;last=now;draw();}
+      if(!last||now-last>=(narrow.matches?50:33)){angle+=(last?Math.min(now-last,70):0)*.00038;last=now;draw();}
       frame=requestAnimationFrame(animate);
     }
     function sync(){
@@ -76,7 +78,7 @@
       if(!canRun()&&frame){cancelAnimationFrame(frame);frame=0;}
     }
     toggle.addEventListener('click',()=>{running=!running;sync();});
-    preference.addEventListener?.('change',()=>{running=!preference.matches;sync();});
+    preference.addEventListener?.('change',()=>{running=autoMotion();sync();});
     document.addEventListener('visibilitychange',sync);
     if('ResizeObserver' in window)new ResizeObserver(resize).observe(canvas); else window.addEventListener('resize',resize);
     if('IntersectionObserver' in window){

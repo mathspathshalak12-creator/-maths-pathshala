@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Admin Panel — Maths Pathshala</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -483,6 +483,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 #mp-admin-extras{width:auto;white-space:nowrap;margin:0}
 </style>
 <script defer src="js/design-preview.js?v=1" data-surface="admin"></script>
+<link rel="stylesheet" href="css/performance-v3.css?v=1">
 </head>
 <body>
 <div class="mp-admin-brandline">
@@ -1196,6 +1197,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 </div>
 
 <script type="module">
+  import { loadChart } from "./js/performance.mjs?v=1";
   import { CRM_STAGES, CRM_TEST_STATES, archived as crmArchived, stage as crmStage, followupState, crmMetrics, filterCrm, validateCrm, canOnboard } from "./js/admin/admission-crm.mjs?v=1";
   import { activeStudent, batchKey, parseSyllabus, syllabusText, syllabusStats, homeworkSummary, homeworkRecipient, normalizeClass, normalizeBatch, matchesAcademicTarget } from "./js/academic-management.mjs?v=2";
   import { recordDateKey, normalizeAttendanceRecords, normalizeScoreRecords, upsertManualScore, mergeAttendanceEdits } from "./js/records-integration.mjs?v=1";
@@ -1263,7 +1265,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     root:adminScreen,
     onDepartment(department){
       if(department==='admissions'&&!admissionsLoaded) loadAdmissionsAdminList();
-      if(department==='students') requestAnimationFrame(()=>window.batchPerfChartInstance?.resize?.());
+      if(department==='students') requestAnimationFrame(()=>{if(academicLoadOK)updateBatchPerformance();window.batchPerfChartInstance?.resize?.();});
     },
     onRefresh:refreshCommandCentre
   });
@@ -1590,7 +1592,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   async function loadBulkAttendanceRows(){
     const container=document.getElementById('att-rows-container');
     if(container) container.innerHTML='<div class="loading-row"><span class="spinner"></span>Loading students...</div>';
-    if(allStudentsCache.length) bulkStudentsCache=allStudentsCache.map(student=>({id:student.id,data:student.data}));
+    if(academicLoadOK||allStudentsCache.length) bulkStudentsCache=allStudentsCache.map(student=>({id:student.id,data:student.data}));
     else {const snap=await getDocs(collection(db,'students'));bulkStudentsCache=[];snap.forEach(docSnap=>bulkStudentsCache.push({id:docSnap.id,data:docSnap.data()}));}
     if(!bulkStudentsCache.length){if(container)container.innerHTML='<div style="color:var(--muted);font-size:13px;">No students yet.</div>';return;}
     const initial=document.getElementById('bulk-att-date')?.value||attendanceIsoDate(new Date());
@@ -1947,7 +1949,15 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     `).join('');
 
     const chartCanvas = document.getElementById('batch-perf-chart');
-    if(chartCanvas && typeof Chart !== 'undefined'){
+    if(!chartCanvas||adminScreen.dataset.department!=='students')return;
+    if(typeof Chart==='undefined'){
+      const uid=auth.currentUser?.uid;
+      void loadChart().then(()=>{
+        if(uid&&auth.currentUser?.uid===uid&&academicLoadOK&&adminScreen.dataset.department==='students')updateBatchPerformance();
+      }).catch(e=>console.warn('Batch chart unavailable; comparison list remains available.',e));
+      return;
+    }
+    try{
       if(window.batchPerfChartInstance){ window.batchPerfChartInstance.destroy(); }
       window.batchPerfChartInstance = new Chart(chartCanvas, {
         type: 'bar',
@@ -1968,7 +1978,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
           }
         }
       });
-    }
+    }catch(e){console.warn("Batch chart unavailable",e);}
   }
 
   let publicStatsSyncPromise=null;
