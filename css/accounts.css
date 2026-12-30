@@ -55,3 +55,10 @@
 #collections-section .acct-ledger-summary small{font-size:11px;color:#52657c}
 #collections-section .acct-ledger-log{padding-left:20px;font-size:12px;overflow-wrap:anywhere;line-height:1.6}
 @media(max-width:600px){#collections-section .acct-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#collections-section .acct-extra-panel{border:1px solid var(--acct-border);border-radius:12px;background:#f7f9fc;margin-top:18px;padding:14px}
+#collections-section .acct-extra-panel summary{color:#234c7d;font-weight:700;cursor:pointer}
+#collections-section .acct-extra-panel details{border:1px solid var(--acct-border);border-radius:10px;background:white;padding:10px;margin-top:10px}
+#collections-section .acct-extra-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;flex-wrap:wrap;border-bottom:1px solid var(--acct-border)}
+#collections-section .acct-extra-line small{display:block;color:var(--acct-muted);overflow-wrap:anywhere}
+#collections-section .acct-extra-line strong,#collections-section .acct-extra-line span{overflow-wrap:anywhere;min-width:0}
+#collections-section .acct-editor textarea{width:100%;padding:10px;min-height:90px}
