@@ -1,6 +1,8 @@
 import { isMonth, todayInIndia } from '../student/billing.mjs?v=manual-month';
 
-import {buildAccountsMonth,filterAccounts,monthFeePatch} from './accounts-overview.mjs?v=1';
+import {buildAccountsMonth,filterAccounts,monthFeePatch} from './accounts-overview.mjs?v=2';
+
+import {ledgerPatch} from './fee-ledger.mjs?v=1';
 
 export function mountCollections({ db, api, refreshStudents, getStudents, canRead=()=>true }) {
   const { collection, doc, getDoc, getDocsFromServer, runTransaction, deleteField } = api;
@@ -96,15 +98,16 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
     metricsHost.replaceChildren();
     const cards=[
       ['Expected fees',amountText(m.expectedKnown?m.expected:null),m.expectedKnown+' / '+m.students+' amounts known','neutral'],
-      ['Paid for billing month',amountText(m.paidAmountKnown?m.paidAmount:null),m.paid+' paid · '+m.paidAmountKnown+' amounts recorded','good'],
-      ['Due for billing month',amountText(m.dueAmountKnown?m.dueAmount:null),m.due+' due · '+m.dueAmountKnown+' amounts known','due'],
-      ['Cash received in month',amountText(m.cashRecords?m.cashCollected:null),m.cashRecords+' dated payment records','neutral']
+      ['Received for billing month',amountText(m.paidAmountKnown?m.paidAmount:null),m.paid+' settled · '+(m.partial||0)+' partial · '+m.paidAmountKnown+' amounts recorded','good'],
+      ['Due for billing month',amountText(m.dueAmountKnown?m.dueAmount:null),m.due+' outstanding (includes partial) · '+m.dueAmountKnown+' balances known','due'],
+      ['Payments received in month',amountText(m.cashRecords?m.cashCollected:null),m.cashRecords+' dated payment records','neutral'],
+      ['Discounts',amountText(m.discounts??0),'Included in net expected fees','neutral']
     ];
     for(const [label,value,detail,tone] of cards){const el=node('div','','acct-metric');el.dataset.tone=tone;el.append(node('span',label),node('strong',value),node('small',detail));metricsHost.append(el);}
     const marked=m.paid+m.due,percent=marked?Math.round(100*m.paid/marked):null;
     progressHost.replaceChildren(node('p',percent===null?'No paid/due status recorded for this month.':'Paid status: '+m.paid+' of '+marked+' marked students ('+percent+'%) · '+m.other+' not set / not yet due'));
     if(marked){const bar=node('progress');bar.max=marked;bar.value=m.paid;bar.setAttribute('aria-label','Students marked paid');progressHost.append(bar);}
-    totals.textContent='Totals cover the whole verified roster, not the filtered list. Missing amounts are excluded; cash received uses actual payment dates, not billing month.';
+    totals.textContent='Net expected fees include ledger discounts. Totals cover the whole verified roster, not the filtered list. Missing amounts are excluded; payments received use actual payment dates, not billing month.';
   }
   function refreshBatchOptions(rows){
     const previous=batchFilter.value,groups=new Map(rows.map(r=>[r.batchKey,r.batchLabel]));
@@ -134,7 +137,7 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
       }
       const today=todayInIndia(),model=buildAccountsMonth(getStudents(),cachedFinances,month,today);
       displayMetrics(model.metrics);refreshBatchOptions(model.rows);
-      const rows=filterAccounts(model.rows,{search:search.value,status:dueOnly.checked?'Due':statusFilter.value,batch:batchFilter.value});
+      const rows=filterAccounts(model.rows,{search:search.value,status:dueOnly.checked?'Outstanding':statusFilter.value,batch:batchFilter.value});
       count.textContent=rows.length+' of '+model.rows.length+' students';
       const elements=rows.map(r=>{
         const {id,data,finance,plan,status,monthRecord,history}=r;
@@ -142,7 +145,7 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
         const main=node('div','','acct-row-main'),name=node('div','','acct-name');
         name.append(node('strong',data.name||id),node('small',r.batchLabel+' · '+(data.studentStatus||'Active')));
         const amountLabel=node('div','','acct-amount');
-        amountLabel.append(node('small','Month amount'),node('strong',amountText(r.expected)));
+        amountLabel.append(node('small',r.ledger?'Net fee / balance':'Month amount'),node('strong',amountText(r.expected)));if(r.ledger)amountLabel.append(node('small','Remaining: '+amountText(r.balance)));
         const badge=node('span',status==='Not set'?'Not set / not yet due':status,'acct-status');badge.dataset.status=status;
         const toggle=node('button','Manage fee','btn btn-secondary btn-small acct-edit');toggle.type='button';toggle.setAttribute('aria-expanded','false');
         const panel=node('div','','acct-editor');panel.hidden=true;
@@ -223,12 +226,13 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
           if(status==='Paid'&&savedStatus==='Due'&&!confirm('Change this paid month to Due? This corrects the current month record.'))return false;
           await updateStudent(id,(current,previous)=>monthFeePatch(current,previous,month,values,todayInIndia()));
         }));
-        editor.open=true;row.append(editor);
+        editor.open=true;if(!r.ledger)row.append(editor);
+        drawLedger(row,r,month,today);
 
         const historyItems = [...history.map(item => ({ label:item?.date || item?.isoDate, amount:item?.amount })),
-          ...Object.entries(finance.payments || {}).filter(([key]) => !Object.hasOwn(finance.monthRecords || {}, key))
+          ...Object.entries(finance.payments || {}).filter(([key]) => !Object.hasOwn(finance.monthRecords || {}, key)&&!Object.hasOwn(finance.ledgers||{},key))
             .map(([key,item]) => ({ label:showMonth(key),amount:item.amount })),
-          ...Object.entries(finance.monthRecords || {}).map(([key,item]) => ({ label:showMonth(key)+' · '+(item.status||'Unmarked'),amount:item.amount }))];
+          ...Object.entries(finance.monthRecords || {}).filter(([key])=>!Object.hasOwn(finance.ledgers||{},key)).map(([key,item]) => ({ label:showMonth(key)+' · '+(item.status||'Unmarked'),amount:item.amount })),...Object.entries(finance.ledgers||{}).flatMap(([key,l])=>l.entries.map(e=>({label:showMonth(key)+' · '+e.date+' · '+e.method,amount:e.amount/100})))];
         const historyPanel = details('Previous records');
         if (historyItems.length) {
           const list = document.createElement('ul');
@@ -246,9 +250,62 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
         }
         row.append(historyPanel,planPanel);
   }
+  function drawLedger(row,r,month,today){
+    const {id,ledger,ledgerSummary:t}=r;
+    const panel=details(ledger?'Fee ledger · '+showMonth(month):'Enable partial payments / discount');
+    panel.open=!!ledger;
+    if(t){
+      const summary=node('div','','acct-ledger-summary');
+      for(const [title,value] of [['Gross fee',t.gross],['Discount',t.discount],['Net fee',t.net],['Received',t.paid],['Balance',t.balance]]){
+        const cell=node('div');cell.append(node('small',title),node('strong',rupees.format(value/100)));summary.append(cell);
+      }
+      panel.append(summary,node('p',t.status==='Partial'?'Student portal shows Due until the remaining fee is settled.':t.balance===0?'Month settled.':'Payment outstanding.','acct-note'));
+    }else panel.append(node('p','Optional: enable a ledger for this month to track instalments and discounts. Existing verified Paid records are carried forward; original records are retained.','acct-note'));
+    const configure=details(ledger?'Edit fee or discount':'Set fee and discount');configure.open=!ledger;
+    const charge=input('number','Gross monthly fee',ledger?ledger.charge/100:r.expected??'');
+    charge.min='0.01';charge.step='0.01';
+    const discount=input('number','Discount in rupees',ledger?ledger.discount/100:0);discount.min='0';discount.step='0.01';
+    const reason=input('text','Reason for fee or discount change','');reason.maxLength=160;
+    const fields=node('div','','fee-card-fields');fields.append(label('Gross fee (₹)',charge),label('Discount (₹)',discount),label('Reason for adjustment',reason));
+    configure.append(fields,button(ledger?'Save adjustment':'Enable ledger',async()=>{
+      const action={type:'configure',charge:charge.value,discount:discount.value,reason:reason.value};
+      ledgerPatch(r.data,r.finance,month,action,todayInIndia());
+      if(!confirm('Save fee and discount for '+showMonth(month)+'? Existing payments will be preserved.'))return false;
+      await updateStudent(id,(current,previous)=>ledgerPatch(current,previous,month,action,todayInIndia()));
+    }));
+    panel.append(configure);
+    if(t&&t.balance>0){
+      const payment=details('Record payment');payment.open=true;
+      const amount=input('number','Payment received in rupees','');amount.min='0.01';amount.max=String(t.balance/100);amount.step='0.01';
+      const date=input('date','Payment date',today);date.max=today;
+      const method=node('select');method.setAttribute('aria-label','Payment method');for(const value of ['Cash','UPI','Bank transfer','Other'])method.append(new Option(value,value));
+      const note=input('text','Optional payment note','');note.maxLength=160;
+      const payFields=node('div','','fee-card-fields');payFields.append(label('Amount received (₹)',amount),label('Date received',date),label('Method',method),label('Note / reference (optional)',note));
+      const payId=crypto.randomUUID();
+      payment.append(payFields,button('Record payment',async()=>{
+        const action={type:'payment',id:payId,amount:amount.value,date:date.value,method:method.value,note:note.value};
+        ledgerPatch(r.data,r.finance,month,action,todayInIndia());
+        if(!confirm('Record money actually received? '+rupees.format(Number(amount.value))))return false;
+        await updateStudent(id,(current,previous)=>ledgerPatch(current,previous,month,action,todayInIndia()));
+      }));
+      const fill=node('button','Fill remaining balance','btn btn-secondary btn-small');fill.type='button';fill.addEventListener('click',()=>{amount.value=String(t.balance/100);});payment.append(fill);
+      panel.append(payment);
+    }
+    if(ledger){
+      const log=details('Payment history ('+ledger.entries.length+')');log.open=true;
+      const list=node('ul','','acct-ledger-log');
+      for(const e of [...ledger.entries].reverse())list.append(node('li',e.date+' · '+e.method+' · '+rupees.format(e.amount/100)+(e.note?' · '+e.note:'')));
+      log.append(ledger.entries.length?list:node('p','No payments recorded.'));panel.append(log);
+      const audit=details('Fee adjustment history');
+      const entries=node('ul','','acct-ledger-log');
+      for(const e of [...ledger.adjustments].reverse())entries.append(node('li',e.date+' · Fee '+rupees.format(e.charge/100)+' · Discount '+rupees.format(e.discount/100)+' · '+e.reason));
+      audit.append(entries);panel.append(audit);
+    }
+    row.append(panel);
+  }
   monthInput.addEventListener('change', () => render(true));
-  dueOnly.addEventListener('change',()=>{statusFilter.value=dueOnly.checked?'Due':'';render(true);});
-  statusFilter.addEventListener('change',()=>{dueOnly.checked=statusFilter.value==='Due';render(true);});
+  dueOnly.addEventListener('change',()=>{statusFilter.value=dueOnly.checked?'Outstanding':'';render(true);});
+  statusFilter.addEventListener('change',()=>{dueOnly.checked=statusFilter.value==='Outstanding';render(true);});
   batchFilter.addEventListener('change',()=>render(true));
   search.addEventListener('input',()=>render(true));
   amounts.addEventListener('click',()=>{amountsVisible=!amountsVisible;amounts.textContent=amountsVisible?'Hide amounts':'Show amounts';amounts.setAttribute('aria-pressed',String(amountsVisible));render(true);});
