@@ -1,11 +1,12 @@
-import {MAX_LAUNCHES,LAUNCH_CATEGORIES,LAUNCH_STATUSES,newLaunch,sortedLaunches,launchWindow,countdownParts,batchSeatState,registrationOptions,registrationHref} from '../launch-studio.mjs?v=2';
+import {MAX_LAUNCHES,LAUNCH_CATEGORIES,LAUNCH_STATUSES,newLaunch,sortedLaunches,launchWindow,countdownParts,batchSeatState,registrationOptions,registrationHref} from '../launch-studio.mjs?v=3';
+import {registrationState} from '../public-launches.mjs?v=4';
 const node=(tag,text='',cls='')=>{const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;};
 const button=(text,fn,cls='')=>{const b=node('button',text,cls);b.type='button';b.onclick=fn;return b;};
 export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
  let selected='',sources={batches:[],stats:[],known:false,stamp:''},loading=false,refreshError='',view='desktop',filter='all',search='';
  const list=node('div','','ls-list'),workspace=node('div','','ls-workspace'),editor=node('div','','ls-editor'),preview=node('aside','','ls-preview'),counts=node('div','','ls-metrics'),sourceStatus=node('p','','ls-source-status');
  const top=node('div','','ls-heading');
- const heading=node('div');heading.append(node('h2','Launch Studio'),node('p','Link existing services and batches. Unpublished drafts and archives stay on this device; only published configurations sync to the public site. Visitor promotion surfaces arrive in Phase 2.'));
+ const heading=node('div');heading.append(node('h2','Launch Studio'),node('p','Link existing services and batches. Unpublished drafts and archives stay on this device; only published configurations sync to the public site. Set homepage cards, popups, announcements and notification visibility here.'));
  const actions=node('div','','ls-actions');
  actions.append(button('+ New launch',()=>create(),'ls-primary'),button('Refresh batch sources',()=>void refresh()));
  top.append(heading,actions);
@@ -116,9 +117,23 @@ export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
   }
   for(const [key,label] of [['end','Promotion expires'],['registrationEnd','Registration closes']]){const diff=Date.parse(c[key]+'+05:30')-Date.now();if(diff>0&&diff<=48*3600000)body.append(node('p',label+' within 48 hours','ls-preview-meta'));}
   const parts=countdownParts(c.countdownAt);if(parts){const timer=node('div','','ls-timer');['Days','Hrs','Min','Sec'].forEach((label,i)=>{const tile=node('div');const number=node('strong',String(parts[i]).padStart(2,'0'));number.dataset.countdownIndex=String(i);tile.append(number,node('small',label));timer.append(tile);});body.append(timer);}
-  if(c.registration!=='none'){const cta=node('div',c.buttonText||'Register now','ls-cta');body.append(cta);}
+  if(c.registration!=='none'){const mode=registrationState({...c,status:'published'},getDraft(),Date.now(),{seatCountVerified:true,batchStats:sources.stats});const cta=node('div',mode.label||c.buttonText||'Register now','ls-cta');body.append(cta);}
   const href=registrationHref(c,getDraft());if(href)body.append(node('small','Registration destination configured','ls-preview-meta'));
-  card.append(body);preview.append(card,node('p','Draft preview only — no visitor-facing change until promotion rendering is implemented.'));
+  const checks=node('section','','ls-checklist');checks.append(node('h3','Publication checks'));
+  const surfaces=[c.featured&&'Homepage',c.popup&&'Popup',c.alert&&'Announcement',c.notification&&'Notification'].filter(Boolean);
+  const schedule=c.start&&c.end&&Date.parse(c.end+'+05:30')<=Date.parse(c.start+'+05:30');
+  const publishReady=!!c.title.trim()&&!!c.summary.trim();
+  const previewReg=registrationState({...c,status:'published'},getDraft(),Date.now(),{seatCountVerified:true,batchStats:sources.stats});
+  const lines=[
+   [publishReady,publishReady?'Title and summary ready':'Add title and summary'],
+   [surfaces.length>0,surfaces.length?'Visible on: '+surfaces.join(', '):'No promotion surfaces selected'],
+   [!schedule,schedule?'Promotion expiry must be after start':'Promotion schedule configured'],
+   [c.registration==='none'||!!href,c.registration==='none'?'No registration requested':href?'Registration destination selected':'Choose a valid registration destination'],
+   [c.registration==='none'||!!previewReg.href,c.registration==='none'?'No registration button':previewReg.href?'Current CTA: '+previewReg.label:previewReg.label||'Registration unavailable']
+  ];
+  for(const [ok,label] of lines){const item=node('div',(ok?'✓ ':'! ')+label,ok?'ls-check-ok':'ls-check-warn');checks.append(item);}
+  preview.append(checks);
+  card.append(body);title.after(card);preview.append(node('p','Local preview only. Select Published and use Publish changes to update the live website.'));
  }
  async function refresh(){
   if(loading)return;loading=true;sourceStatus.textContent='Checking configured batches and latest seat summary…';

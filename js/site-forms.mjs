@@ -1,7 +1,7 @@
-import {settings,forms,available,live,publicSettings,customForm} from './website.mjs?v=3';
+import {settings,forms,available,live,publicSettings,customForm} from './website.mjs?v=6';
 import {customFormId,customFormSignature,collectCustomAnswers,renderCustomFields} from './form-builder.mjs?v=1';
 import {withLaunchReference} from './launch-attribution.mjs?v=1';
-import {campaignFormAllowed} from './launch-automation.mjs?v=1';
+import {campaignFormAllowed} from './launch-automation.mjs?v=2';
 import {setupProgrammeOptions} from './services.mjs';
 
 export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection,serverTimestamp,syncMode}) {
@@ -61,6 +61,7 @@ export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection
   async function verify(){
     const id=selected();
     const snap=await getDocFromServer(ref);
+    if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)throw Error('Unable to verify current availability. Please refresh.');
     config=settings(snap.exists()?snap.data():{});
     render();
     if(finished || !available(config,key) || !campaignFormAllowed(config,launchId,key) || (standard && !config.items.some(s=>s.id===id && live(s) && (campaign()?.sourceType!=='service'||campaign().sourceId===id))))

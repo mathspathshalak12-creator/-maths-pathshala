@@ -88,3 +88,14 @@ body.student-logged-in #mp-launch-bar,body.student-logged-in #mp-launch-featured
 .mp-launch-timer-units strong{display:block;font-size:clamp(1rem,3vw,1.5rem);font-variant-numeric:tabular-nums}
 .mp-launch-timer-units small{display:block;color:#e2e8f0;font-size:.7rem}
 .mp-launch-seat{display:grid;gap:6px}.mp-launch-seat progress{width:100%;height:9px;accent-color:#225d42}.mp-launch-seat small{color:#334155;font-size:.75rem}
+/* Final polish: readable status, available space and persistent dismiss control. */
+.mp-launch-card .mp-launch-media [hidden],.mp-launch-detail-hero .mp-launch-media [hidden],.mp-launch-timer[hidden]{display:none!important}
+.mp-launch-status[data-kind="unavailable"],.mp-launch-status[data-kind="waitlist"]{background:#fff2d5;color:#714b0c}
+.mp-launch-status[data-kind="interest"]{background:#ede9fe;color:#514292}
+.mp-launch-dates{display:grid;gap:4px;font-size:12px;color:#425b75;overflow-wrap:anywhere}
+#mp-launch-dialog .mp-launch-dialog-head{position:sticky;top:0;z-index:3}
+#mp-launch-dialog .mp-launch-dialog-head strong{min-width:0}
+#mp-launch-close{flex:0 0 44px;width:44px;height:44px}
+#mp-launch-dialog .mp-launch-actions>*{min-width:0}
+@media(max-width:390px){.mp-launch-timer-units{gap:3px}.mp-launch-timer-units small{font-size:.65rem}.mp-launch-card-body{padding:13px}#mp-launch-dialog .mp-launch-slide .mp-launch-media{min-height:78px;max-height:100px}.mp-launch-actions>*{flex:1 1 120px}}
+@media(max-height:500px){#mp-launch-dialog .mp-launch-slide .mp-launch-media{min-height:65px;max-height:90px}}

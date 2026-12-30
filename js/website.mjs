@@ -1,6 +1,7 @@
 import { defaultServices, setupProgrammeLinks } from './services.mjs';
 import {customFormId,readCustomForms} from './form-builder.mjs?v=1';
-import {launchWindow} from './launch-studio.mjs?v=1';
+import {fetchPublicDocument} from './launch-network.mjs?v=1';
+import {launchWindow} from './launch-studio.mjs?v=3';
 
 export const areas = {
   hero:'Hero', navigation:'Menu & contact', ribbon:'Announcement', services:'Offline coaching', 'online-classes':'Online classes',
@@ -182,9 +183,8 @@ export function renderer(root) {
 }
 // Public document fallback for networks that block Firestore streaming.
 export async function publicSettings(){
-  const response=await fetch('https://firestore.googleapis.com/v1/projects/maths-pathshala/databases/(default)/documents/siteSettings/services',{cache:'no-store'});
-  const body=await response.json();
-  if(response.status===404 && body.error?.status==='NOT_FOUND' && body.error.message.includes('siteSettings/services'))return settings();
+  const {response,body}=await fetchPublicDocument('siteSettings/services');
+  if(response.status===404 && body.error?.status==='NOT_FOUND' && String(body.error?.message||'').includes('siteSettings/services'))return settings();
   if(!response.ok || !body.fields)throw Error('Website settings unavailable.');
   function decode(v){
     if(v.mapValue)return Object.fromEntries(Object.entries(v.mapValue.fields||{}).map(([k,x])=>[k,decode(x)]));
@@ -194,15 +194,15 @@ export async function publicSettings(){
   return settings(decode({mapValue:body}));
 }
 export function watchSite(ref,onSnapshot,render) {
-  let config,connected=false,serverVerified=false,last='';
+  let config,connected=false,serverVerified=false,last='',reading=false;
   const refresh=()=>{
     if(!config)return;
     const signature=JSON.stringify([config,config.items.map(x=>live(x)),config.blocks.map(x=>live(x)),Object.keys(forms).map(k=>available(config,k)),(config.customForms||[]).map(f=>available(config,f.id)),(config.launches||[]).map(c=>launchWindow(c)),serverVerified]);
     if(signature!==last){render(config,{serverVerified});last=signature;}
   };
   async function fallback(){
-    if(connected)return;
-    try{const latest=await publicSettings();if(!connected){config=latest;serverVerified=true;refresh();}}catch{}
+    if(connected||reading)return;reading=true;
+    try{const latest=await publicSettings();if(!connected){config=latest;serverVerified=true;refresh();}}catch{}finally{reading=false;}
   }
   setTimeout(fallback,2500);
   onSnapshot(ref,{includeMetadataChanges:true},snap=>{
@@ -211,7 +211,7 @@ export function watchSite(ref,onSnapshot,render) {
     serverVerified=connected&&!snap.metadata?.hasPendingWrites;
     config=settings(snap.exists()?snap.data():{});
     refresh();
-  },err=>console.warn('Website settings unavailable',err.code));
+  },err=>{connected=false;console.warn('Website settings unavailable',err.code);void fallback();});
   setInterval(()=>{if(!document.hidden){refresh();fallback();}},30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 }
