@@ -3,7 +3,7 @@
 export const MAX_LAUNCHES=32;
 export const LAUNCH_CATEGORIES=['New batch','Home tuition','Test series','Scholarship test','Crash course','Demo class','Study material','Other'];
 export const LAUNCH_STATUSES=['draft','published','archived'];
-export const newLaunch=id=>({id,sourceType:'standalone',sourceId:'',category:'New batch',status:'draft',title:'',summary:'',details:'',imageUrl:'',videoUrl:'',className:'',subjects:'',fee:'',priority:5,featured:true,popup:true,alert:false,notification:true,start:'',end:'',registrationStart:'',registrationEnd:'',countdownAt:'',registration:'admission',buttonText:'Register now'});
+export const newLaunch=id=>({id,sourceType:'standalone',sourceId:'',category:'New batch',status:'draft',title:'',summary:'',details:'',imageUrl:'',videoUrl:'',className:'',subjects:'',fee:'',priority:5,featured:true,popup:true,alert:false,notification:true,start:'',end:'',registrationStart:'',registrationEnd:'',countdownAt:'',waitlist:true,preRegistration:false,registration:'admission',buttonText:'Register now'});
 export const launchDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)?Date.parse(value+'+05:30'):NaN;
 export const launchList=raw=>Array.isArray(raw)?raw.filter(x=>x&&typeof x==='object'&&typeof x.id==='string'):[];
 // The siteSettings document is public-readable. Never include local drafts or
