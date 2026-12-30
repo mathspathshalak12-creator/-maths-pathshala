@@ -474,6 +474,7 @@
 
 <link rel="stylesheet" href="css/admin-update.css?v=monthly-att-1">
 <link rel="stylesheet" href="css/admin-workspace.css?v=2">
+<link rel="stylesheet" href="css/admin-v3.css?v=1">
 <style id="mp-admin-cleanup">
 body:not(.mp-admin-show-extras) #academic-syllabus-admin,
 body:not(.mp-admin-show-extras) #batch-insights-card,
@@ -537,6 +538,11 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
         <a class="stat-card" href="#smart-doubts-admin" data-admin-route><div class="stat-num" id="mp-stat-doubts">—</div><div class="stat-label">Pending doubts</div></a>
         <a class="stat-card" href="#homework-section" data-admin-route><div class="stat-num" id="mp-stat-homework">—</div><div class="stat-label">Homework due today</div></a>
       </div><p id="mp-command-status" role="status" class="mp-command-status">Sign in to load records.</p>
+      <section id="mp-visual-analytics" aria-labelledby="mp-analytics-heading">
+        <div class="mpa-head"><div><h2 id="mp-analytics-heading">Monthly insights</h2><p>Saved attendance and test scores · current class and batch labels</p></div><div class="mpa-links"><a href="#monthly-att-report" id="mp-analytics-report" data-admin-route>Student attendance report</a><a href="#exam-centre" data-admin-route>Examination centre</a></div></div>
+        <div class="mpa-filters"><label>Month<input type="month" id="mp-analytics-month"></label><label>Class<select id="mp-analytics-class"></select></label><label>Batch<select id="mp-analytics-batch"></select></label></div>
+        <p id="mp-analytics-status" role="status">Sign in to view private analytics.</p><div id="mp-analytics-content"></div>
+      </section>
       <section class="card mp-quick-actions"><h2>Quick actions</h2><div class="mp-action-grid"><a href="#attendance-calendar-section" data-admin-route><strong>Mark attendance</strong><span>Daily calendar and monthly reports</span></a><a href="#student-profile-editor" data-admin-route><strong>Manage student profile</strong><span>Student records and reports</span></a><a href="#admissions-section" data-admin-route><strong>Review enquiries</strong><span>New requests and follow-ups</span></a><a href="#exam-centre" data-admin-route><strong>Open examination centre</strong><span>Test creation and results</span></a><a href="#homework-section" data-admin-route><strong>Post homework</strong><span>Class and batch assignments</span></a><a href="#students-section" data-admin-route><strong>Post a notice</strong><span>Student communication</span></a><a href="website-admin.html" target="_blank" rel="noopener"><strong>Edit website ↗</strong><span>Services, content and forms</span></a><a href="notes-admin.html" target="_blank" rel="noopener"><strong>Publish chapter notes ↗</strong><span>Resource studio</span></a></div></section>
     </section>
     <section class="card" id="academic-resources" data-mp-label="Learning resources"><h2>Learning Resources</h2><p>Publish chapter notes for the public library or assign material to enrolled students.</p><div class="mp-action-grid"><a href="notes-admin.html" target="_blank" rel="noopener"><strong>Chapter Notes Studio ↗</strong><span>Public chapter library</span></a><a href="#notes-management-section" data-admin-route><strong>Assign batch notes</strong><span>Student portal resources</span></a><a href="#homework-section" data-admin-route><strong>Homework manager</strong><span>Post and edit assignments</span></a></div></section>
@@ -1185,6 +1191,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   import { activeStudent, batchKey, parseSyllabus, syllabusText, syllabusStats, homeworkSummary, homeworkRecipient, normalizeClass, normalizeBatch, matchesAcademicTarget } from "./js/academic-management.mjs?v=2";
   import { recordDateKey, normalizeAttendanceRecords, normalizeScoreRecords, upsertManualScore, mergeAttendanceEdits } from "./js/records-integration.mjs?v=1";
   import { mountAdminWorkspace } from "./js/admin/command-centre.mjs?v=2";
+  import { mountVisualAnalytics } from "./js/admin/visual-analytics.mjs?v=1";
   import { attendanceStats, formatPercent, mountMonthlyAttendance } from "./js/admin/monthly-attendance.mjs?v=2";
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -1233,6 +1240,16 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   const loginMsg = document.getElementById('login-msg');
   const saveMsg = document.getElementById('save-msg');
 
+  const adminAnalytics=mountVisualAnalytics({
+    root:document.getElementById('mp-visual-analytics'),
+    getCurrentMonth:()=>todayInIndia().slice(0,7),
+    onReport({month,className,batch}){
+      document.getElementById('monthly-att-month').value=month;
+      const cls=document.getElementById('monthly-att-class'),bt=document.getElementById('monthly-att-batch');
+      cls.value=className;cls.dispatchEvent(new Event('change'));
+      bt.value=batch;bt.dispatchEvent(new Event('change'));
+    }
+  });
   const adminWorkspace=mountAdminWorkspace({
     root:adminScreen,
     onDepartment(department){
@@ -1343,6 +1360,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
 
 
   onAuthStateChanged(auth, async (user) => {
+    adminAnalytics.clear();
     const authorized = await isAuthorizedAdmin(user);
     if(user && !authorized){
       // Authentication alone is NOT admin authorization. Immediately revoke this session.
@@ -1683,6 +1701,12 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   academicById('academic-homework-refresh').onclick=async()=>{if(!await isAuthorizedAdmin(auth.currentUser))return;await loadStudentList();await loadHomeworkAdminList();};
 
   async function loadStudentList(){
+    const analyticsToken=adminAnalytics.begin(),analyticsUid=auth.currentUser?.uid;
+    const publishAnalytics=students=>{
+      if(analyticsUid&&auth.currentUser?.uid===analyticsUid&&String(auth.currentUser.email||'').trim().toLowerCase()===ADMIN_EMAIL){
+        try{adminAnalytics.setStudents(analyticsToken,students);}catch(e){adminAnalytics.fail(analyticsToken);console.warn('Visual analytics unavailable',e);}
+      }
+    };
     academicLoadOK=false;
     const list = document.getElementById('student-list');
     for(const id of ['stat-total','stat-due','stat-present-today','stat-absent-today','stat-low-attendance'])adminWorkspace.metric(id,null);
@@ -1704,6 +1728,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     if(snap.empty){
       refreshSyllabusGroups();
       monthlyAttendance.setStudents([]);
+      publishAnalytics([]);
       refreshCollections();
       list.innerHTML = '<li>No students yet — add one below.</li>';
       document.getElementById('stat-total').textContent = 0;
@@ -1735,6 +1760,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     });
 
     monthlyAttendance.setStudents(allStudentsCache);
+    publishAnalytics(allStudentsCache);
     document.getElementById('stat-total').textContent = total;
     document.getElementById('stat-due').textContent = due;
     if(document.getElementById('stat-present-today')) document.getElementById('stat-present-today').textContent = presentToday;
@@ -1749,6 +1775,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       // Public seat counters are useful, but must never delay the admin screen.
       updatePublicStats().catch(syncErr => console.warn('Public stats sync failed:', syncErr));
     } catch(err) {
+      adminAnalytics.fail(analyticsToken);
       academicLoadOK=false;renderHomeworkTracker();
       console.error('Student list load error:', err);
       const code = String(err?.code || 'unknown');
