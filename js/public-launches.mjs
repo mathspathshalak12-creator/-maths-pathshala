@@ -2,6 +2,7 @@
 import {launchList,sortedLaunches,launchDate,registrationHref,countdownParts} from './launch-studio.mjs?v=1';
 import {available,live,https} from './website.mjs?v=5';
 import {verifiedSeat,campaignMode} from './launch-automation.mjs?v=1';
+import {withChannel} from './launch-attribution.mjs?v=1';
 const SEEN_KEY='mp-launch-popup-seen-v1',READ_KEY='mp-launch-notices-v1';
 function storage(name){try{return globalThis[name];}catch{return null;}}
 const text=(value,max=300)=>String(value??'').slice(0,max);
@@ -54,9 +55,9 @@ function media(root,c){
  else {const caption=make(root,'span',text(c.className||c.category||'Maths Pathshala',60),'mp-launch-media-text');box.append(caption);}
  return box;
 }
-function registerControl(root,c,config,stats){
+function registerControl(root,c,config,stats,channel){
  const state=registrationState(c,config,Date.now(),stats);
- return state.href?link(root,state.label,state.href,'mp-launch-primary'):state.label?make(root,'span',state.label,'mp-launch-muted'):null;
+ return state.href?link(root,state.label,c.registration==='whatsapp'?state.href:withChannel(state.href,channel),'mp-launch-primary'):state.label?make(root,'span',state.label,'mp-launch-muted'):null;
 }
 export function updateCountdowns(root=document){
  for(const el of root.querySelectorAll?.('[data-launch-countdown]')||[]){
@@ -89,9 +90,9 @@ export function campaignCard(root,c,config,{popup=false,stats=null}={}){
  if(c.subjects||c.className)body.append(make(root,'div',[text(c.className,60),text(c.subjects,180)].filter(Boolean).join(' · '),'mp-launch-subjects'));
  if(c.fee)body.append(make(root,'strong',text(c.fee,80),'mp-launch-fee'));
  automationView(root,c,stats,body);
- const actions=make(root,'div','','mp-launch-actions'),reg=registerControl(root,c,config,stats);
+ const actions=make(root,'div','','mp-launch-actions'),reg=registerControl(root,c,config,stats,popup?'popup':'card');
  if(reg)actions.append(reg);
- actions.append(link(root,'View details',launchDetailHref(c.id),'mp-launch-secondary'));
+ actions.append(link(root,'View details',withChannel(launchDetailHref(c.id),popup?'popup':'card'),'mp-launch-secondary'));
  body.append(actions);article.append(body);return article;
 }
 export function mountPublicLaunches(root=document){
@@ -116,7 +117,7 @@ export function mountPublicLaunches(root=document){
   const c=items[alertIndex%Math.max(1,items.length)];
   $('mp-launch-alert').hidden=!c;
   alertText.textContent=c?text(c.title,100):'';
-  alertLink.href=c?launchDetailHref(c.id):'#';
+  alertLink.href=c?withChannel(launchDetailHref(c.id),'alert'):'#';
   alertNext.hidden=items.length<2;
  }
  function drawNotices(){
@@ -127,7 +128,7 @@ export function mountPublicLaunches(root=document){
   noticePanel.replaceChildren();
   const top=make(root,'div','','mp-launch-notice-head');top.append(make(root,'h2','Notifications'),control(root,'Close',()=>toggleNotices(false),'mp-launch-secondary'));
   noticePanel.append(top);
-  for(const c of items){const a=link(root,'',launchDetailHref(c.id),'mp-launch-notice-item');a.append(make(root,'strong',text(c.title,100)),make(root,'span',text(c.summary,180)));noticePanel.append(a);}
+  for(const c of items){const a=link(root,'',withChannel(launchDetailHref(c.id),'notification'),'mp-launch-notice-item');a.append(make(root,'strong',text(c.title,100)),make(root,'span',text(c.summary,180)));noticePanel.append(a);}
   if(!items.length)toggleNotices(false);
  }
  function toggleNotices(open){
@@ -187,7 +188,7 @@ export function mountPublicLaunches(root=document){
  setInterval(()=>{if(!root.hidden&&isPublic())updateCountdowns(root);},1000);
  return {update,setBatchStats(value){stats=value;if(config)update(config);},setSignedIn(value){signedIn=Boolean(value);authReady=true;sync();},ready,blocksLegacyPopup(batchId){return centralBlocksLegacy(campaigns,batchId);}};
 }
-export function renderLaunchDetail(root,c,config,stats=null){
+export function renderLaunchDetail(root,c,config,stats=null,channel='detail'){
  const main=root.getElementById('mp-launch-detail');
  main.replaceChildren();
  if(!c){main.append(make(root,'h1','Launch not available'),make(root,'p','This service is not currently published. Explore the latest services on the homepage.'),link(root,'Back to homepage','index.html','mp-launch-primary'));return;}
@@ -197,7 +198,7 @@ export function renderLaunchDetail(root,c,config,stats=null){
  if(c.className||c.subjects)body.append(make(root,'p',[text(c.className,60),text(c.subjects,180)].filter(Boolean).join(' · '),'mp-launch-subjects'));
  if(c.fee)body.append(make(root,'strong',text(c.fee,80),'mp-launch-fee'));
  automationView(root,c,stats,body);
- const cta=registerControl(root,c,config,stats);if(cta)body.append(cta);
+ const cta=registerControl(root,c,config,stats,channel);if(cta)body.append(cta);
  hero.append(body);main.append(hero);
  if(c.details){const details=make(root,'section','','mp-launch-detail-copy');details.append(make(root,'h2','About this service'),make(root,'p',text(c.details,2500)));main.append(details);}
  const video=https(c.videoUrl);if(video){const section=make(root,'section','','mp-launch-detail-copy');section.append(make(root,'h2','Service video'));const a=link(root,'Watch video',video,'mp-launch-secondary');a.target='_blank';a.rel='noopener noreferrer';section.append(a);main.append(section);}

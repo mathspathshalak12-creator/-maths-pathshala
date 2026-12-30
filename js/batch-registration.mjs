@@ -1,4 +1,5 @@
 import {settings,available,live} from './website.mjs?v=5';
+import {withLaunchReference} from './launch-attribution.mjs?v=1';
 import {verifiedSeat,campaignMode} from './launch-automation.mjs?v=1';
 
 export function batchSubjects(grade){
@@ -31,21 +32,21 @@ export function makeBatchApplication(context,input,createdAt){
  const grade=String(batch.class).replace(/^class\s*/i,'').trim();
  return {
  studentName,className:grade,subject,parentName,parentPhone:contact,whatsapp:contact,parentEmail:'',
- schoolName:'',board:'',previousClass:'',previousMarks:'',academicContext:'Batch ID: '+String(batch.id)+(context.launchId?' | Launch ID: '+context.launchId:''),
+ schoolName:'',board:'',previousClass:'',previousMarks:'',academicContext:context.channel?withLaunchReference('Batch ID: '+String(batch.id),context.launchId,context.channel):'Batch ID: '+String(batch.id)+(context.launchId?' | Launch ID: '+context.launchId:''),
  serviceMode:'Offline Small Batch',programme:'Class '+grade+' | '+subject,area:'',city:'Kalyanpur, Kanpur',
  teachingLocation:'Maths Pathshala',preferredDays:'',preferredTiming:String(batch.timing||''),homeDays:'',homeTiming:'',
  homeArea:'',homeSubjects:subject,homeRequirement:'',preferredBatch:String(batch.name),goal:'',
  status:'New',source:context.mode==='waitlist'?'Batch Waiting List':context.mode==='interest'?'Batch Pre-registration':'Admission Enquiry',createdAt,formType:'admission',serviceId:service.id,serviceName:service.name
  };
 }
-export function mountBatchRegistration({db,doc,getDocFromServer,addDoc,collection,serverTimestamp,batchId,launchId=null}){
+export function mountBatchRegistration({db,doc,getDocFromServer,addDoc,collection,serverTimestamp,batchId,launchId=null,channel=null}){
  const $=id=>document.getElementById(id);
  const card=$('batch-registration'),state=$('form-state'),feedback=$('batch-registration-state'),button=card.querySelector('button[type="submit"]');
  const heading=document.querySelector('.hero h1'),intro=document.querySelector('.hero p');
  let displayed=null,finished=false,busy=false;
  async function read(){
   const [form,stats]=await Promise.all([getDocFromServer(doc(db,'siteSettings','services')),getDocFromServer(doc(db,'stats','public'))]);
-  return resolveBatchRegistration(form.exists()?form.data():{},stats.exists()?stats.data():{},batchId,Date.now(),launchId);
+  return {...resolveBatchRegistration(form.exists()?form.data():{},stats.exists()?stats.data():{},batchId,Date.now(),launchId),channel};
  }
  function render(context){
   const previous=new Set([...card.querySelectorAll('input[name="subjects"]:checked')].map(el=>el.value));
