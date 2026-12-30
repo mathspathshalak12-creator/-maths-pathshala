@@ -300,6 +300,13 @@
   .crm-editor{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;}
   .crm-editor textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical;}
   .crm-editor .row2{gap:10px;}
+  .crm-insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}
+  .crm-insight{background:#f3f7fc;border:1px solid #d7e2ef;border-radius:12px;padding:12px;color:#173252;min-width:0}.crm-insight strong{display:block;font-size:23px}.crm-insight span{font-size:12px;color:#334155}
+  .crm-launch-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin:10px 0}
+  .crm-launch-filters label{display:grid;gap:4px;font-size:12px;color:var(--navy);font-weight:600;min-width:0}.crm-launch-filters select{width:100%;min-width:0}
+  .crm-launch-breakdown{max-height:280px;overflow:auto;margin:10px 0;border:1px solid var(--line);border-radius:12px}.crm-launch-breakdown summary{cursor:pointer;padding:10px;font-weight:700;color:var(--navy)}
+  .crm-launch-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);font-size:12px}.crm-launch-row button{text-align:left;overflow-wrap:anywhere}
+  .crm-editor #crm-whatsapp[hidden]{display:none!important}.crm-history{list-style:none;margin:8px 0;padding:0}.crm-history li{padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.crm-history small{display:block;color:var(--muted)}
   @media(max-width:600px){.crm-controls,.crm-editor .row2{grid-template-columns:1fr}.crm-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .admission-detail-card{width:min(760px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.22);}
   .admission-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px;}
@@ -614,6 +621,15 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
           <button class="btn btn-secondary btn-small" id="close-admissions-btn" type="button">Close</button>
         </div>
       </div>
+      <div class="crm-launch-filters" aria-label="Campaign application filters">
+        <label>Launch campaign<select id="crm-launch-filter"><option value="">All launches &amp; direct</option></select></label>
+        <label>Registration channel<select id="crm-channel-filter"><option value="">All channels</option><option value="card">Homepage card</option><option value="popup">Launch popup</option><option value="alert">Announcement bar</option><option value="notification">Notification</option><option value="detail">Service details</option><option value="unknown">Launch · unknown channel</option><option value="direct">Direct / untracked</option></select></label>
+        <label>Class<select id="crm-grade-filter"><option value="">All classes</option></select></label>
+        <label>Preferred batch<select id="crm-batch-filter"><option value="">All batches</option></select></label>
+      </div>
+      <div id="crm-insights" class="crm-insights" aria-label="Application and conversion metrics"></div>
+      <p class="crm-reminder" id="crm-insight-note">Conversion = enrolled / non-archived applications; not website visitor conversion.</p>
+      <details class="crm-launch-breakdown"><summary>Launch-wise application performance</summary><div id="crm-launch-breakdown"></div></details>
       <div id="crm-pipeline" class="crm-pipeline" aria-label="Admission pipeline"></div>
       <div class="crm-reminder" id="crm-reminders" aria-live="polite"></div>
       <div class="crm-controls">
@@ -642,6 +658,8 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
           <label for="crm-note">Internal follow-up note</label><textarea id="crm-note" rows="3" maxlength="1000" placeholder="Contact outcome or next step"></textarea>
           <button type="submit" class="btn" id="crm-save">Save follow-up</button>
           <div id="crm-feedback" class="msg" role="status"></div>
+          <a id="crm-whatsapp" class="btn btn-secondary btn-small" target="_blank" rel="noopener noreferrer" hidden>Open WhatsApp follow-up draft</a>
+          <h3 style="margin-top:14px">Recent activity</h3><ul id="crm-history" class="crm-history"></ul>
         </form>
         <div id="crm-onboard" class="crm-editor" hidden>
           <h2>Student onboarding</h2>
@@ -1204,6 +1222,8 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
 <script type="module">
   import { extractYouTubeId, nextPublicVideos } from "./js/public-video.mjs?v=1";
   import { loadChart } from "./js/performance.mjs?v=1";
+  import {readLaunchReference} from "./js/launch-attribution.mjs?v=1";
+  import {applicationChannel,campaignCatalogue,filterLaunchRecords,launchSummary,duplicateCandidates,appendCrmActivity,followupMessage} from "./js/admin/launch-crm.mjs?v=1";
   import { CRM_STAGES, CRM_TEST_STATES, archived as crmArchived, stage as crmStage, followupState, crmMetrics, filterCrm, validateCrm, canOnboard } from "./js/admin/admission-crm.mjs?v=1";
   import { activeStudent, batchKey, parseSyllabus, syllabusText, syllabusStats, homeworkSummary, homeworkRecipient, normalizeClass, normalizeBatch, matchesAcademicTarget } from "./js/academic-management.mjs?v=2";
   import { recordDateKey, normalizeAttendanceRecords, normalizeScoreRecords, upsertManualScore, mergeAttendanceEdits } from "./js/records-integration.mjs?v=1";
@@ -1216,7 +1236,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
 
   import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-  import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, getDocsFromServer, getCountFromServer, writeBatch, addDoc, deleteDoc, deleteField, query, orderBy, serverTimestamp, where, documentId, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, collection, getDocs, getDocsFromServer, getCountFromServer, writeBatch, addDoc, deleteDoc, deleteField, query, orderBy, serverTimestamp, where, documentId, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
   import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 
   const firebaseConfig = {
@@ -1379,6 +1399,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
 
   onAuthStateChanged(auth, async (user) => {
     adminAnalytics.clear();
+    admissionLoadSequence++;admissionsCache=[];admissionCampaigns=[];admissionsLoaded=false;admissionsLoading=false;
     academicLoadOK=false;batchesLoadOK=false;
     const authorized = await isAuthorizedAdmin(user);
     if(user && !authorized){
@@ -4018,6 +4039,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
   let admissionsCache = [];
   let admissionsLoaded = false;
   let admissionsLoading = false;
+  let admissionCampaigns=[],admissionLoadSequence=0;
   const admissionFields = [
     ['studentName','Student'],['dob','Date of Birth'],['className','Class'],['serviceName','Programme name'],['serviceMode','Service'],['programme','Programme'],['school','School'],['city','City / Area'],
     ['parentName','Parent / Guardian'],['relationship','Relationship'],['parentPhone','Parent Mobile'],['whatsapp','WhatsApp'],['parentEmail','Email'],
@@ -4028,7 +4050,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     return ['New','Contacted','Discussion / Demo','Selected','Enrolled','Closed'].map(x=>`<option value="${escapeHtml(x)}" ${x===current?'selected':''}>${escapeHtml(x)}</option>`).join('');
   }
   function renderAdmissions(){
-    const box=document.getElementById('admissions-list'); if(!box) return;
+    const box=document.getElementById('admissions-list'); if(!box||!admissionsLoaded) return;
     const filter=document.getElementById('admission-filter')?.value || 'Active';
     const typeSelect=document.getElementById('form-filter'),prior=typeSelect.value;
     const isCustom=a=>/^custom-[0-9a-f-]{36}$/.test(String(a.serviceId||''));
@@ -4037,7 +4059,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     for(const [id,title] of customForms){const opt=new Option(title,id);opt.dataset.custom='true';typeSelect.add(opt);}
     if([...typeSelect.options].some(opt=>opt.value===prior))typeSelect.value=prior;
     const type=typeSelect.value;
-    const scoped=admissionsCache.filter(a=>{
+    const formScoped=admissionsCache.filter(a=>{
       if(type==='waiting')return a.source==='Batch Waiting List';
       if(type==='preregister')return a.source==='Batch Pre-registration';
       if(type==='custom'&&!isCustom(a))return false;
@@ -4045,7 +4067,25 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
       if(type&&!type.startsWith('custom')&&(isCustom(a)||(a.formType||'admission')!==type))return false;
       return true;
     });
-    const today=todayInIndia();
+    const today=todayInIndia(),catalogue=campaignCatalogue(admissionsCache,admissionCampaigns),duplicates=duplicateCandidates(admissionsCache);
+    function setOptions(id,entries,all){const el=document.getElementById(id),current=el.value;el.replaceChildren(new Option(all,''),...entries.map(([value,label])=>new Option(label,value)));if([...el.options].some(x=>x.value===current))el.value=current;}
+    setOptions('crm-launch-filter',[['@direct','Direct / untracked'],...catalogue],'All launches & direct');
+    setOptions('crm-grade-filter',[...new Set(admissionsCache.map(a=>String(a.className||'').replace(/^class\s*/i,'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(v=>[v,'Class '+v]),'All classes');
+    setOptions('crm-batch-filter',[...new Set(admissionsCache.map(a=>String(a.preferredBatch||'')).filter(Boolean))].sort().map(v=>[v,v]),'All batches');
+    const scope={campaign:document.getElementById('crm-launch-filter').value,channel:document.getElementById('crm-channel-filter').value,grade:document.getElementById('crm-grade-filter').value,batch:document.getElementById('crm-batch-filter').value};
+    const scoped=filterLaunchRecords(formScoped,scope),stats=launchSummary(scoped,today);
+    const cards=[['Applications',stats.total],['New',stats.newCount],['Enrolled',stats.enrolled],['Conversion',stats.conversion===null?'—':stats.conversion+'%'],['Waiting list',stats.waiting],['Pre-registration',stats.early],['Follow-ups due',stats.due],['Archived',stats.archived]];
+    document.getElementById('crm-insights').innerHTML=cards.map(([label,value])=>'<div class="crm-insight"><strong>'+escapeHtml(String(value))+'</strong><span>'+escapeHtml(label)+'</span></div>').join('');
+    document.getElementById('crm-insight-note').textContent='Enrolled / non-archived applications · '+stats.linked+' linked student profiles. Metrics follow campaign, channel, class, batch and form filters, before stage/search.';
+    const breakdown=document.getElementById('crm-launch-breakdown');
+    breakdown.replaceChildren();
+    for(const [id,label] of [...catalogue,['@direct','Direct / untracked']]){
+      const numbers=launchSummary(filterLaunchRecords(formScoped,{...scope,campaign:id}),today);
+      const row=document.createElement('div');row.className='crm-launch-row';
+      const btn=document.createElement('button');btn.type='button';btn.className='btn btn-secondary btn-small';btn.textContent=label;btn.onclick=()=>{document.getElementById('crm-launch-filter').value=id;renderAdmissions();};
+      const meta=document.createElement('span');meta.textContent=numbers.total+' applications · '+numbers.enrolled+' enrolled · '+(numbers.conversion===null?'—':numbers.conversion+'%');
+      row.append(btn,meta);breakdown.append(row);
+    }
     const metrics=crmMetrics(scoped,today);
     const pipe=document.getElementById('crm-pipeline');
     pipe.innerHTML=['Active',...CRM_STAGES,'Archived'].map(st=>'<button type="button" class="crm-stage" data-stage="'+escapeHtml(st)+'" aria-pressed="'+String(st===filter)+'"><strong>'+String(st==='Active'?scoped.filter(a=>!crmArchived(a)).length:metrics.stages[st])+'</strong>'+escapeHtml(st)+'</button>').join('');
@@ -4063,7 +4103,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
       const created=a.createdAt?.toDate ? a.createdAt.toDate().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : 'Date not available';
       const id=a.applicationId || ('MP-'+String(a.id||'').slice(-6).toUpperCase());
       const reminder=followupState(a,today);
-      const tags=[reminder==='overdue'?'Overdue':reminder==='today'?'Due today':reminder==='upcoming'?'Follow-up '+a.crm.followupDate:'',a.crm?.demoDate?'Demo '+a.crm.demoDate:'',a.crm?.linkedStudentId?'Profile linked':'',a.source==='Batch Waiting List'?'Waiting list':a.source==='Batch Pre-registration'?'Pre-registration':''].filter(Boolean);
+      const tags=[reminder==='overdue'?'Overdue':reminder==='today'?'Due today':reminder==='upcoming'?'Follow-up '+a.crm.followupDate:'',a.crm?.demoDate?'Demo '+a.crm.demoDate:'',a.crm?.linkedStudentId?'Profile linked':'',a.source==='Batch Waiting List'?'Waiting list':a.source==='Batch Pre-registration'?'Pre-registration':'',readLaunchReference(a).id?catalogue.get(readLaunchReference(a).id):'',applicationChannel(a),duplicates.has(a.id)?'Possible repeat enquiry':''].filter(Boolean);
       return `<div class="admission-item">
         <div><strong>${escapeHtml(a.studentName||'Unnamed Student')}</strong><div class="admission-meta">${escapeHtml(id)} · Class ${escapeHtml(a.className||'—')} · ${escapeHtml(a.serviceName||a.programme||'Programme not selected')} · ${escapeHtml(a.parentPhone||'No phone')}${String(a.academicContext||'').startsWith('Batch ID: ')?'<br>Batch: '+escapeHtml(a.preferredBatch||'—')+' · Subjects: '+escapeHtml(a.subject||'—'):''}<br>Submitted ${escapeHtml(created)}</div>${tags.map((tag,i)=>`<span class="crm-tag ${i===0&&['overdue','today'].includes(reminder)?reminder:''}">${escapeHtml(tag)}</span>`).join('')}</div>
         <div class="admission-actions"><select class="admission-status" data-status-id="${escapeHtml(a.id)}" ${crmArchived(a)?'disabled':''}>${admissionStatusOptions(a.status||'New')}</select><button type="button" class="btn btn-secondary btn-small admission-view" data-id="${escapeHtml(a.id)}">View</button>${crmArchived(a)?`<button type="button" class="btn btn-secondary btn-small admission-unarchive" data-id="${escapeHtml(a.id)}">Restore</button>`:`<button type="button" class="btn btn-secondary btn-small admission-archive" data-id="${escapeHtml(a.id)}">Archive</button>`}</div>
@@ -4092,28 +4132,44 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     }catch(err){showToast('Could not restore enquiry: '+(err.message||'Unknown error'));}
   }
   async function loadAdmissionsAdminList(){
-    if(admissionsLoading) return;
-    admissionsLoading=true;
+    if(admissionsLoading||!await isAuthorizedAdmin(auth.currentUser)) return;
+    const request=++admissionLoadSequence,uid=auth.currentUser?.uid;
+    const current=()=>request===admissionLoadSequence&&uid===auth.currentUser?.uid;
+    admissionsLoading=true;admissionsLoaded=false;
+    for(const id of ['crm-insights','crm-launch-breakdown','crm-pipeline'])document.getElementById(id).replaceChildren();
+    document.getElementById('crm-reminders').textContent='Checking server records…';
     adminWorkspace.metric('mp-stat-enquiries',null);
     const badge=document.getElementById('admission-new-count');if(badge)badge.style.display='none';
     const box=document.getElementById('admissions-list');
     if(box) box.innerHTML='<div style="font-size:13px;color:var(--muted);"><span class="spinner"></span> Loading admission applications...</div>';
     try{
-      const snap=await getDocs(query(collection(db,'admissions'),orderBy('createdAt','desc')));
-      admissionsCache=[];
-      snap.forEach(d=>admissionsCache.push({id:d.id,...(d.data()||{})}));
+      const [records,settingsResult]=await Promise.allSettled([getDocsFromServer(collection(db,'admissions')),getDocFromServer(doc(db,'siteSettings','services'))]);
+      if(!current())return;
+      if(records.status!=='fulfilled')throw records.reason;
+      const snap=records.value;
+      if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)throw Error('Server verification unavailable. Refresh to retry.');
+      admissionCampaigns=settingsResult.status==='fulfilled'&&settingsResult.value.exists()&&Array.isArray(settingsResult.value.data().launches)?settingsResult.value.data().launches:[];
+      admissionsCache=snap.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
       admissionsLoaded=true; renderAdmissions();
     }catch(err){
+      if(!current())return;
       console.error('Admissions load error:',err);
-      admissionsLoaded=false;
+      admissionsCache=[];admissionCampaigns=[];admissionsLoaded=false;document.getElementById('crm-insights').replaceChildren();document.getElementById('crm-launch-breakdown').replaceChildren();document.getElementById('crm-pipeline').replaceChildren();
       if(box) box.innerHTML=`<div class="msg error">Could not load admissions: ${escapeHtml(err.message||'Unknown error')}</div>`;
-    }finally{admissionsLoading=false;}
+    }finally{if(current())admissionsLoading=false;}
   }
   async function updateAdmissionStatus(id,status){
     if(!CRM_STAGES.includes(status)||!await isAuthorizedAdmin(auth.currentUser))return;
     try{
-      await updateDoc(doc(db,'admissions',id),{status,updatedAt:serverTimestamp()});
-      const item=admissionsCache.find(a=>a.id===id); if(item) item.status=status;
+      const crm=await runTransaction(db,async tx=>{
+        const ref=doc(db,'admissions',id),snapshot=await tx.get(ref);
+        if(!snapshot.exists()||crmArchived(snapshot.data()))throw Error('Application unavailable; refresh.');
+        const a=snapshot.data(),previous=a.crm||{};
+        if(crmStage(a)===status)return previous;
+        const next={...previous,activity:appendCrmActivity(previous,{type:'Status changed',at:Date.now(),detail:crmStage(a)+' → '+status})};
+        tx.update(ref,{status,crm:next,updatedAt:serverTimestamp()});return next;
+      });
+      const item=admissionsCache.find(a=>a.id===id); if(item){item.status=status;item.crm=crm;}
       renderAdmissions(); showToast('Admission status updated.');
     }catch(err){showToast('Could not update admission status: '+(err.message||'Unknown error'));renderAdmissions();}
   }
@@ -4124,6 +4180,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     const title=document.getElementById('admission-detail-title'); const grid=document.getElementById('admission-detail-grid');
     if(title)title.textContent=(a.studentName||'Admission Application')+' · '+(a.applicationId||'');
     if(grid)grid.innerHTML=admissionFields.map(([key,label])=>`<div class="admission-detail-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(a[key]||'—')}</strong></div>`).join('')+`<div class="admission-detail-row"><span>Status</span><strong>${escapeHtml(a.status||'New')}</strong></div>`;
+    if(grid){const ref=readLaunchReference(a),catalogue=campaignCatalogue(admissionsCache,admissionCampaigns);for(const [label,value] of [['Launch campaign',ref.id?catalogue.get(ref.id):'Direct / untracked'],['Registration channel',applicationChannel(a)]]){const row=document.createElement('div');row.className='admission-detail-row';const l=document.createElement('span'),v=document.createElement('strong');l.textContent=label;v.textContent=value;row.append(l,v);grid.append(row);}}
     populateCrmEditor(a);
     if(modal)modal.style.display='flex';
   }
@@ -4138,6 +4195,10 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     crmField('crm-note').value=c.note||'';
     for(const el of crmField('crm-editor').elements)el.disabled=crmArchived(a);
     crmField('crm-feedback').textContent='';
+    const wa=crmField('crm-whatsapp'),waHref=followupMessage(a);wa.hidden=!waHref||crmArchived(a);if(waHref)wa.href=waHref;else wa.removeAttribute('href');
+    const history=crmField('crm-history');history.replaceChildren();const events=Array.isArray(c.activity)?c.activity:[];
+    for(const e of [...events].reverse()){const li=document.createElement('li'),detail=document.createElement('div'),date=document.createElement('small');detail.textContent=e.type+' · '+e.detail;date.textContent=Number.isFinite(e.at)?new Date(e.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}):'Date unavailable';li.append(detail,date);history.append(li);}
+    if(!events.length){const li=document.createElement('li');li.textContent='No activity recorded yet.';history.append(li);}
     const eligible=(a.formType||'admission')==='admission'&&!String(a.serviceId||'').startsWith('custom-');
     crmField('crm-onboard').hidden=!eligible;
     crmField('crm-onboard-controls').hidden=!canOnboard(a);
@@ -4154,12 +4215,13 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
       const crm=await runTransaction(db,async tx=>{
         const ref=doc(db,'admissions',a.id), snap=await tx.get(ref);
         if(!snap.exists()||crmArchived(snap.data()))throw new Error('This application is archived or missing. Refresh first.');
-        const next={...(snap.data().crm||{}),...fields};
+        const previous=snap.data().crm||{};
+        const next={...previous,...fields,activity:appendCrmActivity(previous,{type:'Follow-up saved',at:Date.now(),detail:(fields.followupDate?'Next: '+fields.followupDate+'. ':'')+(fields.note||'Follow-up details updated')})};
         tx.update(ref,{crm:next,updatedAt:serverTimestamp()});
         return next;
       });
       a.crm=crm;renderAdmissions();
-      if(currentAdmission()?.id===a.id)crmFeedback('Follow-up saved.',true);
+      if(currentAdmission()?.id===a.id){populateCrmEditor(a);crmFeedback('Follow-up saved.',true);}
       showToast('CRM follow-up saved.');
     }catch(err){if(currentAdmission()?.id===a.id)crmFeedback('Save failed: '+(err.message||'Unknown error'));}
     finally{btn.disabled=crmArchived(currentAdmission()||{});}
@@ -4198,7 +4260,8 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
       const crm=await runTransaction(db,async tx=>{
         const ref=doc(db,'admissions',a.id), fresh=await tx.get(ref), roster=await tx.get(doc(db,'students',email));
         if(!roster.exists()||!fresh.exists()||!canOnboard(fresh.data()))throw new Error('Student or admission changed. Refresh and try again.');
-        const next={...(fresh.data().crm||{}),linkedStudentId:email,enrolledDate:todayInIndia()};
+        const previous=fresh.data().crm||{};
+        const next={...previous,linkedStudentId:email,enrolledDate:todayInIndia(),activity:appendCrmActivity(previous,{type:'Student linked',at:Date.now(),detail:'Confirmed student profile linked'})};
         tx.update(ref,{status:'Enrolled',crm:next,updatedAt:serverTimestamp()});
         return next;
       });
@@ -4208,6 +4271,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     }catch(err){showToast('Could not link student: '+(err.message||'Unknown error'));}
     finally{btn.disabled=false;}
   });
+  for(const id of ['crm-launch-filter','crm-channel-filter','crm-grade-filter','crm-batch-filter'])crmField(id).addEventListener('change',()=>{if(admissionsLoaded)renderAdmissions();});
   crmField('crm-search').addEventListener('input',()=>{if(admissionsLoaded)renderAdmissions();});
   crmField('crm-followup-filter').addEventListener('change',()=>{if(admissionsLoaded)renderAdmissions();});
 function closeAdmissionDetail(){const m=document.getElementById('admission-detail-modal');if(m)m.style.display='none';}
