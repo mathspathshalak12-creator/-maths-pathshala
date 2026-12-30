@@ -1,7 +1,7 @@
 // Public campaign rendering uses only published settings, without reading student records.
-import {launchList,sortedLaunches,launchDate,registrationHref,countdownParts} from './launch-studio.mjs?v=1';
-import {available,live,https} from './website.mjs?v=5';
-import {verifiedSeat,campaignMode} from './launch-automation.mjs?v=1';
+import {launchList,sortedLaunches,launchDate,registrationHref,countdownParts} from './launch-studio.mjs?v=3';
+import {available,live,https} from './website.mjs?v=6';
+import {verifiedSeat,campaignMode} from './launch-automation.mjs?v=2';
 import {withChannel} from './launch-attribution.mjs?v=1';
 const SEEN_KEY='mp-launch-popup-seen-v1',READ_KEY='mp-launch-notices-v1';
 function storage(name){try{return globalThis[name];}catch{return null;}}
@@ -23,7 +23,7 @@ export function registrationState(c,config,now=Date.now(),stats=null){
  if(mode==='coming')return {href:'',label:'Registration coming soon'};
  if(mode==='closed')return {href:'',label:'Registration closed'};
  if(mode==='full')return {href:'',label:'Batch full'};
- let open=Boolean(href);
+ let open=Boolean(href)&&(c.sourceType!=='service'||(config.items||[]).some(s=>s.id===c.sourceId&&live(s,now)));
  if(c.registration==='batch'){
   open=open&&available(config,'admission',now)&&config.forms.admission?.batchRegistration!=='off'&&(config.items||[]).some(s=>s.id==='offline'&&live(s,now));
  }else if(c.registration==='admission'){
@@ -51,8 +51,9 @@ function stateLabel(c,config,stats){
 function media(root,c){
  const box=make(root,'div','','mp-launch-media');
  const url=https(c.imageUrl);
- if(url){const image=make(root,'img');image.src=url;image.alt='';image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>image.remove(),{once:true});box.append(image);}
- else {const caption=make(root,'span',text(c.className||c.category||'Maths Pathshala',60),'mp-launch-media-text');box.append(caption);}
+ const caption=make(root,'span',text(c.className||c.category||'Maths Pathshala',60),'mp-launch-media-text');box.append(caption);
+ if(url){const image=make(root,'img');image.src=url;image.alt='';image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>{image.remove();caption.hidden=false;},{once:true});image.addEventListener('load',()=>{caption.hidden=true;},{once:true});box.append(image);}
+
  return box;
 }
 function registerControl(root,c,config,stats,channel){
@@ -62,10 +63,14 @@ function registerControl(root,c,config,stats,channel){
 export function updateCountdowns(root=document){
  for(const el of root.querySelectorAll?.('[data-launch-countdown]')||[]){
   const parts=countdownParts(el.dataset.launchCountdown);
-  if(parts)for(const n of el.querySelectorAll('[data-unit]'))n.textContent=String(parts[Number(n.dataset.unit)]).padStart(2,'0');
+  if(parts){if(!parts.some(Boolean)){el.hidden=true;continue;}for(const n of el.querySelectorAll('[data-unit]')){const value=String(parts[Number(n.dataset.unit)]).padStart(2,'0');if(n.textContent!==value)n.textContent=value;}}
  }
 }
 function automationView(root,c,stats,body){
+ const dateText=value=>Number.isFinite(launchDate(value))?new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}).format(launchDate(value))+' IST':'';
+ const dates=[['Registration opens',c.registrationStart],['Registration closes',c.registrationEnd]].filter(([,value])=>dateText(value));
+ if(dates.length){const box=make(root,'div','','mp-launch-dates');for(const [label,value] of dates)box.append(make(root,'div',label+' · '+dateText(value)));body.append(box);}
+
  const parts=countdownParts(c.countdownAt);
  if(parts&&parts.some(Boolean)){
   const box=make(root,'div','','mp-launch-timer');box.dataset.launchCountdown=c.countdownAt;
@@ -85,7 +90,7 @@ export function campaignCard(root,c,config,{popup=false,stats=null}={}){
  const article=make(root,'article','','mp-launch-card'+(popup?' mp-launch-slide':''));
  article.append(media(root,c));
  const body=make(root,'div','','mp-launch-card-body');
- const meta=make(root,'div','','mp-launch-card-meta');meta.append(make(root,'span',text(c.category||'New service',65)),make(root,'span',stateLabel(c,config,stats),'mp-launch-status'));
+ const meta=make(root,'div','','mp-launch-card-meta');const status=make(root,'span',stateLabel(c,config,stats),'mp-launch-status');status.dataset.kind=registrationState(c,config,Date.now(),stats).kind||'unavailable';meta.append(make(root,'span',text(c.category||'New service',65)),status);
  body.append(meta,make(root,popup?'h2':'h3',text(c.title,100)),make(root,'p',text(c.summary,300)));
  if(c.subjects||c.className)body.append(make(root,'div',[text(c.className,60),text(c.subjects,180)].filter(Boolean).join(' · '),'mp-launch-subjects'));
  if(c.fee)body.append(make(root,'strong',text(c.fee,80),'mp-launch-fee'));
@@ -126,7 +131,7 @@ export function mountPublicLaunches(root=document){
   const unread=items.filter(c=>!readKeys.has(notificationKey(c))).length;
   noticeCount.hidden=!unread;noticeCount.textContent=String(unread);
   noticePanel.replaceChildren();
-  const top=make(root,'div','','mp-launch-notice-head');top.append(make(root,'h2','Notifications'),control(root,'Close',()=>toggleNotices(false),'mp-launch-secondary'));
+  const top=make(root,'div','','mp-launch-notice-head');top.append(make(root,'h2','Notifications'),control(root,'Close',()=>{toggleNotices(false);noticeButton.focus();},'mp-launch-secondary'));
   noticePanel.append(top);
   for(const c of items){const a=link(root,'',withChannel(launchDetailHref(c.id),'notification'),'mp-launch-notice-item');a.append(make(root,'strong',text(c.title,100)),make(root,'span',text(c.summary,180)));noticePanel.append(a);}
   if(!items.length)toggleNotices(false);
@@ -167,7 +172,7 @@ export function mountPublicLaunches(root=document){
  }
  function update(nextConfig){
   config=nextConfig;resolveReady?.();resolveReady=null;
-  const active=visibleLaunches(config),nextSignature=JSON.stringify(active.map(c=>[c,registrationState(c,config,Date.now(),stats),verifiedSeat(stats,c.sourceId)]));
+  const now=Date.now(),active=visibleLaunches(config,now),nextSignature=JSON.stringify(active.map(c=>[c,registrationState(c,config,now,stats),verifiedSeat(stats,c.sourceId)]));
   const activeId=popupItems[index]?.id;campaigns=active;
   popupItems=campaigns.filter(c=>c.popup===true);index=Math.max(0,popupItems.findIndex(c=>c.id===activeId));
   if(signature!==nextSignature){signature=nextSignature;sync();}else schedulePopup();
@@ -185,7 +190,7 @@ export function mountPublicLaunches(root=document){
  setInterval(()=>{if(config&&!root.hidden&&isPublic())update(config);},15000);
  new MutationObserver(()=>sync()).observe(root.body,{attributes:true,attributeFilter:['class']});
  const login=$('login-modal');if(login)new MutationObserver(()=>{if(!login.classList.contains('show'))schedulePopup();}).observe(login,{attributes:true,attributeFilter:['class']});
- setInterval(()=>{if(!root.hidden&&isPublic())updateCountdowns(root);},1000);
+ setInterval(()=>{if(campaigns.length&&!root.hidden&&isPublic())updateCountdowns(root);},1000);
  return {update,setBatchStats(value){stats=value;if(config)update(config);},setSignedIn(value){signedIn=Boolean(value);authReady=true;sync();},ready,blocksLegacyPopup(batchId){return centralBlocksLegacy(campaigns,batchId);}};
 }
 export function renderLaunchDetail(root,c,config,stats=null,channel='detail'){
@@ -194,7 +199,8 @@ export function renderLaunchDetail(root,c,config,stats=null,channel='detail'){
  if(!c){main.append(make(root,'h1','Launch not available'),make(root,'p','This service is not currently published. Explore the latest services on the homepage.'),link(root,'Back to homepage','index.html','mp-launch-primary'));return;}
  const hero=make(root,'article','','mp-launch-detail-hero');
  hero.append(media(root,c));const body=make(root,'div','','mp-launch-card-body');
- body.append(make(root,'div',text(c.category,65),'mp-launch-status'),make(root,'h1',text(c.title,100)),make(root,'p',text(c.summary,300)));
+ const badge=make(root,'div',stateLabel(c,config,stats),'mp-launch-status');badge.dataset.kind=registrationState(c,config,Date.now(),stats).kind||'unavailable';
+ body.append(badge,make(root,'h1',text(c.title,100)),make(root,'p',text(c.summary,300)));
  if(c.className||c.subjects)body.append(make(root,'p',[text(c.className,60),text(c.subjects,180)].filter(Boolean).join(' · '),'mp-launch-subjects'));
  if(c.fee)body.append(make(root,'strong',text(c.fee,80),'mp-launch-fee'));
  automationView(root,c,stats,body);
