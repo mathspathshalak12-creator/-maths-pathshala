@@ -622,7 +622,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
       </div>
       <div class="admission-toolbar">
         <div style="font-size:12px;color:var(--muted);" id="admissions-summary">Loading applications…</div>
-        <select class="admission-status" id="form-filter" aria-label="Enquiry type"><option value="">All forms</option><option value="admission">Admissions</option><option value="query">Questions</option><option value="test">Test registrations</option><option value="custom">Custom forms · all</option></select>
+        <select class="admission-status" id="form-filter" aria-label="Enquiry type"><option value="">All forms</option><option value="admission">Admissions</option><option value="waiting">Batch waiting list</option><option value="preregister">Batch pre-registration</option><option value="query">Questions</option><option value="test">Test registrations</option><option value="custom">Custom forms · all</option></select>
         <select class="admission-status" id="admission-filter">
           <option value="Active">Active enquiries</option><option value="All">All active statuses</option><option value="New">New</option><option value="Contacted">Contacted</option><option value="Discussion / Demo">Discussion / Demo</option><option value="Selected">Selected</option><option value="Enrolled">Enrolled</option><option value="Closed">Closed</option><option value="Archived">Archived</option>
         </select>
@@ -696,6 +696,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
         </select>
         <input type="text" id="batch-name-input" placeholder="Batch name, e.g. Rankers">
       </div>
+      <div style="margin-top:14px;"><label for="batch-capacity-input">Maximum batch seats</label><input type="number" id="batch-capacity-input" min="1" max="1000" step="1" value="7"></div>
       <div style="margin-top:14px;"><input type="text" id="batch-intro-input" placeholder="Short batch intro, e.g. Complete Maths syllabus + weekly tests + doubt support"></div>
       <div style="margin-top:14px;">
         <label style="display:block;font-size:12px;font-weight:700;color:var(--navy);margin-bottom:6px;">Deep intro points (one per line — shown when card is expanded)</label>
@@ -1300,6 +1301,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
   let currentPayments = [];
   let currentMonthlyFees = [];
   let batchesCache = [];
+  let batchesLoadOK=false, batchLoadSequence=0;
   let editingBatchId = null;
 
   // SECURITY: only the designated owner account OR a Firebase custom
@@ -1377,6 +1379,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
 
   onAuthStateChanged(auth, async (user) => {
     adminAnalytics.clear();
+    academicLoadOK=false;batchesLoadOK=false;
     const authorized = await isAuthorizedAdmin(user);
     if(user && !authorized){
       // Authentication alone is NOT admin authorization. Immediately revoke this session.
@@ -2007,14 +2010,15 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     }catch(e){console.warn("Batch chart unavailable",e);}
   }
 
-  let publicStatsSyncPromise=null;
+  let publicStatsSyncPromise=null, publicStatsNeedsSync=false;
   async function updatePublicStats(){
-    if(publicStatsSyncPromise) return publicStatsSyncPromise;
+    if(!academicLoadOK||!batchesLoadOK||!auth.currentUser)return;
+    if(publicStatsSyncPromise){publicStatsNeedsSync=true;return publicStatsSyncPromise;}
     publicStatsSyncPromise=(async()=>{
       const batchStats=batchesCache.map(b=>({id:b.id||'',class:b.class,name:String(b.name||'').trim(),intro:b.intro||'Focused offline coaching with regular practice, testing and doubt support.',details:Array.isArray(b.details)?b.details:[],timing:b.timing||'',photoUrl:b.photoUrl||'',capacity:Number(b.capacity)>0?Number(b.capacity):7,filled:allStudentsCache.filter(s=>normalizeClassValue(s.data.class)===normalizeClassValue(b.class)&&normalizeBatchName(s.data.batchName)===normalizeBatchName(b.name)&&(s.data.studentStatus||'Active')==='Active').length,baseFee:Number(b.baseFee)||0,offerPercent:Number(b.offerPercent)||0,launchPrice:Number(b.launchPrice)||0,launchTitle:b.launchTitle||`${b.name} — Admissions Open`,launchSubtitle:b.launchSubtitle||'A focused Maths batch for serious students.',launchActive:!!b.launchActive}));
-      await setDoc(doc(db,'stats','public'),{batchStats,updatedAt:serverTimestamp()},{merge:true});
+      await setDoc(doc(db,'stats','public'),{batchStats,seatCountVerified:true,updatedAt:serverTimestamp()},{merge:true});
       return batchStats;
-    })().catch(err=>{console.error('Public batch sync failed:',err);throw err;}).finally(()=>{publicStatsSyncPromise=null;});
+    })().catch(err=>{console.error('Public batch sync failed:',err);throw err;}).finally(()=>{publicStatsSyncPromise=null;if(publicStatsNeedsSync){publicStatsNeedsSync=false;void updatePublicStats().catch(err=>console.warn(err));}});
     return publicStatsSyncPromise;
   }
 
@@ -3117,17 +3121,20 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
   }
 
   async function loadBatches(){
+    const seq=++batchLoadSequence,uid=auth.currentUser?.uid; batchesLoadOK=false;
     adminWorkspace.metric('mp-stat-batches',null);
     const list = document.getElementById('batches-list');
     if(list) list.innerHTML = '<div class="loading-row"><span class="spinner"></span>Loading batches...</div>';
     try{
       const snap = await withTimeout(
-        getDocs(collection(db,'batches')),
+        getDocsFromServer(collection(db,'batches')),
         10000,
         'batch-read-timeout',
         'Firestore batch request timed out after 10 seconds.'
       );
 
+      if(seq!==batchLoadSequence||auth.currentUser?.uid!==uid)return [];
+      if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)throw Error('Batch roster not server verified.');
       const next = [];
       snap.forEach(docSnap => {
         const data = docSnap.data() || {};
@@ -3136,7 +3143,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
         next.push({id:docSnap.id,...data,name});
       });
       next.sort((a,b)=>normalizeClassValue(a.class).localeCompare(normalizeClassValue(b.class),undefined,{numeric:true}) || String(a.name).localeCompare(String(b.name),undefined,{numeric:true,sensitivity:'base'}));
-      batchesCache = next;
+      batchesCache = next; batchesLoadOK=true;
       adminWorkspace.metric('mp-stat-batches',next.length);
 
       if(list){
@@ -3202,6 +3209,8 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
       updatePublicStats().catch(err=>console.warn('Public batch stats sync failed:',err));
       return batchesCache;
     }catch(err){
+      if(seq!==batchLoadSequence)return [];
+      batchesLoadOK=false;
       console.error('Batch list load error:',err);
       if(!batchesCache.length) refreshAllBatchDependentDropdowns();
       if(list){
@@ -3553,6 +3562,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     editingBatchId = id;
     document.getElementById('batch-class-input').value = b.class || '9';
     document.getElementById('batch-name-input').value = b.name || '';
+    document.getElementById('batch-capacity-input').value = Number(b.capacity)>0?Number(b.capacity):7;
     document.getElementById('batch-intro-input').value = b.intro || '';
     document.getElementById('batch-details-input').value = Array.isArray(b.details) ? b.details.join('\n') : '';
     document.getElementById('batch-timing-input').value = b.timing || '';
@@ -3581,6 +3591,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     ['batch-name-input','batch-intro-input','batch-timing-input','batch-base-fee-input','batch-launch-title-input','batch-launch-subtitle-input','batch-details-input'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('batch-photo-input').value = '';
     document.getElementById('batch-photo-preview').innerHTML = '';
+    document.getElementById('batch-capacity-input').value = '7';
     document.getElementById('batch-offer-input').value = '0';
     document.getElementById('batch-launch-active-input').value = 'yes';
     updateLaunchPreview();
@@ -3849,7 +3860,8 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
   document.getElementById('add-batch-btn').addEventListener('click', async () => {
     const cls = document.getElementById('batch-class-input').value;
     const name = document.getElementById('batch-name-input').value.trim().replace(/\s+/g,' ');
-    const capacity = 7;
+    const capacity = Number(document.getElementById('batch-capacity-input').value);
+    if(!Number.isInteger(capacity)||capacity<1||capacity>1000){showToast('Enter a valid batch capacity (1–1000).');return;}
     const timing = document.getElementById('batch-timing-input').value.trim() || 'Timing to be confirmed';
     const intro = document.getElementById('batch-intro-input').value.trim() || 'Focused offline coaching with regular practice, testing and doubt support.';
     const details = document.getElementById('batch-details-input').value.split('\n').map(s => s.trim()).filter(Boolean);
@@ -3927,7 +3939,8 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
         ['batch-name-input','batch-intro-input','batch-timing-input','batch-base-fee-input','batch-launch-title-input','batch-launch-subtitle-input','batch-details-input'].forEach(id => document.getElementById(id).value = '');
         document.getElementById('batch-photo-input').value = '';
         document.getElementById('batch-photo-preview').innerHTML = '';
-        document.getElementById('batch-offer-input').value = '0';
+        document.getElementById('batch-capacity-input').value = '7';
+    document.getElementById('batch-offer-input').value = '0';
         document.getElementById('batch-launch-active-input').value = 'yes';
         updateLaunchPreview();
         showToast(launchActive ? 'Batch launched with promotion!' : 'Batch created!');
@@ -4025,6 +4038,8 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     if([...typeSelect.options].some(opt=>opt.value===prior))typeSelect.value=prior;
     const type=typeSelect.value;
     const scoped=admissionsCache.filter(a=>{
+      if(type==='waiting')return a.source==='Batch Waiting List';
+      if(type==='preregister')return a.source==='Batch Pre-registration';
       if(type==='custom'&&!isCustom(a))return false;
       if(type.startsWith('custom-')&&a.serviceId!==type)return false;
       if(type&&!type.startsWith('custom')&&(isCustom(a)||(a.formType||'admission')!==type))return false;
@@ -4048,7 +4063,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
       const created=a.createdAt?.toDate ? a.createdAt.toDate().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}) : 'Date not available';
       const id=a.applicationId || ('MP-'+String(a.id||'').slice(-6).toUpperCase());
       const reminder=followupState(a,today);
-      const tags=[reminder==='overdue'?'Overdue':reminder==='today'?'Due today':reminder==='upcoming'?'Follow-up '+a.crm.followupDate:'',a.crm?.demoDate?'Demo '+a.crm.demoDate:'',a.crm?.linkedStudentId?'Profile linked':''].filter(Boolean);
+      const tags=[reminder==='overdue'?'Overdue':reminder==='today'?'Due today':reminder==='upcoming'?'Follow-up '+a.crm.followupDate:'',a.crm?.demoDate?'Demo '+a.crm.demoDate:'',a.crm?.linkedStudentId?'Profile linked':'',a.source==='Batch Waiting List'?'Waiting list':a.source==='Batch Pre-registration'?'Pre-registration':''].filter(Boolean);
       return `<div class="admission-item">
         <div><strong>${escapeHtml(a.studentName||'Unnamed Student')}</strong><div class="admission-meta">${escapeHtml(id)} · Class ${escapeHtml(a.className||'—')} · ${escapeHtml(a.serviceName||a.programme||'Programme not selected')} · ${escapeHtml(a.parentPhone||'No phone')}${String(a.academicContext||'').startsWith('Batch ID: ')?'<br>Batch: '+escapeHtml(a.preferredBatch||'—')+' · Subjects: '+escapeHtml(a.subject||'—'):''}<br>Submitted ${escapeHtml(created)}</div>${tags.map((tag,i)=>`<span class="crm-tag ${i===0&&['overdue','today'].includes(reminder)?reminder:''}">${escapeHtml(tag)}</span>`).join('')}</div>
         <div class="admission-actions"><select class="admission-status" data-status-id="${escapeHtml(a.id)}" ${crmArchived(a)?'disabled':''}>${admissionStatusOptions(a.status||'New')}</select><button type="button" class="btn btn-secondary btn-small admission-view" data-id="${escapeHtml(a.id)}">View</button>${crmArchived(a)?`<button type="button" class="btn btn-secondary btn-small admission-unarchive" data-id="${escapeHtml(a.id)}">Restore</button>`:`<button type="button" class="btn btn-secondary btn-small admission-archive" data-id="${escapeHtml(a.id)}">Archive</button>`}</div>
