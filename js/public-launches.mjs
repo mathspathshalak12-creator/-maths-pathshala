@@ -1,6 +1,7 @@
 // Public campaign rendering uses only published settings, without reading student records.
-import {launchList,sortedLaunches,launchDate,registrationHref} from './launch-studio.mjs?v=1';
+import {launchList,sortedLaunches,launchDate,registrationHref,countdownParts} from './launch-studio.mjs?v=1';
 import {available,live,https} from './website.mjs?v=5';
+import {verifiedSeat,campaignMode} from './launch-automation.mjs?v=1';
 const SEEN_KEY='mp-launch-popup-seen-v1',READ_KEY='mp-launch-notices-v1';
 function storage(name){try{return globalThis[name];}catch{return null;}}
 const text=(value,max=300)=>String(value??'').slice(0,max);
@@ -14,18 +15,21 @@ export function visibleLaunches(config,now=Date.now()){
  });
  return sortedLaunches(valid);
 }
-export function registrationState(c,config,now=Date.now()){
- const href=registrationHref(c,config);
+export function registrationState(c,config,now=Date.now(),stats=null){
+ let href=registrationHref(c,config);
+ const mode=campaignMode(c,stats,now);
  if(c.registration==='none')return {href:'',label:''};
- if(c.registrationStart&&(!Number.isFinite(launchDate(c.registrationStart))||now<launchDate(c.registrationStart)))return {href:'',label:'Registration coming soon'};
- if(c.registrationEnd&&(!Number.isFinite(launchDate(c.registrationEnd))||now>=launchDate(c.registrationEnd)))return {href:'',label:'Registration closed'};
+ if(mode==='coming')return {href:'',label:'Registration coming soon'};
+ if(mode==='closed')return {href:'',label:'Registration closed'};
+ if(mode==='full')return {href:'',label:'Batch full'};
  let open=Boolean(href);
  if(c.registration==='batch'){
   open=open&&available(config,'admission',now)&&config.forms.admission?.batchRegistration!=='off'&&(config.items||[]).some(s=>s.id==='offline'&&live(s,now));
  }else if(c.registration==='admission'){
   open=open&&available(config,'admission',now)&&(c.sourceType!=='service'||(config.items||[]).some(s=>s.id===c.sourceId&&live(s,now)));
  }else if(c.registration!=='whatsapp')open=open&&available(config,c.registration,now);
- return open?{href,label:text(c.buttonText,45)||'Register now'}:{href:'',label:'Registration unavailable'};
+ if(open&&c.registration!=='whatsapp')href+=(href.includes('?')?'&':'?')+'launch='+encodeURIComponent(c.id);
+ return open?{href,label:mode==='interest'?'Pre-register':mode==='waitlist'?'Join waiting list':text(c.buttonText,45)||'Register now',kind:mode}:{href:'',label:'Registration unavailable'};
 }
 export const launchDetailHref=id=>'launch.html?id='+encodeURIComponent(String(id));
 export const notificationKey=c=>String(c.id)+'|'+text(c.title,100)+'|'+String(c.start||'');
@@ -37,9 +41,9 @@ function link(root,label,href,cls){const a=make(root,'a',label,cls);a.href=href;
 function control(root,label,fn,cls=''){const b=make(root,'button',label,cls);b.type='button';b.addEventListener('click',fn);return b;}
 function safeStore(storage,key,value){try{storage.setItem(key,value);}catch{}}
 function safeRead(storage,key){try{return storage.getItem(key);}catch{return null;}}
-function stateLabel(c,config){
- const reg=registrationState(c,config);
- if(reg.href)return 'Registration open';
+function stateLabel(c,config,stats){
+ const reg=registrationState(c,config,Date.now(),stats);
+ if(reg.href)return reg.kind==='interest'?'Pre-registration open':reg.kind==='waitlist'?'Batch full · Waiting list':'Registration open';
  if(c.registration!=='none')return reg.label;
  return 'Featured launch';
 }
@@ -50,28 +54,51 @@ function media(root,c){
  else {const caption=make(root,'span',text(c.className||c.category||'Maths Pathshala',60),'mp-launch-media-text');box.append(caption);}
  return box;
 }
-function registerControl(root,c,config){
- const state=registrationState(c,config);
+function registerControl(root,c,config,stats){
+ const state=registrationState(c,config,Date.now(),stats);
  return state.href?link(root,state.label,state.href,'mp-launch-primary'):state.label?make(root,'span',state.label,'mp-launch-muted'):null;
 }
-export function campaignCard(root,c,config,{popup=false}={}){
+export function updateCountdowns(root=document){
+ for(const el of root.querySelectorAll?.('[data-launch-countdown]')||[]){
+  const parts=countdownParts(el.dataset.launchCountdown);
+  if(parts)for(const n of el.querySelectorAll('[data-unit]'))n.textContent=String(parts[Number(n.dataset.unit)]).padStart(2,'0');
+ }
+}
+function automationView(root,c,stats,body){
+ const parts=countdownParts(c.countdownAt);
+ if(parts&&parts.some(Boolean)){
+  const box=make(root,'div','','mp-launch-timer');box.dataset.launchCountdown=c.countdownAt;
+  box.append(make(root,'div','Countdown','mp-launch-timer-label'));
+  const units=make(root,'div','','mp-launch-timer-units');
+  ['Days','Hours','Min','Sec'].forEach((label,i)=>{const cell=make(root,'div');const n=make(root,'strong',String(parts[i]).padStart(2,'0'));n.dataset.unit=String(i);cell.append(n,make(root,'small',label));units.append(cell);});
+  box.append(units);body.append(box);
+ }
+ if(c.sourceType==='batch'){
+  const seat=verifiedSeat(stats,c.sourceId),box=make(root,'div','','mp-launch-seat');
+  box.append(make(root,'strong',seat.known?(seat.full?'Batch full':seat.remaining+' of '+seat.capacity+' seats available'):'Seat availability to be confirmed'));
+  if(seat.known){const meter=make(root,'progress');meter.max=seat.capacity;meter.value=Math.min(seat.filled,seat.capacity);meter.setAttribute('aria-label','Filled seats');box.append(meter);}
+  box.append(make(root,'small','Admission subject to confirmation.'));body.append(box);
+ }
+}
+export function campaignCard(root,c,config,{popup=false,stats=null}={}){
  const article=make(root,'article','','mp-launch-card'+(popup?' mp-launch-slide':''));
  article.append(media(root,c));
  const body=make(root,'div','','mp-launch-card-body');
- const meta=make(root,'div','','mp-launch-card-meta');meta.append(make(root,'span',text(c.category||'New service',65)),make(root,'span',stateLabel(c,config),'mp-launch-status'));
+ const meta=make(root,'div','','mp-launch-card-meta');meta.append(make(root,'span',text(c.category||'New service',65)),make(root,'span',stateLabel(c,config,stats),'mp-launch-status'));
  body.append(meta,make(root,popup?'h2':'h3',text(c.title,100)),make(root,'p',text(c.summary,300)));
  if(c.subjects||c.className)body.append(make(root,'div',[text(c.className,60),text(c.subjects,180)].filter(Boolean).join(' · '),'mp-launch-subjects'));
  if(c.fee)body.append(make(root,'strong',text(c.fee,80),'mp-launch-fee'));
- const actions=make(root,'div','','mp-launch-actions'),reg=registerControl(root,c,config);
+ automationView(root,c,stats,body);
+ const actions=make(root,'div','','mp-launch-actions'),reg=registerControl(root,c,config,stats);
  if(reg)actions.append(reg);
  actions.append(link(root,'View details',launchDetailHref(c.id),'mp-launch-secondary'));
  body.append(actions);article.append(body);return article;
 }
 export function mountPublicLaunches(root=document){
  const $=id=>root.getElementById(id),bar=$('mp-launch-bar'),featured=$('mp-launch-featured'),dialog=$('mp-launch-dialog');
- if(!bar||!featured||!dialog)return {update(){},setSignedIn(){},blocksLegacyPopup(){return false;},ready:()=>Promise.resolve()};
+ if(!bar||!featured||!dialog)return {update(){},setSignedIn(){},setBatchStats(){},blocksLegacyPopup(){return false;},ready:()=>Promise.resolve()};
  const alertText=$('mp-launch-alert-text'),alertLink=$('mp-launch-alert-link'),alertNext=$('mp-launch-alert-next'),noticeButton=$('mp-launch-notice-toggle'),noticeCount=$('mp-launch-notice-count'),noticePanel=$('mp-launch-notices'),grid=$('mp-launch-grid'),slide=$('mp-launch-slide'),dots=$('mp-launch-dots'),indicator=$('mp-launch-slide-count'),prev=$('mp-launch-prev'),next=$('mp-launch-next');
- let config=null,campaigns=[],popupItems=[],index=0,alertIndex=0,signedIn=true,authReady=false,seen=safeRead(storage('sessionStorage'),SEEN_KEY)==='1',timer=0,closeFocus=null,signature='',resolveReady;
+ let stats=null,config=null,campaigns=[],popupItems=[],index=0,alertIndex=0,signedIn=true,authReady=false,seen=safeRead(storage('sessionStorage'),SEEN_KEY)==='1',timer=0,closeFocus=null,signature='',resolveReady;
  let readKeys=new Set();
  try{readKeys=new Set(JSON.parse(safeRead(storage('localStorage'),READ_KEY)||'[]'));}catch{}
  const firstConfig=new Promise(resolve=>{resolveReady=resolve;});
@@ -109,7 +136,7 @@ export function mountPublicLaunches(root=document){
  }
  function drawSlide(){
   const c=popupItems[index];if(!c){closePopup(false);return;}
-  slide.replaceChildren(campaignCard(root,c,config,{popup:true}));
+  slide.replaceChildren(campaignCard(root,c,config,{popup:true,stats}));
   indicator.textContent=(index+1)+' / '+popupItems.length;prev.disabled=index===0;next.disabled=index>=popupItems.length-1;
   dots.replaceChildren(...popupItems.map((item,i)=>{const b=control(root,'',()=>{index=i;drawSlide();},'mp-launch-dot');b.setAttribute('aria-label','Show launch '+(i+1)+': '+text(item.title,100));b.setAttribute('aria-current',String(i===index));return b;}));
   $('mp-launch-carousel-nav').hidden=popupItems.length<=1;
@@ -132,14 +159,14 @@ export function mountPublicLaunches(root=document){
   const featuredItems=campaigns.filter(c=>c.featured===true);
   const signals=campaigns.some(c=>c.alert===true||c.notification===true);
   bar.hidden=!signals;featured.hidden=!featuredItems.length;drawAlert();drawNotices();
-  grid.replaceChildren(...featuredItems.map(c=>campaignCard(root,c,config)));
+  grid.replaceChildren(...featuredItems.map(c=>campaignCard(root,c,config,{stats})));
   if(!popupItems.length)closePopup(false);else if(!dialog.hidden)drawSlide();
   if(centralBlocksLegacy(campaigns,$('seats-popup')?.dataset.batchId))hideLegacy();
   schedulePopup();
  }
  function update(nextConfig){
   config=nextConfig;resolveReady?.();resolveReady=null;
-  const active=visibleLaunches(config),nextSignature=JSON.stringify(active.map(c=>[c,registrationState(c,config)]));
+  const active=visibleLaunches(config),nextSignature=JSON.stringify(active.map(c=>[c,registrationState(c,config,Date.now(),stats),verifiedSeat(stats,c.sourceId)]));
   const activeId=popupItems[index]?.id;campaigns=active;
   popupItems=campaigns.filter(c=>c.popup===true);index=Math.max(0,popupItems.findIndex(c=>c.id===activeId));
   if(signature!==nextSignature){signature=nextSignature;sync();}else schedulePopup();
@@ -157,9 +184,10 @@ export function mountPublicLaunches(root=document){
  setInterval(()=>{if(config&&!root.hidden&&isPublic())update(config);},15000);
  new MutationObserver(()=>sync()).observe(root.body,{attributes:true,attributeFilter:['class']});
  const login=$('login-modal');if(login)new MutationObserver(()=>{if(!login.classList.contains('show'))schedulePopup();}).observe(login,{attributes:true,attributeFilter:['class']});
- return {update,setSignedIn(value){signedIn=Boolean(value);authReady=true;sync();},ready,blocksLegacyPopup(batchId){return centralBlocksLegacy(campaigns,batchId);}};
+ setInterval(()=>{if(!root.hidden&&isPublic())updateCountdowns(root);},1000);
+ return {update,setBatchStats(value){stats=value;if(config)update(config);},setSignedIn(value){signedIn=Boolean(value);authReady=true;sync();},ready,blocksLegacyPopup(batchId){return centralBlocksLegacy(campaigns,batchId);}};
 }
-export function renderLaunchDetail(root,c,config){
+export function renderLaunchDetail(root,c,config,stats=null){
  const main=root.getElementById('mp-launch-detail');
  main.replaceChildren();
  if(!c){main.append(make(root,'h1','Launch not available'),make(root,'p','This service is not currently published. Explore the latest services on the homepage.'),link(root,'Back to homepage','index.html','mp-launch-primary'));return;}
@@ -168,7 +196,8 @@ export function renderLaunchDetail(root,c,config){
  body.append(make(root,'div',text(c.category,65),'mp-launch-status'),make(root,'h1',text(c.title,100)),make(root,'p',text(c.summary,300)));
  if(c.className||c.subjects)body.append(make(root,'p',[text(c.className,60),text(c.subjects,180)].filter(Boolean).join(' · '),'mp-launch-subjects'));
  if(c.fee)body.append(make(root,'strong',text(c.fee,80),'mp-launch-fee'));
- const cta=registerControl(root,c,config);if(cta)body.append(cta);
+ automationView(root,c,stats,body);
+ const cta=registerControl(root,c,config,stats);if(cta)body.append(cta);
  hero.append(body);main.append(hero);
  if(c.details){const details=make(root,'section','','mp-launch-detail-copy');details.append(make(root,'h2','About this service'),make(root,'p',text(c.details,2500)));main.append(details);}
  const video=https(c.videoUrl);if(video){const section=make(root,'section','','mp-launch-detail-copy');section.append(make(root,'h2','Service video'));const a=link(root,'Watch video',video,'mp-launch-secondary');a.target='_blank';a.rel='noopener noreferrer';section.append(a);main.append(section);}

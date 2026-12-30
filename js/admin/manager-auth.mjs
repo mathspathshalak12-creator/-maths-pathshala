@@ -26,7 +26,7 @@ onAuthStateChanged(auth,async user=>{
   }
   active=true;
   try {
-    const [{mount},snapshot,response]=await Promise.all([import('./manager.mjs?v=6'),getDocFromServer(ref),fetch('index.html',{cache:'no-store'})]);
+    const [{mount},snapshot,response]=await Promise.all([import('./manager.mjs?v=7'),getDocFromServer(ref),fetch('index.html',{cache:'no-store'})]);
     if(!response.ok) throw Error('Homepage could not load.');
     const stillOwner=()=>isOwner(auth.currentUser)&&auth.currentUser.uid===user.uid;
     if(!stillOwner())return;
@@ -48,7 +48,7 @@ onAuthStateChanged(auth,async user=>{
         const batches=known?batchResult.value.docs.map(d=>{const b=d.data();return {id:d.id,name:String(b.name||''),class:b.class||'',intro:b.intro||'',launchTitle:b.launchTitle||'',launchSubtitle:b.launchSubtitle||'',photoUrl:b.photoUrl||'',capacity:b.capacity,timing:b.timing||''};}).filter(b=>b.name):[];
         const raw=statsResult.status==='fulfilled'&&statsResult.value.exists()?statsResult.value.data():{};
         const stamp=raw.updatedAt?.toDate?.()?.toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})||'';
-        const stats=Array.isArray(raw.batchStats)?raw.batchStats:[];
+        const stats=raw.seatCountVerified===true&&Array.isArray(raw.batchStats)?raw.batchStats:[];
         return {known,batches,stats,stamp};
       });
     if(!stillOwner())return;
