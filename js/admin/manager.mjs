@@ -164,6 +164,7 @@ export async function mount(html,data,save) {
       const box=make('article');
       box.append(make('h3',name));
       schedule(box,item);
+      if(key==='admission')field(box,'Batch-specific short registration',item,'batchRegistration',{options:{short:'Enabled — basic details and multiple subjects',off:'Disabled'},fallback:'short'});
       field(box,'Public title',item,'title',{placeholder:name,max:90});
       if(key==='exam')field(box,'Public test URL · https://',item,'url');
       else{

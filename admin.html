@@ -4007,7 +4007,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
   const admissionFields = [
     ['studentName','Student'],['dob','Date of Birth'],['className','Class'],['serviceName','Programme name'],['serviceMode','Service'],['programme','Programme'],['school','School'],['city','City / Area'],
     ['parentName','Parent / Guardian'],['relationship','Relationship'],['parentPhone','Parent Mobile'],['whatsapp','WhatsApp'],['parentEmail','Email'],
-    ['preferredBatch','Preferred Batch'],['preferredTiming','Preferred Timing'],['homeSubjects','Home Tuition Subjects'],['homeArea','Home Tuition Area'],['homeDays','Home Tuition Days'],['homeTiming','Home Tuition Timing'],['homeRequirement','Home Tuition Requirement'],['goal','Academic Goal'],['previousResult','Previous Result'],
+    ['preferredBatch','Preferred Batch'],['subject','Selected Subjects'],['academicContext','Batch / academic reference'],['preferredTiming','Preferred Timing'],['homeSubjects','Home Tuition Subjects'],['homeArea','Home Tuition Area'],['homeDays','Home Tuition Days'],['homeTiming','Home Tuition Timing'],['homeRequirement','Home Tuition Requirement'],['goal','Academic Goal'],['previousResult','Previous Result'],
     ['previousCoaching','Previous Coaching'],['concern','Question / Answers'],['source','Form category'],['serviceId','Form reference']
   ];
   function admissionStatusOptions(current){
@@ -4049,7 +4049,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
       const reminder=followupState(a,today);
       const tags=[reminder==='overdue'?'Overdue':reminder==='today'?'Due today':reminder==='upcoming'?'Follow-up '+a.crm.followupDate:'',a.crm?.demoDate?'Demo '+a.crm.demoDate:'',a.crm?.linkedStudentId?'Profile linked':''].filter(Boolean);
       return `<div class="admission-item">
-        <div><strong>${escapeHtml(a.studentName||'Unnamed Student')}</strong><div class="admission-meta">${escapeHtml(id)} · Class ${escapeHtml(a.className||'—')} · ${escapeHtml(a.serviceName||a.programme||'Programme not selected')} · ${escapeHtml(a.parentPhone||'No phone')}<br>Submitted ${escapeHtml(created)}</div>${tags.map((tag,i)=>`<span class="crm-tag ${i===0&&['overdue','today'].includes(reminder)?reminder:''}">${escapeHtml(tag)}</span>`).join('')}</div>
+        <div><strong>${escapeHtml(a.studentName||'Unnamed Student')}</strong><div class="admission-meta">${escapeHtml(id)} · Class ${escapeHtml(a.className||'—')} · ${escapeHtml(a.serviceName||a.programme||'Programme not selected')} · ${escapeHtml(a.parentPhone||'No phone')}${String(a.academicContext||'').startsWith('Batch ID: ')?'<br>Batch: '+escapeHtml(a.preferredBatch||'—')+' · Subjects: '+escapeHtml(a.subject||'—'):''}<br>Submitted ${escapeHtml(created)}</div>${tags.map((tag,i)=>`<span class="crm-tag ${i===0&&['overdue','today'].includes(reminder)?reminder:''}">${escapeHtml(tag)}</span>`).join('')}</div>
         <div class="admission-actions"><select class="admission-status" data-status-id="${escapeHtml(a.id)}" ${crmArchived(a)?'disabled':''}>${admissionStatusOptions(a.status||'New')}</select><button type="button" class="btn btn-secondary btn-small admission-view" data-id="${escapeHtml(a.id)}">View</button>${crmArchived(a)?`<button type="button" class="btn btn-secondary btn-small admission-unarchive" data-id="${escapeHtml(a.id)}">Restore</button>`:`<button type="button" class="btn btn-secondary btn-small admission-archive" data-id="${escapeHtml(a.id)}">Archive</button>`}</div>
       </div>`;
     }).join('');
