@@ -5390,6 +5390,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       }else{ priceEl.textContent='Special launch admission'; offerEl.textContent='Limited launch offer · Contact us for details'; }
       const launchWa=`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(`Hi, I want details for the ${launch.name||'new batch'} batch (Class ${launch.class||''}).`)}`;
       document.getElementById('popup-wa').href=launchWa;
+      document.getElementById('popup-register').href=launch.id?'admission.html?service=offline&batch='+encodeURIComponent(String(launch.id)):'admission.html?service=offline';
       // Mark immediately before the delayed open, preventing duplicate async calls and reload repeats.
       markPopupShown('launch', launchSignature);
       setTimeout(()=>{
@@ -5538,7 +5539,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
             <span class="batch-card-off">${Number(b.offerPercent)}% off</span>
           </div>` : '<div class="batch-card-price-row"><span class="batch-card-meta" style="margin:0;">Fee discussed personally</span></div>'}
           <div class="batch-card-ctas">
-            <a class="batch-card-cta" href="https://wa.me/${WA_NUMBER}?text=${waMsg}" target="_blank" rel="noopener noreferrer">${launch ? 'Enroll now' : 'Enquire now'}</a>
+            <a class="batch-card-cta" href="${b.id?'admission.html?service=offline&amp;batch='+encodeURIComponent(String(b.id)):'admission.html?service=offline'}">Register now</a>
             <button class="batch-card-arrow" type="button" data-batch-toggle="${i}" aria-label="View details" aria-expanded="false">›</button>
           </div>
           <div class="batch-card-details" id="batch-detail-${i}">${
