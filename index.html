@@ -4136,7 +4136,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <script defer src="js/homepage-v3.js?v=4" data-public-release="true"></script>
 <link rel="stylesheet" href="css/performance-v3.css?v=1">
 <link rel="stylesheet" href="css/student-premium.css?v=2">
-<link rel="stylesheet" href="css/public-launches.css?v=1">
+<link rel="stylesheet" href="css/public-launches.css?v=2">
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -5297,7 +5297,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
   import {renderer,watchSite,settings} from "./js/website.mjs?v=5";
-  import {mountPublicLaunches} from "./js/public-launches.mjs?v=1";
+  import {mountPublicLaunches} from "./js/public-launches.mjs?v=2";
   import { renderMonthlyFeeStatus } from "./js/student/fee-status.mjs";
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -5328,7 +5328,13 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
     : null;
   const renderWebsite=renderer(document);
   const launchPromotions=mountPublicLaunches(document);
-  onAuthStateChanged(auth,user=>launchPromotions.setSignedIn(Boolean(user)));
+  let stopLaunchSeats=null;
+  onAuthStateChanged(auth,user=>{
+    launchPromotions.setSignedIn(Boolean(user));stopLaunchSeats?.();stopLaunchSeats=null;launchPromotions.setBatchStats(null);
+    if(!user)stopLaunchSeats=onSnapshot(doc(db,'stats','public'),{includeMetadataChanges:true},snap=>{
+      if(!auth.currentUser&&!snap.metadata?.fromCache&&!snap.metadata?.hasPendingWrites)launchPromotions.setBatchStats(snap.exists()?snap.data():{});
+    },()=>launchPromotions.setBatchStats(null));
+  });
   renderWebsite(settings());
   watchSite(doc(db,'siteSettings','services'),onSnapshot,(config,{serverVerified})=>{renderWebsite(config);if(serverVerified)launchPromotions.update(config);});
 
