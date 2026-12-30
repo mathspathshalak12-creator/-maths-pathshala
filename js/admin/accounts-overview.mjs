@@ -1,6 +1,6 @@
 // Admin-only presentation model. Never write private amounts into student records.
 import {billingStatus,isMonth} from '../student/billing.mjs?v=manual-month';
-import {ledgerTotals} from './fee-ledger.mjs?v=1';
+import {ledgerTotals,paymentDate,scheduledDueDate} from './fee-ledger.mjs?v=2';
 const money=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))&&Number(value)>=0?Number(value):null;
 const own=(obj,key)=>Object.hasOwn(obj||{},key);
 export const accountBatchKey=data=>JSON.stringify([String(data.class||'').trim(),String(data.batchName||'').trim()]);
@@ -16,7 +16,8 @@ export function buildAccountsMonth(students,finances,month,today){
   const planned=isMonth(plan.startMonth)&&month>=plan.startMonth?money(finance.amount):null;
   const recorded=money(monthRecord?.amount);
   let expected=recorded??planned;
-  let actualPaid=status==='Paid'&&monthRecord&&((monthRecord.status==='Paid')||(!own(finance.monthRecords,month)&&own(finance.payments,month)))?recorded:null;
+  const savedPaid=monthRecord&&((monthRecord.status==='Paid')||(!own(finance.monthRecords,month)&&own(finance.payments,month)));
+  let actualPaid=status==='Paid'&&savedPaid?recorded:null;
   const ledger=finance.ledgers?.[month]||null;
   const ledgerSummary=ledger?ledgerTotals(ledger):null;
   let balance=status==='Due'?expected:null;
@@ -33,10 +34,12 @@ export function buildAccountsMonth(students,finances,month,today){
   const paymentRecords=Object.entries(finance.payments||{}).filter(([key])=>!own(finance.monthRecords,key)&&!own(finance.ledgers,key)).map(([,item])=>item)
    .concat(Object.entries(finance.monthRecords||{}).filter(([key,item])=>!own(finance.ledgers,key)&&item?.status==='Paid').map(([,item])=>item));
   for(const item of [...paymentRecords,...history,...Object.values(finance.ledgers||{}).flatMap(l=>{ledgerTotals(l);return l.entries.map(e=>({...e,amount:e.amount/100}));})]){
-   const d=String(item?.isoDate||item?.date||''),amount=money(item?.amount);
-   if(d.startsWith(month+'-')&&amount!==null){metrics.cashCollected+=amount;metrics.cashRecords++;}
+   const d=paymentDate(item,today),amount=money(item?.amount);
+   if(d?.startsWith(month+'-')&&amount!==null){metrics.cashCollected+=amount;metrics.cashRecords++;}
   }
-  return {id,data,finance,plan,status,monthRecord,expected,actualPaid,balance,ledger,ledgerSummary,history,batchKey:accountBatchKey(data),batchLabel:accountBatchLabel(data)};
+  const paymentDates=ledger?ledger.entries.map(e=>paymentDate(e,today)).filter(Boolean).sort():status==='Paid'&&savedPaid?[paymentDate(monthRecord,today)].filter(Boolean):[];
+  const latestPaymentDate=paymentDates.at(-1)||null;
+  return {id,data,finance,plan,status,monthRecord,expected,actualPaid,balance,ledger,ledgerSummary,history,paymentDates,latestPaymentDate,dueDate:scheduledDueDate(plan,month),batchKey:accountBatchKey(data),batchLabel:accountBatchLabel(data)};
  });
  return {rows,metrics};
 }

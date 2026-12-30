@@ -7,7 +7,21 @@ export function paise(value){
  if(!Number.isSafeInteger(n)||n>1000000000)throw Error('Amount is out of range.');
  return n;
 }
-function validDate(date,today){return /^\d{4}-\d{2}-\d{2}$/.test(date||'')&&Number.isFinite(Date.parse(date+'T00:00:00Z'))&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date&&date<=today;}
+export function validDate(date,today='9999-12-31'){return /^\d{4}-\d{2}-\d{2}$/.test(date||'')&&Number.isFinite(Date.parse(date+'T00:00:00Z'))&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date&&date<=today;}
+// Prefer a verified ISO date, never assume the date a record was edited.
+export function paymentDate(record,today='9999-12-31'){
+ const dates=[record?.isoDate,record?.date].filter(d=>validDate(d,today));
+ // Conflicting stored dates should be reviewed, not arbitrarily counted as a payment.
+ return new Set(dates).size===1?dates[0]:null;
+}
+export function scheduledDueDate(plan,month){
+ if(!isMonth(month)||!isMonth(plan?.startMonth)||month<plan.startMonth||!Number.isInteger(plan.dueDay)||plan.dueDay<1||plan.dueDay>31)return null;
+ const [year,m]=month.split('-').map(Number);
+ return month+'-'+String(Math.min(plan.dueDay,new Date(Date.UTC(year,m,0)).getUTCDate())).padStart(2,'0');
+}
+export function displayDate(date){
+ return validDate(date)?new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z')):'Date not recorded';
+}
 export function ledgerTotals(ledger){
  if(!ledger||ledger.version!==1||!Number.isSafeInteger(ledger.charge)||ledger.charge<=0||!Number.isSafeInteger(ledger.discount)||ledger.discount<0||ledger.discount>ledger.charge||!Array.isArray(ledger.entries)||!Array.isArray(ledger.adjustments))throw Error('Invalid fee ledger. No changes made.');
  const ids=new Set();let paid=0;
@@ -28,7 +42,7 @@ function baseLedger(student,finance,month,today,charge){
  let entries=[];
  if(status==='Paid'||savedPaid){
   if(status!=='Paid'||!savedPaid)throw Error('Legacy Paid status and private record disagree. Correct the original month first.');
-  const amount=paise(record.amount),date=record.date||record.isoDate;
+  const amount=paise(record.amount),date=paymentDate(record,today);
   if(amount<=0||!validDate(date,today))throw Error('The previous payment amount or date is missing. Correct the original month first.');
   if(charge<amount)throw Error('Fee cannot be below the recorded previous payment.');
   entries=[{id:'legacy-'+month,amount,date,method:'Legacy',note:'Existing monthly payment preserved'}];

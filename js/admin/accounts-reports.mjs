@@ -1,11 +1,11 @@
 // Receipts and reports derive only from verified private records. No network sending.
 import {isMonth} from '../student/billing.mjs?v=manual-month';
-import {ledgerTotals,paise} from './fee-ledger.mjs?v=1';
+import {ledgerTotals,paise,validDate,paymentDate} from './fee-ledger.mjs?v=2';
+export {validDate};
 export const EXPENSE_CATEGORIES=['Rent','Utilities','Teaching material','Printing','Marketing','Staff','Maintenance','Other'];
 export const EXPENSE_MODES=['Cash','UPI','Bank transfer','Other'];
 export const expenseDocId=month=>{if(!isMonth(month))throw Error('Invalid accounting month.');return 'accounts-expenses-'+month;};
 const own=(o,k)=>Object.hasOwn(o||{},k);
-export const validDate=(date,today='9999-12-31')=>/^\d{4}-\d{2}-\d{2}$/.test(date||'')&&Number.isFinite(Date.parse(date+'T00:00:00Z'))&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date&&date<=today;
 const monthLabel=month=>new Intl.DateTimeFormat('en-IN',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T00:00:00Z'));
 const rupees=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n);
 function positive(value){try{const n=paise(value);return n>0?n:null;}catch{return null;}}
@@ -47,7 +47,7 @@ export function receiptEntries(row,month,today){
  if(ledger){ledgerTotals(ledger);return ledger.entries.filter(e=>validDate(e.date,today)).map(e=>({...e,source:e.id.startsWith('legacy-')?'monthly':'ledger'}));}
  const p=finance.monthRecords?.[month]||finance.payments?.[month];
  const paid=p&&(p.status==='Paid'||(!own(finance.monthRecords,month)&&own(finance.payments,month)));
- const amount=positive(p?.amount),date=p?.date||p?.isoDate;
+ const amount=positive(p?.amount),date=paymentDate(p,today);
  return row.status==='Paid'&&paid&&amount!==null&&validDate(date,today)?[{id:'legacy-'+month,source:'monthly',amount,date,method:'Not recorded'}]:[];
 }
 export async function receiptRef(studentId,month,entry){
@@ -88,5 +88,5 @@ export function csv(rows){
 export function monthlyReportRows(model,expenses,month){
  const m=model.metrics,s=statement(m,expenses);
  if(!s)throw Error('Expense data not verified.');
- return [['Maths Pathshala — monthly accounts',month],['Net fees expected (known amounts)',m.expected],['Billing-month received (known amounts)',m.paidAmount],['Billing-month outstanding (known amounts)',m.dueAmount],['Discounts',m.discounts||0],['Dated payments received',s.received],['Recorded expenses',s.spent],['Recorded cash-flow difference',s.net],['Note','Known dated payments only; not an audited profit statement. Missing values are excluded.'],[],['Student','Class / batch','Status','Net fee (INR)','Paid amount (INR)','Due balance (INR)'],...model.rows.map(r=>[r.data.name||'Unnamed',r.batchLabel,r.status,r.expected,r.actualPaid,r.balance]),[],['Expense date','Category','Description','Method','Amount (INR)','Status / correction'],...expenses.entries.map(e=>[e.date,e.category,e.description,e.method,e.amount/100,e.voided?'Voided: '+e.voided.reason:'Recorded'])];
+ return [['Maths Pathshala — monthly accounts',month],['Net fees expected (known amounts)',m.expected],['Billing-month received (known amounts)',m.paidAmount],['Billing-month outstanding (known amounts)',m.dueAmount],['Discounts',m.discounts||0],['Dated payments received',s.received],['Recorded expenses',s.spent],['Recorded cash-flow difference',s.net],['Note','Known dated payments only; not an audited profit statement. Missing values are excluded.'],[],['Student','Class / batch','Status','Net fee (INR)','Paid amount (INR)','Due balance (INR)','Scheduled due date','Latest payment received','Payment dates'],...model.rows.map(r=>[r.data.name||'Unnamed',r.batchLabel,r.status,r.expected,r.actualPaid,r.balance,r.dueDate,r.latestPaymentDate,r.paymentDates?.join('; ')||'']),[],['Expense date','Category','Description','Method','Amount (INR)','Status / correction'],...expenses.entries.map(e=>[e.date,e.category,e.description,e.method,e.amount/100,e.voided?'Voided: '+e.voided.reason:'Recorded'])];
 }

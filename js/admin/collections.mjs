@@ -1,10 +1,10 @@
 import { isMonth, todayInIndia } from '../student/billing.mjs?v=manual-month';
 
-import {buildAccountsMonth,filterAccounts,monthFeePatch} from './accounts-overview.mjs?v=2';
+import {buildAccountsMonth,filterAccounts,monthFeePatch} from './accounts-overview.mjs?v=3';
 
-import {ledgerPatch} from './fee-ledger.mjs?v=1';
+import {ledgerPatch,paymentDate,displayDate} from './fee-ledger.mjs?v=2';
 
-import {mountAccountsExtras,drawStudentExtras} from './accounts-extras.mjs?v=1';
+import {mountAccountsExtras,drawStudentExtras} from './accounts-extras.mjs?v=2';
 
 export function mountCollections({ db, api, refreshStudents, getStudents, canRead=()=>true }) {
   const { collection, doc, getDoc, getDocsFromServer, runTransaction, deleteField } = api;
@@ -150,6 +150,10 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
         const amountLabel=node('div','','acct-amount');
         amountLabel.append(node('small',r.ledger?'Net fee / balance':'Month amount'),node('strong',amountText(r.expected)));if(r.ledger)amountLabel.append(node('small','Remaining: '+amountText(r.balance)));
         const badge=node('span',status==='Not set'?'Not set / not yet due':status,'acct-status');badge.dataset.status=status;
+        const dateInfo=node('div','','acct-date-info');dateInfo.append(badge);
+        if(r.latestPaymentDate)dateInfo.append(node('small',(r.paymentDates.length>1?'Last received: ':'Received: ')+displayDate(r.latestPaymentDate)));
+        else if(status==='Paid')dateInfo.append(node('small',r.ledgerSummary?.net===0?'Settled by discount':'Payment date not recorded'));
+        if(r.dueDate&&status!=='Paid')dateInfo.append(node('small','Scheduled due: '+displayDate(r.dueDate)));
         const toggle=node('button','Manage fee','btn btn-secondary btn-small acct-edit');toggle.type='button';toggle.setAttribute('aria-expanded','false');
         const panel=node('div','','acct-editor');panel.hidden=true;
         toggle.addEventListener('click',()=>{
@@ -158,7 +162,7 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
           if(activeEditor){activeEditor.panel.hidden=true;activeEditor.toggle.setAttribute('aria-expanded','false');activeEditor.panel.replaceChildren();}
           activeEditor={panel,toggle};panel.hidden=false;toggle.setAttribute('aria-expanded','true');drawEditor(panel,r,month,today);
         });
-        main.append(name,amountLabel,badge,toggle);row.append(main,panel);return row;
+        main.append(name,amountLabel,dateInfo,toggle);row.append(main,panel);return row;
       });
       container.replaceChildren(...elements);
       if(!rows.length)container.textContent='No students match this view.';
@@ -199,7 +203,7 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
           (plan.startMonth && month >= plan.startMonth ? finance.amount : ''));
         recordAmount.min = '0.01';
         recordAmount.step = '0.01';
-        const date = input('date', 'Payment date', monthRecord?.date || today);
+        const date = input('date', 'Payment date', paymentDate(monthRecord,today)||(status==='Paid'?'':today));
         date.max = today;
         const statusSelect = document.createElement('select');
         statusSelect.setAttribute('aria-label','Month status');
@@ -212,7 +216,8 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
         statusSelect.value = ['Paid','Due'].includes(status)?status:'';
         const fields = document.createElement('div');
         fields.className = 'fee-card-fields';
-        const dateLabel = label('Date received',date);
+        const dateLabel = label('Actual payment received date',date);
+        const dateNote=node('p','Select the day the fee was actually received, not the billing month. If an older Paid record has no verified date, enter its real date before saving.','acct-note');
         function syncDate() {
           dateLabel.hidden = statusSelect.value !== 'Paid';
           dateLabel.style.display = dateLabel.hidden ? 'none' : '';
@@ -220,7 +225,7 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
         statusSelect.addEventListener('change',syncDate);
         syncDate();
         fields.append(label('Amount (₹)',recordAmount),label('Status',statusSelect),dateLabel);
-        editor.append(fields,button('Save Month',async () => {
+        editor.append(fields,dateNote,button('Save Month',async () => {
           const savedStatus = statusSelect.value;
           const enteredAmount = Number(recordAmount.value);
           const paidOn = date.value;
@@ -233,10 +238,10 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
         drawLedger(row,r,month,today);
         drawStudentExtras(row,r,month,today,canRead);
 
-        const historyItems = [...history.map(item => ({ label:item?.date || item?.isoDate, amount:item?.amount })),
+        const historyItems = [...history.map(item => ({ label:displayDate(paymentDate(item,today))+' · Unallocated legacy payment', amount:item?.amount })),
           ...Object.entries(finance.payments || {}).filter(([key]) => !Object.hasOwn(finance.monthRecords || {}, key)&&!Object.hasOwn(finance.ledgers||{},key))
-            .map(([key,item]) => ({ label:showMonth(key),amount:item.amount })),
-          ...Object.entries(finance.monthRecords || {}).filter(([key])=>!Object.hasOwn(finance.ledgers||{},key)).map(([key,item]) => ({ label:showMonth(key)+' · '+(item.status||'Unmarked'),amount:item.amount })),...Object.entries(finance.ledgers||{}).flatMap(([key,l])=>l.entries.map(e=>({label:showMonth(key)+' · '+e.date+' · '+e.method,amount:e.amount/100})))];
+            .map(([key,item]) => ({ label:showMonth(key)+' · Received: '+displayDate(paymentDate(item,today)),amount:item.amount })),
+          ...Object.entries(finance.monthRecords || {}).filter(([key])=>!Object.hasOwn(finance.ledgers||{},key)).map(([key,item]) => ({ label:showMonth(key)+' · '+(item.status||'Unmarked')+(item.status==='Paid'?' · Received: '+displayDate(paymentDate(item,today)):''),amount:item.amount })),...Object.entries(finance.ledgers||{}).flatMap(([key,l])=>l.entries.map(e=>({label:showMonth(key)+' · Received: '+displayDate(paymentDate(e,today))+' · '+e.method,amount:e.amount/100})))];
         const historyPanel = details('Previous records');
         if (historyItems.length) {
           const list = document.createElement('ul');
@@ -286,7 +291,7 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
       const note=input('text','Optional payment note','');note.maxLength=160;
       const payFields=node('div','','fee-card-fields');payFields.append(label('Amount received (₹)',amount),label('Date received',date),label('Method',method),label('Note / reference (optional)',note));
       const payId=crypto.randomUUID();
-      payment.append(payFields,button('Record payment',async()=>{
+      payment.append(payFields,node('p','Use the actual date the money was received. The fee is allocated to '+showMonth(month)+'.','acct-note'),button('Record payment',async()=>{
         const action={type:'payment',id:payId,amount:amount.value,date:date.value,method:method.value,note:note.value};
         ledgerPatch(r.data,r.finance,month,action,todayInIndia());
         if(!confirm('Record money actually received? '+rupees.format(Number(amount.value))))return false;
@@ -298,7 +303,7 @@ export function mountCollections({ db, api, refreshStudents, getStudents, canRea
     if(ledger){
       const log=details('Payment history ('+ledger.entries.length+')');log.open=true;
       const list=node('ul','','acct-ledger-log');
-      for(const e of [...ledger.entries].reverse())list.append(node('li',e.date+' · '+e.method+' · '+rupees.format(e.amount/100)+(e.note?' · '+e.note:'')));
+      for(const e of [...ledger.entries].reverse())list.append(node('li',displayDate(e.date)+' · '+e.method+' · '+rupees.format(e.amount/100)+(e.note?' · '+e.note:'')));
       log.append(ledger.entries.length?list:node('p','No payments recorded.'));panel.append(log);
       const audit=details('Fee adjustment history');
       const entries=node('ul','','acct-ledger-log');

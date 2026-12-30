@@ -35,8 +35,8 @@ test('Paid and Due save to the original status-only student schema and keep exis
 });
 test('dashboard preserves existing transaction entrypoint and checks server-authoritative private reads',()=>{
  const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
- assert.match(read('admin.html'),/collections.mjs\?v=accounts-final/);
- assert.match(read('admin.html'),/css\/accounts.css\?v=3/);
+ assert.match(read('admin.html'),/collections.mjs\?v=accounts-dates/);
+ assert.match(read('admin.html'),/css\/accounts.css\?v=4/);
  assert.match(read('js/admin/collections.mjs'),/getDocsFromServer\(collection\(db,'studentFinance'\)\)/);
  assert.match(read('js/admin/collections.mjs'),/transaction.update\(studentRef/);
  assert.match(read('js/admin/collections.mjs'),/amountsVisible=false/);
