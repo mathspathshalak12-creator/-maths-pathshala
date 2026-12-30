@@ -1,5 +1,6 @@
 import {areas,forms,fields,settings,renderer,validLink,https,available,movableAreas,normalizeOrder,section,destination} from '../website.mjs?v=3';
 import {MAX_CUSTOM_FORMS,MAX_CUSTOM_FIELDS,validateCustomForms,renderCustomFields} from '../form-builder.mjs?v=1';
+import {changedGroups,cmsSummary,previewWidth,fieldMatches,preparePublicPreview,drawPreviewModel} from './cms-visuals.mjs?v=1';
 const $=id=>document.getElementById(id);
 const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
 export async function mount(html,data,save) {
@@ -42,7 +43,16 @@ export async function mount(html,data,save) {
       else{if(!staleDraft)localStorage.removeItem(storageKey);draftStored=false;}
     }catch{draftStored=false;}
   }
+  function updateSummary(){
+    const liveState=cmsSummary(published),groups=changedGroups(published,draft);
+    $('cms-version').textContent='v'+version;
+    $('cms-draft-state').textContent=groups.length?groups.length+' changed areas':dirty?'Draft edited':'Up to date';
+    $('cms-services').textContent=liveState.services+' / '+liveState.serviceTotal;
+    $('cms-forms').textContent=liveState.forms+' / '+liveState.formTotal;
+    $('cms-change-list').textContent=groups.length?groups.join(' · '):'No pending changes';
+  }
   function state(text,error=false){
+    updateSummary();
     $('state').textContent=text;
     $('state').className=error?'error':'';
     $('publish').disabled=busy||!dirty;
@@ -68,6 +78,7 @@ export async function mount(html,data,save) {
       input.value=obj[key]??opts.fallback??'';
       input.maxLength=opts.max||600;
       if(opts.placeholder)input.placeholder=opts.placeholder;
+      if(opts.fallback!==undefined)input.dataset.cmsOriginal=opts.fallback;
       wrap.append(input);
     }
     input.oninput=()=>{
@@ -99,8 +110,20 @@ export async function mount(html,data,save) {
       seen.add(f.key);
       field(grid,f.label,f.link?draft.links:draft.text,f.key,{fallback:f.value,long:f.value.length>57,max:f.link?800:Math.max(300,f.value.length+150)});
     }
+    filterPageFields();
   }
-  $('area').onchange=page;
+  function filterPageFields(){
+    const query=$('cms-field-search').value;
+    const entries=[...$('page').querySelectorAll('#fields>label')];let shown=0;
+    for(const item of entries){
+      const input=item.querySelector('input,textarea,select');
+      const matches=fieldMatches(query,item.textContent,input?.value,input?.dataset.cmsOriginal);
+      item.hidden=!matches;if(matches)shown++;
+    }
+    $('cms-field-results').textContent=query.trim()?shown+' of '+entries.length+' fields match':'';
+  }
+  $('cms-field-search').oninput=filterPageFields;
+  $('area').onchange=()=>{$('cms-field-search').value='';page();};
   function list(type){
     const service=type==='items';
     const host=$(service?'programmes':'cards');
@@ -251,10 +274,14 @@ export async function mount(html,data,save) {
     if(Object.values(draft.links).some(x=>!validLink(x)))throw Error('Use https://, tel: or mailto: links.');
   }
   document.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{
-    document.querySelectorAll('[data-tab]').forEach(x=>{x.classList.toggle('active',x===btn);$(x.dataset.tab).hidden=x!==btn;});
+    document.querySelectorAll('[data-tab]').forEach(x=>{x.classList.toggle('active',x===btn);$(x.dataset.tab).hidden=x!==btn;if(x===btn)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});
     if(btn.dataset.tab==='pages')page();
   });
-  document.querySelector('[data-tab]').click();
+  const requested=new URLSearchParams(location.search);
+  const preferredTab=[...document.querySelectorAll('[data-tab]')].find(b=>b.dataset.tab===requested.get('tab'));
+  const preferredArea=[...$('area').options].find(o=>o.value===requested.get('area'));
+  if(preferredArea)$('area').value=preferredArea.value;
+  (preferredTab||document.querySelector('[data-tab]')).click();
   $('discard').onclick=()=>{draft=structuredClone(published);draw();changed();};
   $('load-local-version').onclick=()=>{
     const value=$('local-version').value;if(!value)return state('Choose a saved version first.',true);
@@ -262,28 +289,53 @@ export async function mount(html,data,save) {
     if(dirty&&!confirm('Replace the current unpublished draft with this previous version?'))return;
     draft=editSettings(entry.snapshot);draw();changed();
   };
-  $('restore').onclick=()=>{draft=editSettings(structuredClone(previous));draw();changed();};
-  const dialog=document.querySelector('dialog'),frame=dialog.querySelector('iframe');
-  $('close').onclick=()=>dialog.close();
-  $('preview').onclick=()=>{
-    try {validate();}catch(error){return state(error.message,true);}
-    frame.onload=()=>{
+  $('restore').onclick=()=>{if(dirty&&!confirm('Replace your unpublished draft with the previous published version?'))return;draft=editSettings(structuredClone(previous));draw();changed();};
+  const dialog=$('homepage-preview'),frame=dialog.querySelector('iframe');
+  const mode=$('cms-preview-mode'),size=$('cms-preview-size'),previewState=$('cms-preview-state');
+  let renderPreview=null,previewTarget='';
+  function resizePreview(){frame.style.width=previewWidth(size.value)+'px';}
+  function applyPreview(){
+    if(!renderPreview)return;
+    try{
+      renderPreview(mode.value==='published'?published:draft);
       const doc=frame.contentDocument;
-      renderer(doc)(draft);
-      doc.addEventListener('click',e=>e.preventDefault());
-      const target=document.querySelector('nav .active').dataset.tab;
-      if(target==='services'){doc.querySelector('.mp-service-ribbon').scrollIntoView();return;}
+      drawPreviewModel(doc);
+      doc.querySelectorAll('a,button,input,select,textarea').forEach(el=>{el.tabIndex=-1;});
+      previewState.textContent=mode.value==='published'?'Published v'+version:'Draft · not published';
+      const target=previewTarget;
+      if(target==='services'){doc.querySelector('.mp-service-ribbon')?.scrollIntoView();return;}
       const id=target==='pages'?$('area').value:target==='activities'?'site-extras':target==='order'?'how-it-works':'site-actions';
       const section=doc.getElementById(id)||doc.querySelector(({navigation:'header',ribbon:'.admission-ribbon',invitation:'.home-tuition-banner',footer:'footer'})[id]||'#hero');
       section?.scrollIntoView();
+    }catch(error){previewState.textContent='Preview unavailable. '+error.message;}
+  }
+  $('close').onclick=()=>dialog.close();
+  mode.onchange=applyPreview;
+  size.onchange=()=>{resizePreview();applyPreview();};
+  $('preview').onclick=()=>{
+    try{validate();}catch(error){return state(error.message,true);}
+    previewTarget=document.querySelector('nav .active').dataset.tab;
+    mode.value='draft';resizePreview();renderPreview=null;
+    previewState.textContent='Loading read-only preview…';
+    const previewTemplate=template.cloneNode(true);
+    preparePublicPreview(previewTemplate);
+    frame.onload=()=>{
+      if(!dialog.open)return;
+      try{
+        const doc=frame.contentDocument;
+        if(!doc?.querySelector('#hero-demo'))throw Error('Homepage template unavailable.');
+        doc.addEventListener('click',e=>e.preventDefault(),true);
+        doc.addEventListener('submit',e=>e.preventDefault(),true);
+        renderPreview=renderer(doc);applyPreview();
+      }catch(error){previewState.textContent='Preview unavailable. '+error.message;}
     };
-    frame.srcdoc='<!doctype html>'+template.documentElement.outerHTML;
     dialog.showModal();
+    frame.srcdoc='<!doctype html>'+previewTemplate.documentElement.outerHTML;
   };
   $('publish').onclick=async()=>{
     try {validate();}catch(error){return state(error.message,true);}
     const active=[...Object.keys(forms),...draft.customForms.map(f=>f.id)].filter(k=>available(draft,k)).map(k=>forms[k]||draft.customForms.find(f=>f.id===k)?.title);
-    if(!confirm('Publish to the public website?\nOpen now: '+(active.join(', ')||'No forms or test links')))return;
+    if(!confirm('Publish to the public website?\nChanged areas: '+(changedGroups(published,draft).join(', ')||'No changes')+'\nOpen now: '+(active.join(', ')||'No forms or test links')))return;
     busy=true;
     const body=document.querySelector('main');
     body.inert=true;state('Publishing…');
