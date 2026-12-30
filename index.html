@@ -4136,6 +4136,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <script defer src="js/homepage-v3.js?v=4" data-public-release="true"></script>
 <link rel="stylesheet" href="css/performance-v3.css?v=1">
 <link rel="stylesheet" href="css/student-premium.css?v=2">
+<link rel="stylesheet" href="css/public-launches.css?v=1">
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -4341,6 +4342,12 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <div aria-label="Admissions announcement" class="admission-ribbon"><div class="admission-ribbon-track"><span>🎓 ADMISSIONS OPEN 2026–27</span><b>•</b><span>Class 9–10 PCM</span><b>•</b><span>Class 11–12 Mathematics</span><b>•</b><span>Small Batches</span><b>•</b><span>Limited Batch Size</span><b>•</b><span>Enquire Now ↓</span><b>•</b><span aria-hidden="true">🎓 ADMISSIONS OPEN 2026–27</span><b aria-hidden="true">•</b><span aria-hidden="true">Class 9–10 PCM</span><b aria-hidden="true">•</b><span aria-hidden="true">Class 11–12 Mathematics</span><b aria-hidden="true">•</b><span aria-hidden="true">Small Batches</span><b aria-hidden="true">•</b><span aria-hidden="true">Limited Batch Size</span><b aria-hidden="true">•</b><span aria-hidden="true">Enquire Now ↓</span><b aria-hidden="true">•</b></div></div>
 <div id="main-site">
 <div id="site-actions" data-site-off></div>
+<div id="mp-launch-bar" hidden>
+  <div class="mp-launch-bar-inner">
+    <div id="mp-launch-alert" hidden><span class="mp-launch-alert-icon" aria-hidden="true">!</span><strong id="mp-launch-alert-text"></strong><a id="mp-launch-alert-link">View details</a><button id="mp-launch-alert-next" type="button" aria-label="Next announcement" hidden>Next ›</button></div>
+    <button type="button" id="mp-launch-notice-toggle" aria-label="Launch notifications" aria-expanded="false" aria-controls="mp-launch-notices" hidden><svg aria-hidden="true" viewBox="0 0 24 24" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10 20h4"/></svg><span class="mp-launch-notice-label">Notifications</span><span id="mp-launch-notice-count" hidden></span></button>
+  </div><div id="mp-launch-notices" hidden></div>
+</div>
 <section class="hero conversion-hero math-hero mp-premium-hero" id="hero">
   <div class="mp-hero-math-pattern" aria-hidden="true"><span>∫</span><span>π</span><span>∑</span><span>x²</span><span>√x</span><span>a²+b²=c²</span></div>
   <div class="hero-inner conversion-hero-inner mp-hero-layout">
@@ -4372,6 +4379,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       <div class="mp-hero-credential"><span>TEACHING EXPERIENCE</span><strong>Since 2022</strong><small>Former Subject Matter Expert · PW &amp; Vedantu</small></div>
     </div>
   </div>
+</section>
+<section id="mp-launch-featured" hidden aria-labelledby="mp-launch-heading">
+<div class="mp-launch-heading"><div><h2 id="mp-launch-heading">Latest launches</h2><p>Explore new batches, courses and services.</p></div></div><div id="mp-launch-grid"></div>
 </section>
 <div class="mp-service-ribbon" aria-label="Maths Pathshala learning options">
   <a href="#services"><span class="mp-service-icon">▣</span><span><strong>Offline Classes</strong><small>Classroom learning · Kalyanpur</small></span><b>›</b></a>
@@ -5118,6 +5128,12 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 </div>
 </div>
 </footer>
+<dialog id="mp-launch-dialog" hidden aria-label="Latest service launches">
+<div class="mp-launch-dialog-head"><strong>Discover new launches</strong><button id="mp-launch-close" type="button" aria-label="Close launch popup">×</button></div>
+<div id="mp-launch-slide"></div>
+<div id="mp-launch-carousel-nav"><button id="mp-launch-prev" type="button" aria-label="Previous launch">‹</button><div><div id="mp-launch-dots"></div><div id="mp-launch-slide-count" aria-live="polite"></div></div><button id="mp-launch-next" type="button" aria-label="Next launch">›</button></div>
+<button id="mp-launch-continue" type="button">Continue to website</button>
+</dialog>
 <div class="popup-overlay" id="seats-popup">
 <div class="popup-card launch-popup-card universal-site-popup">
 <button aria-label="Close" class="popup-close" id="popup-close">✕</button>
@@ -5280,7 +5296,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   import { mountSparkTests } from "./js/exams/spark-student.mjs?v=phase5-visual-1";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
-  import {renderer,watchSite,settings} from "./js/website.mjs?v=3";
+  import {renderer,watchSite,settings} from "./js/website.mjs?v=5";
+  import {mountPublicLaunches} from "./js/public-launches.mjs?v=1";
   import { renderMonthlyFeeStatus } from "./js/student/fee-status.mjs";
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -5310,8 +5327,10 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       } })
     : null;
   const renderWebsite=renderer(document);
+  const launchPromotions=mountPublicLaunches(document);
+  onAuthStateChanged(auth,user=>launchPromotions.setSignedIn(Boolean(user)));
   renderWebsite(settings());
-  watchSite(doc(db,'siteSettings','services'),onSnapshot,renderWebsite);
+  watchSite(doc(db,'siteSettings','services'),onSnapshot,(config,{serverVerified})=>{renderWebsite(config);if(serverVerified)launchPromotions.update(config);});
 
   // Keep student/admin authentication persistent on desktop browsers.
   // This prevents an accidental logout when the page is refreshed or the browser is reopened.
@@ -5375,7 +5394,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       const snap=await readPublicStats();
       const raw=snap.exists()?snap.data().batchStats:[];
       const batchStats=Array.isArray(raw)?raw.filter(b=>b&&typeof b==='object'):[];
-      const launch=batchStats.find(b=>b.launchActive);
+      await launchPromotions.ready();
+      const launch=batchStats.find(b=>b.launchActive&&!launchPromotions.blocksLegacyPopup(b.id));
+      if(launch)popup.dataset.batchId=String(launch.id||'');
       const launchSignature=[launch?.class||'',launch?.name||'',launch?.launchTitle||'',launch?.launchPrice||launch?.baseFee||''].join('|');
       if(!launch || popupAlreadyShown('launch', launchSignature)) return;
       popup.dataset.popupSignature = launchSignature;
@@ -5394,7 +5415,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       // Mark immediately before the delayed open, preventing duplicate async calls and reload repeats.
       markPopupShown('launch', launchSignature);
       setTimeout(()=>{
-        if(document.body.classList.contains('student-logged-in')||popup.hasAttribute('data-site-off'))return;
+        if(document.body.classList.contains('student-logged-in')||popup.hasAttribute('data-site-off')||launchPromotions.blocksLegacyPopup(launch.id))return;
         popup.classList.add('show');
         popup.setAttribute('aria-hidden','false');
       }, 1400);
