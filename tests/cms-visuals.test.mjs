@@ -38,7 +38,7 @@ test('CMS retains auth/session isolation, sandbox and version-checked transactio
  for(const id of ['cms-version','cms-draft-state','cms-services','cms-forms','cms-preview-mode','cms-preview-size','cms-field-search'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(manager,/const previewTemplate=template\.cloneNode\(true\)/);
  assert.match(manager,/renderPreview\(mode\.value==='published'\?published:draft\)/);
- assert.match(manager,/await save\(version,draft,published\)/);
+ assert.match(manager,/await save\(version,publicDraft,published\)/);
  assert.match(auth,/if\(\(current\.version\|\|0\)!==version\)/);
  assert.match(auth,/if\(!stillOwner\(\)\)throw Error/);
  assert.match(admin,/website-admin\.html\?tab=pages&amp;area=hero/);
