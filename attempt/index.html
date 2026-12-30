@@ -7,8 +7,9 @@
   <title>Test Workspace | Maths Pathshala</title>
   <link rel="stylesheet" href="../css/spark-tests.css?v=paper-review-1">
   <link rel="stylesheet" href="../css/attempt-page.css?v=mobile-workspace">
+  <link rel="stylesheet" href="../css/exam-v3.css?v=1">
 </head>
-<body>
+<body class="mp-exam-attempt">
   <header class="exam-top">
     <div class="exam-brand"><span aria-hidden="true">∑</span><div><strong>Maths Pathshala</strong><small>Test Workspace</small></div></div>
     <a href="../" id="exam-back">← Dashboard</a>
@@ -20,7 +21,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
     import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-    import { mountSparkTests } from '../js/exams/spark-student.mjs?v=phase6-results-1';
+    import { mountSparkTests } from '../js/exams/spark-student.mjs?v=phase5-visual-1';
     const app = initializeApp({
       apiKey:'AIzaSyB3fzWzwiTxHJi1M3OQI3hgZJpi6lq-eww',
       authDomain:'maths-pathshala.firebaseapp.com',
