@@ -1,20 +1,22 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Service Details | Maths Pathshala</title><link rel="stylesheet" href="css/public-launches.css?v=1"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Service Details | Maths Pathshala</title><link rel="stylesheet" href="css/public-launches.css?v=2"></head>
 <body class="mp-launch-detail-page">
 <header class="mp-launch-detail-top"><strong>Maths Pathshala</strong><a href="index.html">← All services</a></header>
 <main id="mp-launch-detail" aria-live="polite"><p>Checking service availability…</p></main>
 <script type="module">
 import {publicSettings} from './js/website.mjs?v=5';
-import {visibleLaunches,renderLaunchDetail,registrationState} from './js/public-launches.mjs?v=1';
+import {visibleLaunches,renderLaunchDetail,registrationState,updateCountdowns} from './js/public-launches.mjs?v=2';
+import {publicBatchStats,verifiedSeat} from './js/launch-automation.mjs?v=1';
 const id=new URLSearchParams(location.search).get('id');
-let config,last='';
-function apply(){if(!config)return;const c=visibleLaunches(config).find(x=>x.id===id),signature=JSON.stringify([c,c?registrationState(c,config):null]);if(signature===last)return;last=signature;renderLaunchDetail(document,c,config);if(c)document.title=c.title+' | Maths Pathshala';}
+let config,stats=null,last='';
+function apply(){if(!config)return;const c=visibleLaunches(config).find(x=>x.id===id),signature=JSON.stringify([c,c?registrationState(c,config,Date.now(),stats):null,c?verifiedSeat(stats,c.sourceId):null]);if(signature===last)return;last=signature;renderLaunchDetail(document,c,config,stats);if(c)document.title=c.title+' | Maths Pathshala';}
 async function refresh(){
- try{config=await publicSettings();apply();}
+ try{[config,stats]=await Promise.all([publicSettings(),publicBatchStats().catch(()=>null)]);apply();}
  catch{last='';config=null;const main=document.getElementById('mp-launch-detail');main.replaceChildren();const p=document.createElement('p');p.textContent='Unable to verify this service. Refresh or return to the homepage.';main.append(p);}
 }
 void refresh();
+setInterval(()=>{if(!document.hidden)updateCountdowns(document);},1000);
 setInterval(()=>{if(!document.hidden)apply();},15000);
 setInterval(()=>{if(!document.hidden)void refresh();},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
