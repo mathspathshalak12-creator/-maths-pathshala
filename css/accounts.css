@@ -1,0 +1,49 @@
+/* Private monthly account workspace. Scoped to avoid changing the student portal. */
+#collections-section{--acct-ink:#172f51;--acct-muted:#52657c;--acct-border:#dae4ef;color:var(--acct-ink)}
+#collections-section .acct-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#collections-section .acct-heading h2{font-size:clamp(22px,3vw,29px);margin:0 0 5px;color:var(--acct-ink)}
+#collections-section .acct-heading p{font-size:13px;color:var(--acct-muted);margin:0}
+#collections-section .acct-heading-actions{display:flex;gap:8px;flex-wrap:wrap}
+#collections-section .acct-heading-actions button{margin:0}
+#collections-section .acct-month{display:flex;align-items:center;gap:10px;margin:18px 0;font-weight:700}
+#collections-section .acct-month input{max-width:190px}
+#collections-section .acct-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#collections-section .acct-metric{border:1px solid var(--acct-border);border-radius:13px;padding:14px;min-width:0;background:#eff5fc;color:#234c7d}
+#collections-section .acct-metric[data-tone=good]{background:#e7f5ec;color:#17613d;border-color:#c6e9d5}
+#collections-section .acct-metric[data-tone=due]{background:#fceeea;color:#963e2f;border-color:#efd2cb}
+#collections-section .acct-metric[data-tone=neutral]{background:#f3f4f7;color:#43526a}
+#collections-section .acct-metric span{display:block;font-size:12px;font-weight:700}
+#collections-section .acct-metric strong{display:block;font-size:clamp(19px,2.7vw,28px);line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#collections-section .acct-metric small{font-size:11px;line-height:1.4;display:block}
+#collections-section .acct-progress{margin:15px 0 6px}
+#collections-section .acct-progress progress{width:100%;height:10px;accent-color:#24724d;display:block;margin:7px 0}
+#collections-section .acct-progress p,#collections-section .acct-note{font-size:12px;color:var(--acct-muted);margin:6px 0}
+#collections-section .acct-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:23px 0 10px}
+#collections-section .acct-list-heading h3{font-size:17px;color:var(--acct-ink);margin:0}
+#collections-section #collections-count{font-size:12px;color:var(--acct-muted)}
+#collections-section .acct-filters{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
+#collections-section .acct-filters label{display:grid;gap:4px;font-size:12px;font-weight:650;min-width:0}
+#collections-section .acct-filters input,#collections-section .acct-filters select{width:100%;min-width:0}
+#collections-section .acct-list-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+#collections-section .acct-list-toolbar label{display:flex;align-items:center;gap:7px;font-size:13px}
+#collections-section .acct-list-toolbar input{width:auto}
+#collections-section #collections-rows{gap:8px}
+#collections-section .collections-row{padding:0;background:#fff;border:1px solid var(--acct-border);border-radius:12px;display:block;overflow:hidden}
+#collections-section .acct-row-main{padding:12px 14px;display:grid;grid-template-columns:minmax(0,2fr) minmax(100px,1fr) minmax(85px,1fr) auto;align-items:center;gap:10px}
+#collections-section .acct-name strong{font-size:14px;color:var(--acct-ink);display:block;overflow-wrap:anywhere}
+#collections-section .acct-name small,#collections-section .acct-amount small{display:block;font-size:11px;color:var(--acct-muted);overflow-wrap:anywhere}
+#collections-section .acct-amount strong{font-size:14px;overflow-wrap:anywhere}
+#collections-section .acct-status{display:inline-flex;justify-content:center;width:fit-content;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:750;background:#edf1f6;color:#43526a}
+#collections-section .acct-status[data-status=Paid]{background:#e5f5ea;color:#18633b}
+#collections-section .acct-status[data-status=Due]{background:#fce8e5;color:#9a3024}
+#collections-section .acct-edit{margin:0!important;min-height:38px;white-space:nowrap}
+#collections-section .acct-editor{padding:12px 14px;background:#f7f9fc;border-top:1px solid var(--acct-border)}
+#collections-section .acct-editor[hidden]{display:none!important}
+#collections-section .acct-editor details{border:1px solid var(--acct-border);border-radius:10px;background:#fff;padding:10px;margin:7px 0}
+#collections-section .acct-editor summary{font-weight:700;font-size:13px;color:#264a77}
+#collections-section .acct-editor .fee-card-fields{padding:10px 0 2px}
+#collections-section .acct-maintenance{border-top:1px solid var(--acct-border);margin-top:24px;padding:12px 0}
+#collections-section .acct-maintenance summary{font-size:12px;color:var(--acct-muted);cursor:pointer}
+#collections-section #collections-message{font-size:13px;font-weight:650;color:#334b65;overflow-wrap:anywhere}
+@media(max-width:850px){#collections-section .acct-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#collections-section .acct-filters{grid-template-columns:1fr 1fr}#collections-section .acct-filters label:first-child{grid-column:1/-1}#collections-section .acct-row-main{grid-template-columns:minmax(0,1fr) auto;gap:7px}#collections-section .acct-name{grid-column:1/-1}#collections-section .acct-edit{grid-column:1/-1;width:100%}#collections-section .acct-metric{padding:11px}#collections-section .acct-month{align-items:flex-start;flex-direction:column;gap:5px}}

@@ -480,6 +480,7 @@
 </style>
 
 <link rel="stylesheet" href="css/admin-update.css?v=monthly-att-1">
+<link rel="stylesheet" href="css/accounts.css?v=1">
 <link rel="stylesheet" href="css/admin-workspace.css?v=2">
 <link rel="stylesheet" href="css/admin-v3.css?v=1">
 <style id="mp-admin-cleanup">
@@ -554,19 +555,23 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     <section class="card" id="academic-resources" data-mp-label="Learning resources"><h2>Learning Resources</h2><p>Publish chapter notes for the public library or assign material to enrolled students.</p><div class="mp-action-grid"><a href="notes-admin.html" target="_blank" rel="noopener"><strong>Chapter Notes Studio ↗</strong><span>Public chapter library</span></a><a href="#notes-management-section" data-admin-route><strong>Assign batch notes</strong><span>Student portal resources</span></a><a href="#homework-section" data-admin-route><strong>Homework manager</strong><span>Post and edit assignments</span></a></div></section>
     <section class="card" id="exam-centre" data-mp-label="Examination centre"><h2>Examination Centre</h2><p>The existing test application remains separate. Open it to create papers, manage tests, review marks and publish results.</p><div class="mp-action-grid"><a href="test-panel/" target="_blank" rel="noopener"><strong>Test Panel</strong><span>Test Studio, scheduling, evaluation and results</span></a><a href="test-panel/?view=parent-results" target="_blank" rel="noopener"><strong>Parent result messages</strong><span>Review published results before sending</span></a><a href="#student-directory" data-admin-route><strong>Student reports</strong><span>Historical marks and report cards</span></a></div></section>
     <section class="card" id="system-management" data-mp-label="System overview"><h2>System Management</h2><p>Existing Firebase login and private records are unchanged. Configure report branding below. Advanced permissions, backups and audit logs are planned separately.</p><div class="mp-action-grid"><a href="#branding-section" data-admin-route><strong>Report card signature</strong><span>Existing branding and signature settings</span></a><a href="https://github.com/mathspathshalak12-creator/-maths-pathshala" target="_blank" rel="noopener"><strong>Source repository ↗</strong><span>Review code changes and deployment history</span></a><a href="index.html" target="_blank" rel="noopener"><strong>Public website ↗</strong><span>Open student-facing website</span></a></div></section>
-    <section class="card" id="collections-section">
-      <h2>Monthly Fees</h2>
-      <p>Choose a month, find the student and open Set or edit this month. Enter the amount and mark Paid or Unpaid / Due.</p>
-      <label for="collections-month">Billing month</label>
-      <input type="month" id="collections-month">
-      <label for="collections-search">Find a student</label>
-      <input type="search" id="collections-search" placeholder="Name, email or batch">
-      <label><input type="checkbox" id="collections-due-only"> Show only students whose fee is due</label>
-      <p id="collections-totals"></p>
+    <section class="card accounts-workspace" id="collections-section">
+      <div class="acct-heading"><div><h2>Monthly Accounts</h2><p>Manage fee status, monthly billing and payment history. Amounts are private to the admin.</p></div><div class="acct-heading-actions"><button type="button" class="btn btn-secondary btn-small" id="collections-amounts" aria-pressed="false">Show amounts</button><button type="button" class="btn btn-secondary btn-small" id="collections-refresh">Refresh records</button></div></div>
+      <label class="acct-month" for="collections-month">Billing month <input type="month" id="collections-month"></label>
+      <div id="collections-metrics" class="acct-metrics" aria-label="Selected month overview"></div>
+      <div id="collections-progress" class="acct-progress"></div>
+      <div id="collections-totals" class="acct-note" role="status">Waiting for verified fee records.</div>
+      <div class="acct-list-heading"><h3>Student fee register</h3><span id="collections-count"></span></div>
+      <div class="acct-filters">
+        <label for="collections-search">Search student<input type="search" id="collections-search" placeholder="Name, email or batch"></label>
+        <label for="collections-batch">Class &amp; batch<select id="collections-batch"><option value="">All batches</option></select></label>
+        <label for="collections-status">Status<select id="collections-status"><option value="">All statuses</option><option value="Due">Due</option><option value="Paid">Paid</option><option value="Not set">Not set / not yet due</option></select></label>
+      </div>
+      <div class="acct-list-toolbar"><label><input type="checkbox" id="collections-due-only"> Show due only</label><button type="button" class="btn btn-secondary btn-small" id="collections-clear">Clear filters</button></div>
+      <p id="collections-message" role="status" aria-live="polite"></p>
       <div id="collections-rows"></div>
-      <p id="collections-message" role="status"></p>
-      <details><summary>Move existing payment history to private records</summary>
-        <p>This keeps past amounts in the admin records and removes them from the student document.</p>
+      <details class="acct-maintenance"><summary>Advanced: legacy payment migration</summary>
+        <p>Move existing payment history to private records. Use only if legacy records remain in student documents.</p>
         <button type="button" class="btn btn-secondary" id="collections-migrate">Move legacy payment history</button>
       </details>
     </section>
@@ -1232,7 +1237,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
   import { attendanceStats, formatPercent, mountMonthlyAttendance } from "./js/admin/monthly-attendance.mjs?v=2";
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-  import { mountCollections } from "./js/admin/collections.mjs?v=manual-month";
+  import { mountCollections } from "./js/admin/collections.mjs?v=accounts-1";
 
   import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
   import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -1391,13 +1396,15 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     signOut(auth);
   });
 
-  const adminApi = { collection, doc, getDoc, getDocs, runTransaction, deleteField };
+  const adminApi = { collection, doc, getDoc, getDocs, getDocsFromServer, runTransaction, deleteField };
   const refreshCollections = mountCollections({
     db, api: adminApi, refreshStudents: loadStudentList, getStudents: () => allStudentsCache,
+    canRead:()=>academicLoadOK&&String(auth.currentUser?.email||'').trim().toLowerCase()===ADMIN_EMAIL,
   });
 
 
   onAuthStateChanged(auth, async (user) => {
+    refreshCollections.reset();
     adminAnalytics.clear();
     admissionLoadSequence++;admissionsCache=[];admissionCampaigns=[];admissionsLoaded=false;admissionsLoading=false;
     academicLoadOK=false;batchesLoadOK=false;
@@ -1837,7 +1844,7 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
       if(!isCurrent())return;
       recordCount.textContent='Student count not verified — retry server load.';
       adminAnalytics.fail(analyticsToken);
-      academicLoadOK=false;refreshSyllabusGroups();
+      academicLoadOK=false;refreshCollections.reset();refreshSyllabusGroups();
       console.error('Student list load error:', err);
       const code = String(err?.code || 'unknown');
       const detail = code === 'permission-denied'
