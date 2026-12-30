@@ -1,0 +1,17 @@
+/* Phase 7: visible by default; routing and CMS visibility remain authoritative. */
+#main-site .reveal,#student-dashboard .reveal{opacity:1!important;transform:none!important}
+html body.student-logged-in #student-dashboard .mp-portal-inactive{display:none!important}
+#admin-screen.mp-admin-v2 .admin-main,#student-dashboard .student-panel,#main-site .batch-card{min-width:0}
+#student-dashboard .dash-email,#student-dashboard .student-panel h2,#admin-screen .batch-item-name,#main-site .batch-card-name{overflow-wrap:anywhere}
+@media(max-width:760px){
+  #admin-screen.mp-admin-v2 .mp-command-intro{flex-wrap:wrap}
+  #admin-screen.mp-admin-v2 .mp-department-tabs{max-width:100%}
+  #student-dashboard .student-brand-lockup{min-width:0}
+  #student-dashboard .mp-att-grid{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+  #student-dashboard .student-panel-head{flex-wrap:wrap}
+}
+@media(max-width:380px){
+  body.student-logged-in #student-dashboard .student-lms-topbar{flex-wrap:wrap!important;gap:8px!important}
+  body.student-logged-in #student-dashboard .mp-dash-mobile-nav button small{white-space:normal!important;overflow-wrap:anywhere;line-height:1.15}
+  body.student-logged-in #student-dashboard .student-kpi{min-width:0;overflow-wrap:anywhere}
+}
