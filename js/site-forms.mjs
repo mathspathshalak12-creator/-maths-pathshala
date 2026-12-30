@@ -1,11 +1,12 @@
 import {settings,forms,available,live,publicSettings,customForm} from './website.mjs?v=3';
 import {customFormId,customFormSignature,collectCustomAnswers,renderCustomFields} from './form-builder.mjs?v=1';
+import {campaignFormAllowed} from './launch-automation.mjs?v=1';
 import {setupProgrammeOptions} from './services.mjs';
 
 export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection,serverTimestamp,syncMode}) {
   const $=id=>document.getElementById(id);
   const params=new URLSearchParams(location.search);
-  const requested=params.get('form');
+  const requested=params.get('form'),launchId=params.get('launch');
   const key=requested===null||requested==='admission'?'admission':(['test','query'].includes(requested)||customFormId(requested)?requested:'invalid');
   const custom=customFormId(key);
   const standard=key==='admission';
@@ -19,7 +20,7 @@ export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection
   let config,finished=false,signature='',questionSignature='';
   function render(){
     if(finished || !config || $('success-card').style.display==='block') return;
-    const open=available(config,key);
+    const open=available(config,key)&&campaignFormAllowed(config,launchId,key);
     const form=(custom?customForm(config,key):config.forms[key])||{};
     const title=form.title||forms[key]||'Registration form';
     top.textContent=open?title+' · Open':title+' · Closed';
@@ -58,7 +59,7 @@ export function mountForms({db,doc,onSnapshot,getDocFromServer,addDoc,collection
     const snap=await getDocFromServer(ref);
     config=settings(snap.exists()?snap.data():{});
     render();
-    if(finished || !available(config,key) || (standard && !config.items.some(s=>s.id===id && live(s))))
+    if(finished || !available(config,key) || !campaignFormAllowed(config,launchId,key) || (standard && !config.items.some(s=>s.id===id && live(s))))
       throw Error('This form or programme is closed.');
   }
   $('question').required=key==='query';
