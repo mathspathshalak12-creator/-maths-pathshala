@@ -47,3 +47,11 @@
 #collections-section #collections-message{font-size:13px;font-weight:650;color:#334b65;overflow-wrap:anywhere}
 @media(max-width:850px){#collections-section .acct-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#collections-section .acct-filters{grid-template-columns:1fr 1fr}#collections-section .acct-filters label:first-child{grid-column:1/-1}#collections-section .acct-row-main{grid-template-columns:minmax(0,1fr) auto;gap:7px}#collections-section .acct-name{grid-column:1/-1}#collections-section .acct-edit{grid-column:1/-1;width:100%}#collections-section .acct-metric{padding:11px}#collections-section .acct-month{align-items:flex-start;flex-direction:column;gap:5px}}
+#collections-section .acct-metrics{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#collections-section .acct-status[data-status=Partial]{background:#fff0c9;color:#795006}
+#collections-section .acct-ledger-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:12px 0}
+#collections-section .acct-ledger-summary div{padding:10px;background:#eef3f9;border-radius:8px;min-width:0}
+#collections-section .acct-ledger-summary small,#collections-section .acct-ledger-summary strong{display:block;overflow-wrap:anywhere}
+#collections-section .acct-ledger-summary small{font-size:11px;color:#52657c}
+#collections-section .acct-ledger-log{padding-left:20px;font-size:12px;overflow-wrap:anywhere;line-height:1.6}
+@media(max-width:600px){#collections-section .acct-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
