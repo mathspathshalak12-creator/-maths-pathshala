@@ -476,10 +476,8 @@
 <link rel="stylesheet" href="css/admin-workspace.css?v=2">
 <link rel="stylesheet" href="css/admin-v3.css?v=1">
 <style id="mp-admin-cleanup">
-body:not(.mp-admin-show-extras) #academic-syllabus-admin,
 body:not(.mp-admin-show-extras) #batch-insights-card,
-body:not(.mp-admin-show-extras) #branding-section,
-body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{display:none!important}
+body:not(.mp-admin-show-extras) #branding-section{display:none!important}
 #mp-admin-extras{width:auto;white-space:nowrap;margin:0}
 </style>
 <script defer src="js/design-preview.js?v=1" data-surface="admin"></script>
@@ -544,7 +542,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
         <div class="mpa-filters"><label>Month<input type="month" id="mp-analytics-month"></label><label>Class<select id="mp-analytics-class"></select></label><label>Batch<select id="mp-analytics-batch"></select></label></div>
         <p id="mp-analytics-status" role="status">Sign in to view private analytics.</p><div id="mp-analytics-content"></div>
       </section>
-      <section class="card mp-quick-actions"><h2>Quick actions</h2><div class="mp-action-grid"><a href="#attendance-calendar-section" data-admin-route><strong>Mark attendance</strong><span>Daily calendar and monthly reports</span></a><a href="#student-profile-editor" data-admin-route><strong>Manage student profile</strong><span>Student records and reports</span></a><a href="#admissions-section" data-admin-route><strong>Review enquiries</strong><span>New requests and follow-ups</span></a><a href="#exam-centre" data-admin-route><strong>Open examination centre</strong><span>Test creation and results</span></a><a href="#homework-section" data-admin-route><strong>Post homework</strong><span>Class and batch assignments</span></a><a href="#students-section" data-admin-route><strong>Post a notice</strong><span>Student communication</span></a><a href="website-admin.html" target="_blank" rel="noopener"><strong>Edit website ↗</strong><span>Services, content and forms</span></a><a href="notes-admin.html" target="_blank" rel="noopener"><strong>Publish chapter notes ↗</strong><span>Resource studio</span></a></div></section>
+      <section class="card mp-quick-actions"><h2>Quick actions</h2><div class="mp-action-grid"><a href="#attendance-calendar-section" data-admin-route><strong>Mark attendance</strong><span>Daily calendar and monthly reports</span></a><a href="#student-profile-editor" data-admin-route><strong>Manage student profile</strong><span>Student records and reports</span></a><a href="#admissions-section" data-admin-route><strong>Review enquiries</strong><span>New requests and follow-ups</span></a><a href="#exam-centre" data-admin-route><strong>Open examination centre</strong><span>Test creation and results</span></a><a href="#batches-section" data-admin-route><strong>Batches &amp; visitor popup</strong><span>View batches, edit launch and turn popup on/off</span></a><a href="#academic-syllabus-admin" data-admin-route><strong>Publish batch syllabus</strong><span>Manage chapter progress for enrolled students</span></a><a href="#homework-section" data-admin-route><strong>Post homework</strong><span>Class and batch assignments</span></a><a href="#students-section" data-admin-route><strong>Post a notice</strong><span>Student communication</span></a><a href="website-admin.html" target="_blank" rel="noopener"><strong>Edit website ↗</strong><span>Services, content and forms</span></a><a href="notes-admin.html" target="_blank" rel="noopener"><strong>Publish chapter notes ↗</strong><span>Resource studio</span></a></div></section>
     </section>
     <section class="card" id="academic-resources" data-mp-label="Learning resources"><h2>Learning Resources</h2><p>Publish chapter notes for the public library or assign material to enrolled students.</p><div class="mp-action-grid"><a href="notes-admin.html" target="_blank" rel="noopener"><strong>Chapter Notes Studio ↗</strong><span>Public chapter library</span></a><a href="#notes-management-section" data-admin-route><strong>Assign batch notes</strong><span>Student portal resources</span></a><a href="#homework-section" data-admin-route><strong>Homework manager</strong><span>Post and edit assignments</span></a></div></section>
     <section class="card" id="exam-centre" data-mp-label="Examination centre"><h2>Examination Centre</h2><p>The existing test application remains separate. Open it to create papers, manage tests, review marks and publish results.</p><div class="mp-action-grid"><a href="test-panel/" target="_blank" rel="noopener"><strong>Test Panel</strong><span>Test Studio, scheduling, evaluation and results</span></a><a href="test-panel/?view=parent-results" target="_blank" rel="noopener"><strong>Parent result messages</strong><span>Review published results before sending</span></a><a href="#student-directory" data-admin-route><strong>Student reports</strong><span>Historical marks and report cards</span></a></div></section>
@@ -680,9 +678,10 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       <div id="yt-admin-list" class="yt-admin-preview"></div>
     </div>
 
-    <div class="card" id="batches-section">
-      <h2>Manage Batches</h2>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Create named batches per class (e.g. "Rankers" for Class 9). Students get enrolled into these.</p>
+    <div class="card" id="batches-section" data-mp-label="Batches &amp; visitor popup">
+      <h2>Manage Batches &amp; Visitor Popup</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">All configured batches are listed below. To manage the public launch popup, edit the batch, choose Launch popup ON/OFF, then save. If multiple batches are enabled, turn off each unwanted popup.</p>
+      <div class="mp-action-grid" style="margin-bottom:14px;"><a href="#academic-syllabus-admin" data-admin-route><strong>Publish syllabus</strong><span>Choose batch and update chapter progress</span></a></div>
       <div id="batch-edit-banner" style="display:none;align-items:center;justify-content:space-between;gap:10px;background:#FDF0DA;color:#9b6512;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;font-weight:600;">
         <span>Editing batch: <span id="batch-edit-name"></span></span>
         <button type="button" id="cancel-batch-edit-btn" class="btn btn-secondary btn-small">Cancel edit</button>
@@ -712,8 +711,8 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       <div class="row2" style="margin-top:14px;">
         <input type="text" id="batch-launch-subtitle-input" placeholder="Launch subtitle, e.g. Complete syllabus in one focused batch">
         <select id="batch-launch-active-input">
-          <option value="yes">Launch popup: ON</option>
-          <option value="no">Launch popup: OFF</option>
+          <option value="yes">Visitor launch popup: ON</option>
+          <option value="no">Visitor launch popup: OFF</option>
         </select>
       </div>
       <div style="margin-top:14px;">
@@ -1627,9 +1626,10 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   const currentBatchStudents=()=>allStudentsCache.filter(s=>activeStudent(s.data)&&s.data.batchName&&syllabusGroup(s.data)===syllabusBatch.value);
   function academicMetrics(el,items){el.innerHTML=items.map(([label,value])=>'<div>'+escapeHtml(label)+'<strong>'+escapeHtml(value)+'</strong></div>').join('');}
   function refreshSyllabusGroups(){
-    const prior=syllabusBatch.value, groups=new Map();
-    for(const s of allStudentsCache){if(activeStudent(s.data)&&s.data.batchName)groups.set(syllabusGroup(s.data),'Class '+s.data.class+' · '+s.data.batchName);}
-    syllabusBatch.replaceChildren(new Option('Choose batch',''),...[...groups].sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true})).map(([id,label])=>new Option(label,id)));
+    const prior=syllabusBatch.value, groups=new Map(), counts=new Map();
+    for(const b of batchesCache){if(b.name)groups.set(syllabusGroup({class:b.class,batchName:b.name}),'Class '+b.class+' · '+b.name);}
+    for(const s of allStudentsCache){if(activeStudent(s.data)&&s.data.batchName){const key=syllabusGroup(s.data);if(!groups.has(key))groups.set(key,'Class '+s.data.class+' · '+s.data.batchName);counts.set(key,(counts.get(key)||0)+1);}}
+    syllabusBatch.replaceChildren(new Option('Choose batch',''),...[...groups].sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true})).map(([id,label])=>new Option(label+(academicLoadOK?' ('+(counts.get(id)||0)+' active)':' (roster unverified)'),id)));
     if(groups.has(prior))syllabusBatch.value=prior;
     renderAcademicRoster();renderHomeworkTracker();
   }
@@ -1639,7 +1639,8 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     const avg=attendance.length?Math.round(attendance.reduce((a,b)=>a+b,0)/attendance.length)+'%':'—';
     academicMetrics(academicById('academic-batch-metrics'),[['Active students',group.length],['Mean monthly attendance',avg],['With syllabus',group.filter(s=>syllabusStats(s.data.academicSyllabus).total).length]]);
     const roster=academicById('academic-batch-roster');
-    if(!group.length){roster.textContent=academicLoadOK?'Choose a batch with active students.':'Refresh batches to load the roster.';return;}
+    if(!academicLoadOK){roster.textContent='Student roster not verified. Refresh batches and students before publishing.';return;}
+    if(!group.length){roster.textContent=syllabusBatch.value?'No active students assigned to this batch. Assign students before publishing.':'Choose a batch to view enrolled students.';return;}
     roster.innerHTML='<table><thead><tr><th>Student</th><th>Attendance '+escapeHtml(month)+'</th><th>Saved tests</th><th>Notes</th><th>Syllabus</th></tr></thead><tbody>'+group.map(s=>{
       const at=attendanceStats(s.data.attendance?.log||[],month).percent,sy=syllabusStats(s.data.academicSyllabus);
       return '<tr><td>'+escapeHtml(s.data.name||s.id)+'</td><td>'+(at===null?'—':Math.round(at)+'%')+'</td><td>'+String(s.data.testScores?.length||0)+'</td><td>'+String(s.data.notes?.length||0)+'</td><td>'+ (sy.total?sy.completed+'/'+sy.total+' chapters':'—')+'</td></tr>';
@@ -1651,6 +1652,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
     catch{el.replaceChildren();}
   }
   function loadSyllabusSelection(){
+    if(!academicLoadOK){syllabusStatus.textContent='Refresh batches and students to verify the roster before editing or publishing.';renderAcademicRoster();return;}
     const group=currentBatchStudents(),first=group.find(s=>syllabusStats(s.data.academicSyllabus).total);
     syllabusLines.value=syllabusText(first?.data.academicSyllabus);
     const versions=new Set(group.map(s=>syllabusText(s.data.academicSyllabus)));
@@ -1661,19 +1663,22 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
   syllabusLines.addEventListener('input',previewAcademicSyllabus);
   academicById('academic-syllabus-load').onclick=async()=>{
     if(!await isAuthorizedAdmin(auth.currentUser))return;
-    await loadStudentList();if(academicLoadOK)loadSyllabusSelection();else syllabusStatus.textContent='Unable to refresh student records. Please retry.';
+    await loadBatches();await loadStudentList();if(academicLoadOK)loadSyllabusSelection();else syllabusStatus.textContent='Unable to refresh student records. Please retry.';
   };
   academicById('academic-syllabus-save').onclick=async()=>{
     if(!await isAuthorizedAdmin(auth.currentUser))return;
     const selected=syllabusBatch.value, btn=academicById('academic-syllabus-save');
     if(!selected||btn.disabled){syllabusStatus.textContent='Select a batch first.';return;}
+    if(!academicLoadOK){syllabusStatus.textContent='Refresh batches and students before publishing. Server roster is not verified.';return;}
     let chapters;try{chapters=parseSyllabus(syllabusLines.value);}catch(e){syllabusStatus.textContent=e.message;return;}
     btn.disabled=true;syllabusBatch.disabled=true;let saved=0;
     try{
-      const snap=await getDocs(collection(db,'students'));
+      syllabusStatus.textContent='Checking the current batch roster on the server…';
+      const snap=await withTimeout(getDocsFromServer(collection(db,'students')),20000,'syllabus-read-timeout','Could not verify the server roster. Retry.');
+      if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)throw Error('Server roster is not synchronized. Retry.');
       const targets=snap.docs.filter(d=>activeStudent(d.data())&&syllabusGroup(d.data())===selected);
       if(!targets.length)throw Error('No active students in selected batch.');
-      if(!confirm('Replace the syllabus of '+targets.length+' active students in this batch?'))return;
+      if(!confirm('Replace the syllabus of '+targets.length+' active students in this batch?')){syllabusStatus.textContent='Publishing cancelled. No changes saved.';return;}
       for(let i=0;i<targets.length;i+=400){
         const batch=writeBatch(db);for(const d of targets.slice(i,i+400))batch.update(d.ref,{academicSyllabus:chapters});await batch.commit();saved+=Math.min(400,targets.length-i);
       }
@@ -1807,7 +1812,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       if(!isCurrent())return;
       recordCount.textContent='Student count not verified — retry server load.';
       adminAnalytics.fail(analyticsToken);
-      academicLoadOK=false;renderHomeworkTracker();
+      academicLoadOK=false;refreshSyllabusGroups();
       console.error('Student list load error:', err);
       const code = String(err?.code || 'unknown');
       const detail = code === 'permission-denied'
@@ -3158,7 +3163,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
                 <div class="batch-item">
                   <div>
                     <div class="batch-item-name">${escapeHtml(b.name)}</div>
-                    <div class="batch-item-meta">${escapeHtml(b.timing || 'Timing to be set')} · ${escapeHtml(fillText)}${b.launchActive ? ' · 🚀 Launch LIVE' : ''}${Number(b.offerPercent)>0 ? ` · ${escapeHtml(b.offerPercent)}% OFF` : ''}</div>
+                    <div class="batch-item-meta">${escapeHtml(b.timing || 'Timing to be set')} · ${escapeHtml(fillText)}${b.launchActive ? ' · Visitor popup ON' : ' · Visitor popup OFF'}${Number(b.offerPercent)>0 ? ` · ${escapeHtml(b.offerPercent)}% OFF` : ''}</div>
                   </div>
                   <div style="display:flex;gap:14px;align-items:center;flex-shrink:0;">
                     <button type="button" class="edit-batch-btn" data-id="${escapeHtml(b.id)}" style="color:var(--navy);font-size:12px;cursor:pointer;font-weight:600;background:none;border:none;">Edit</button>
@@ -3191,6 +3196,7 @@ body:not(.mp-admin-show-extras) .admin-nav a[href="#academic-syllabus-admin"]{di
       }
 
       refreshAllBatchDependentDropdowns();
+      refreshSyllabusGroups();
       // Public stats are a secondary cache; they must never block admin batch loading.
       updatePublicStats().catch(err=>console.warn('Public batch stats sync failed:',err));
       return batchesCache;
