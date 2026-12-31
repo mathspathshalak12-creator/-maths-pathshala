@@ -728,10 +728,10 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
       </div>
       <div class="row2" style="margin-top:14px;">
         <input type="text" id="batch-timing-input" placeholder="Timing, e.g. Mon/Wed/Fri · 5 PM">
-        <input type="number" id="batch-base-fee-input" min="0" step="100" placeholder="Original fee (optional), e.g. 10000">
+        <label>Actual fee (₹)<input type="number" id="batch-base-fee-input" min="0" step="1" placeholder="3000"></label>
       </div>
       <div class="row2" style="margin-top:14px;">
-        <input type="number" id="batch-offer-input" min="0" max="100" step="1" value="0" placeholder="Offer %, e.g. 30">
+        <div><label>Discount (%)<input type="number" id="batch-offer-input" min="0" max="100" step="any" value="0"></label><label>Offer price (₹)<input type="number" id="batch-final-input" min="0" step="1" placeholder="2500"></label></div>
         <input type="text" id="batch-launch-title-input" placeholder="Launch headline, e.g. Board Booster — Complete Maths">
       </div>
       <div class="row2" style="margin-top:14px;">
@@ -3203,13 +3203,18 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
                     <div class="batch-item-meta">${escapeHtml(b.timing || 'Timing to be set')} · ${escapeHtml(fillText)}${b.launchActive ? ' · Visitor popup ON' : ' · Visitor popup OFF'}${Number(b.offerPercent)>0 ? ` · ${escapeHtml(b.offerPercent)}% OFF` : ''}</div>
                   </div>
                   <div style="display:flex;gap:14px;align-items:center;flex-shrink:0;">
-                    <button type="button" class="edit-batch-btn" data-id="${escapeHtml(b.id)}" style="color:var(--navy);font-size:12px;cursor:pointer;font-weight:600;background:none;border:none;">Edit</button>
+                    <button type="button" class="edit-batch-btn" data-id="${escapeHtml(b.id)}" style="color:var(--navy);font-size:12px;cursor:pointer;font-weight:600;background:none;border:none;">Edit launch</button>
                     <button type="button" class="delete-batch-btn notice-delete" data-id="${escapeHtml(b.id)}" style="color:#C0392B;font-size:12px;cursor:pointer;font-weight:600;background:none;border:none;">Delete</button>
                   </div>
                 </div>`;
             });
           });
           list.innerHTML=html;
+          const requestedLaunch=new URLSearchParams(location.search).get('editLaunch');
+          if(requestedLaunch&&batchesCache.some(b=>b.id===requestedLaunch)){
+            const url=new URL(location.href);url.searchParams.delete('editLaunch');history.replaceState(history.state,'',url);
+            startEditBatch(requestedLaunch);
+          }
           list.querySelectorAll('.edit-batch-btn').forEach(btn=>btn.addEventListener('click',()=>startEditBatch(btn.dataset.id)));
           list.querySelectorAll('.delete-batch-btn').forEach(btn=>btn.addEventListener('click',async()=>{
             const id=btn.dataset.id;
@@ -3570,7 +3575,18 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
   async function loadBranding(){try{const privateSnap=await getDoc(doc(db,'siteSettings','brandingPrivate'));let u=privateSnap.exists()?privateSnap.data().teacherSignatureUrl:'';if(!u){const legacySnap=await getDoc(doc(db,'siteSettings','branding'));const legacyUrl=legacySnap.exists()?legacySnap.data().teacherSignatureUrl:'';if(legacyUrl){u=legacyUrl;await setDoc(doc(db,'siteSettings','brandingPrivate'),{teacherSignatureUrl:legacyUrl,migratedAt:serverTimestamp()},{merge:true});await updateDoc(doc(db,'siteSettings','branding'),{teacherSignatureUrl:deleteField()});}}if(u)document.getElementById('signature-preview').innerHTML=`<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Current signature</div><img src="${escapeHtml(u)}" alt="Teacher signature" style="max-width:240px;max-height:90px;background:#fff;padding:8px;border:1px solid #e5e9f0;border-radius:8px;">`;}catch(e){}}
 
   const launchPreview = document.getElementById('batch-launch-preview');
-  function updateLaunchPreview(){
+  const finalInput=document.getElementById('batch-final-input');
+  finalInput.addEventListener('input',()=>{
+    const base=Number(document.getElementById('batch-base-fee-input').value);
+    const amount=Number(finalInput.value);
+    document.getElementById('batch-offer-input').value=base>0&&finalInput.value&&amount>=0&&amount<=base?Number(((base-amount)*100/base).toFixed(6)):0;
+    updateLaunchPreview(true);
+  });
+  function updateLaunchPreview(keepAmount=false){
+    if(keepAmount!==true)finalInput.value='';
+    if(keepAmount===true&&finalInput.value&&(!Number.isInteger(Number(finalInput.value))||Number(finalInput.value)<0||Number(finalInput.value)>Number(document.getElementById('batch-base-fee-input').value))){
+      launchPreview.textContent='Offer price must be between ₹0 and the actual fee.';return;
+    }
     const base = parseFloat(document.getElementById('batch-base-fee-input').value);
     const offer = Math.min(100, Math.max(0, parseFloat(document.getElementById('batch-offer-input').value) || 0));
     if(!base){
@@ -3578,8 +3594,9 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
       return;
     }
     const finalFee = Math.round(base * (1 - offer / 100));
+    if(keepAmount!==true&&offer)finalInput.value=finalFee;
     launchPreview.innerHTML = offer
-      ? `<span>Original: <s>₹${base.toLocaleString('en-IN')}</s></span> <strong>Launch price: ₹${finalFee.toLocaleString('en-IN')}</strong> <em>${offer}% OFF</em>`
+      ? `<span>Original: <s>₹${base.toLocaleString('en-IN')}</s></span> <strong>Offer price: ₹${finalFee.toLocaleString('en-IN')}</strong> <em>You save ₹${(base-finalFee).toLocaleString("en-IN")} (${Number(offer.toFixed(2))}% off)</em>`
       : `<strong>Public price: ₹${base.toLocaleString('en-IN')}</strong> <span>No offer applied.</span>`;
   }
   document.getElementById('batch-base-fee-input').addEventListener('input', updateLaunchPreview);
@@ -3899,6 +3916,9 @@ body:not(.mp-admin-show-extras) #branding-section{display:none!important}
     const launchTitle = document.getElementById('batch-launch-title-input').value.trim() || `${name} — Admissions Open`;
     const launchSubtitle = document.getElementById('batch-launch-subtitle-input').value.trim() || 'A focused Maths batch for serious students.';
     const launchActive = document.getElementById('batch-launch-active-input').value === 'yes';
+    if(!finalInput.validity.valid||Number(finalInput.value)>baseFee||!Number.isInteger(baseFee)||baseFee<0||!document.getElementById('batch-offer-input').validity.valid||(!baseFee&&offerPercent)){
+      showToast('Check actual fee, offer price and discount (0–100%).');return;
+    }
     const launchPrice = baseFee ? Math.round(baseFee * (1 - offerPercent / 100)) : 0;
     if(!name){
       showToast('Please enter a batch name.');
