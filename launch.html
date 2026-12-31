@@ -10,7 +10,7 @@ import {visibleLaunches,renderLaunchDetail,registrationState,updateCountdowns} f
 import {publicBatchStats,verifiedSeat} from './js/launch-automation.mjs?v=2';
 const id=new URLSearchParams(location.search).get('id');
 let config,stats=null,last='',reading=false;
-function apply(){if(!config)return;const c=visibleLaunches(config).find(x=>x.id===id),signature=JSON.stringify([c,c?registrationState(c,config,Date.now(),stats):null,c?verifiedSeat(stats,c.sourceId):null]);if(signature===last)return;last=signature;renderLaunchDetail(document,c,config,stats,new URLSearchParams(location.search).get('via'));if(c)document.title=c.title+' | Maths Pathshala';}
+function apply(){if(!config)return;const c=visibleLaunches(config).find(x=>x.id===id),signature=JSON.stringify([c,c?registrationState(c,config,Date.now(),stats):null,c?verifiedSeat(stats,c.sourceId):null,c?.sourceType==="batch"?stats?.batchStats?.find(b=>b.id===c.sourceId):null]);if(signature===last)return;last=signature;renderLaunchDetail(document,c,config,stats,new URLSearchParams(location.search).get('via'));if(c)document.title=c.title+' | Maths Pathshala';}
 async function refresh(){
  if(reading)return;reading=true;
  try{config=await publicSettings();apply();if(visibleLaunches(config).some(c=>c.id===id&&c.sourceType==='batch')){stats=await publicBatchStats().catch(()=>null);apply();}}
