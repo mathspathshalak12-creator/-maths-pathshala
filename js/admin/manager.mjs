@@ -1,7 +1,7 @@
 import {areas,forms,fields,settings,renderer,validLink,https,available,movableAreas,normalizeOrder,section,destination} from '../website.mjs?v=6';
 import {MAX_CUSTOM_FORMS,MAX_CUSTOM_FIELDS,validateCustomForms,renderCustomFields} from '../form-builder.mjs?v=1';
 import {changedGroups,cmsSummary,previewWidth,fieldMatches,preparePublicPreview,drawPreviewModel} from './cms-visuals.mjs?v=2';
-import {mountLaunchEditor} from './launch-editor.mjs?v=latest-1';
+import {mountLaunchEditor} from './launch-editor.mjs?v=latest-2';
 import {validateLaunches,publicLaunchSnapshot,hasLocalLaunches} from '../launch-studio.mjs?v=3';
 const $=id=>document.getElementById(id);
 const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
@@ -67,7 +67,44 @@ export async function mount(html,data,save,loadLaunchSources=async()=>({batches:
     remember();
     state(dirty?(draftStored?'Draft saved on this device · not published':'Draft · not saved locally'):hasLocalLaunches(draft)?(draftStored?'Launch drafts saved on this device only':'Launch drafts not saved locally'):'No pending changes');
   }
-  const launchEditor=mountLaunchEditor($('launch-studio'),{getDraft:()=>draft,getPublished:()=>published.launches||[],changed,loadSources:loadLaunchSources});
+  // A targeted save must never publish unrelated local edits.
+  async function removeLaunch(id,permanent){
+    if(busy)throw Error('Another save is in progress.');
+    const live=published.launches.find(c=>c.id===id);
+    const local=draft.launches.find(c=>c.id===id);
+    if(!id||(!live&&!local))throw Error('Launch not found. Reload the manager.');
+    const without=items=>items.filter(c=>c?.id!==id);
+    const scrub=snapshot=>Array.isArray(snapshot?.launches)?{...snapshot,launches:without(snapshot.launches)}:snapshot;
+    const next=without(published.launches);
+    const prior=scrub(previous);
+    const historyHasLaunch=previous?.launches?.some(c=>c?.id===id);
+    const remote=!!live||!!(permanent&&historyHasLaunch);
+    const body=document.querySelector('main');
+    busy=true;body.inert=true;state('Saving launch changes…');
+    try{
+      // The transaction merges this one field into the current server document
+      // and rejects stale versions. Do not use the local website draft here.
+      if(remote){
+        await save(version,{launches:next},prior??null);
+        version++;published.launches=next;previous=prior;
+      }
+      draft.launches=without(draft.launches);
+      if(!permanent)draft.launches.push({...structuredClone(local||live),status:'archived'});
+      let warning='';
+      if(permanent){
+        localHistory=localHistory.map(entry=>({...entry,snapshot:scrub(entry.snapshot)}));
+        try{localStorage.setItem(historyKey,JSON.stringify(localHistory));}
+        catch{warning=' Browser history could not be cleared.';}
+        drawHistory();
+      }
+      staleDraft=false;changed();
+      if((dirty||hasLocalLaunches(draft))&&!draftStored)warning+=' Local changes could not be saved on this device.';
+      const msg=(permanent?'Launch deleted.':'Removed from website. Archived on this device.')+warning;
+      state(msg,!!warning);return msg;
+    }catch(error){state(error.message,true);throw error;}
+    finally{busy=false;body.inert=false;state($('state').textContent,$('state').className==='error');}
+  }
+  const launchEditor=mountLaunchEditor($('launch-studio'),{getDraft:()=>draft,getPublished:()=>published.launches||[],removeLaunch,changed,loadSources:loadLaunchSources});
   function field(host,label,obj,key,opts={}){
     const wrap=make('label',label);
     const input=make(opts.long?'textarea':opts.options?'select':'input');
