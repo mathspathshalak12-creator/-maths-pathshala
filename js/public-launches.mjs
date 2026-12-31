@@ -1,5 +1,5 @@
 // Public campaign rendering uses only published settings, without reading student records.
-import {launchList,sortedLaunches,launchDate,registrationHref,countdownParts} from './launch-studio.mjs?v=3';
+import {feeBox,launchFees,launchList,sortedLaunches,launchDate,registrationHref,countdownParts} from './launch-studio.mjs?v=4';
 import {available,live,https} from './website.mjs?v=6';
 import {verifiedSeat,campaignMode} from './launch-automation.mjs?v=2';
 import {withChannel} from './launch-attribution.mjs?v=1';
@@ -86,6 +86,10 @@ function automationView(root,c,stats,body){
   box.append(make(root,'small','Admission subject to confirmation.'));body.append(box);
  }
 }
+function campaignFees(c,stats){
+ const batch=c.sourceType==='batch'&&Array.isArray(stats?.batchStats)?stats.batchStats.find(b=>b.id===c.sourceId):null;
+ return launchFees(c,batch);
+}
 export function campaignCard(root,c,config,{popup=false,stats=null}={}){
  const article=make(root,'article','','mp-launch-card'+(popup?' mp-launch-slide':''));
  article.append(media(root,c));
@@ -93,7 +97,7 @@ export function campaignCard(root,c,config,{popup=false,stats=null}={}){
  const meta=make(root,'div','','mp-launch-card-meta');const status=make(root,'span',stateLabel(c,config,stats),'mp-launch-status');status.dataset.kind=registrationState(c,config,Date.now(),stats).kind||'unavailable';meta.append(make(root,'span',text(c.category||'New service',65)),status);
  body.append(meta,make(root,popup?'h2':'h3',text(c.title,100)),make(root,'p',text(c.summary,300)));
  if(c.subjects||c.className)body.append(make(root,'div',[text(c.className,60),text(c.subjects,180)].filter(Boolean).join(' · '),'mp-launch-subjects'));
- if(c.fee)body.append(make(root,'strong',text(c.fee,80),'mp-launch-fee'));
+ const fees=campaignFees(c,stats);if(fees.price)body.append(feeBox(root,fees));
  automationView(root,c,stats,body);
  const actions=make(root,'div','','mp-launch-actions'),reg=registerControl(root,c,config,stats,popup?'popup':'card');
  if(reg)actions.append(reg);
@@ -172,7 +176,7 @@ export function mountPublicLaunches(root=document){
  }
  function update(nextConfig){
   config=nextConfig;resolveReady?.();resolveReady=null;
-  const now=Date.now(),active=visibleLaunches(config,now),nextSignature=JSON.stringify(active.map(c=>[c,registrationState(c,config,now,stats),verifiedSeat(stats,c.sourceId)]));
+  const now=Date.now(),active=visibleLaunches(config,now),nextSignature=JSON.stringify(active.map(c=>[c,registrationState(c,config,now,stats),verifiedSeat(stats,c.sourceId),campaignFees(c,stats)]));
   const activeId=popupItems[index]?.id;campaigns=active;
   popupItems=campaigns.filter(c=>c.popup===true);index=Math.max(0,popupItems.findIndex(c=>c.id===activeId));
   if(signature!==nextSignature){signature=nextSignature;sync();}else schedulePopup();
@@ -202,7 +206,7 @@ export function renderLaunchDetail(root,c,config,stats=null,channel='detail'){
  const badge=make(root,'div',stateLabel(c,config,stats),'mp-launch-status');badge.dataset.kind=registrationState(c,config,Date.now(),stats).kind||'unavailable';
  body.append(badge,make(root,'h1',text(c.title,100)),make(root,'p',text(c.summary,300)));
  if(c.className||c.subjects)body.append(make(root,'p',[text(c.className,60),text(c.subjects,180)].filter(Boolean).join(' · '),'mp-launch-subjects'));
- if(c.fee)body.append(make(root,'strong',text(c.fee,80),'mp-launch-fee'));
+ const fees=campaignFees(c,stats);if(fees.price)body.append(feeBox(root,fees));
  automationView(root,c,stats,body);
  const cta=registerControl(root,c,config,stats,channel);if(cta)body.append(cta);
  hero.append(body);main.append(hero);
