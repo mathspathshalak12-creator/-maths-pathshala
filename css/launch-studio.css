@@ -60,3 +60,15 @@ body.mp-cms #launches{color:#192f4d;background:#f8fafd}
 @media(max-width:1100px){#launches .ls-workspace{grid-template-columns:1fr}#launches .ls-preview{position:static}#launches .ls-preview-card{max-width:600px}}
 @media(max-width:600px){#launches .ls-metrics,#launches .ls-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#launches .ls-toolbar{grid-template-columns:1fr}#launches .ls-form-grid{grid-template-columns:1fr}#launches .ls-metric{padding:10px}#launches .ls-metric strong{font-size:22px}}
 .ls-checklist{background:#f5f8fc;border:1px solid #d5e0ec;border-radius:12px;padding:12px;display:grid;gap:8px;color:#17304b}.ls-checklist h3{font-size:15px;margin:0}.ls-check-ok,.ls-check-warn{font-size:12px;line-height:1.5;overflow-wrap:anywhere}.ls-check-ok{color:#195e40}.ls-check-warn{color:#785319}
+
+.mp-fee-box:not(:empty){display:grid;gap:4px;background:#edf3ff;border:1px solid #c4d4f6;padding:12px;border-radius:12px;line-height:1.35;overflow-wrap:anywhere;text-align:left}
+.mp-fee-box>span{color:#354662;font-size:14px}
+.mp-fee-box>strong{color:#0b318d;font-size:20px}
+.mp-fee-box>small{color:#00633e;font-size:14px;font-weight:750}
+
+#launches .ls-entry{min-width:0;display:grid;gap:8px;align-content:start;padding:10px;border:1px solid #cad8ef;border-radius:16px;background:white}
+#launches .ls-entry .ls-actions{display:flex;flex-wrap:wrap;gap:6px}
+#launches .ls-entry button{min-width:0;white-space:normal}
+#launches .ls-legacy{display:grid;padding:12px;gap:6px;background:#eff6ff;color:#102c55;border-radius:12px;margin:12px 0}
+#launches .ls-legacy a{color:#123e9c;overflow-wrap:anywhere;text-decoration:underline}
+#launches .ls-editor{scroll-margin-top:120px}
