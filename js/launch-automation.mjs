@@ -28,7 +28,7 @@ export async function publicBatchStats(){
  if(!response.ok)throw Error('Seat summary unavailable');
  const f=body.fields||{};
  const integer=v=>v?.integerValue===undefined?NaN:Number(v.integerValue);
- return {seatCountVerified:f.seatCountVerified?.booleanValue===true,batchStats:(f.batchStats?.arrayValue?.values||[]).map(x=>{const b=x.mapValue?.fields||{};return {id:b.id?.stringValue,capacity:integer(b.capacity),filled:integer(b.filled)};})};
+ return {seatCountVerified:f.seatCountVerified?.booleanValue===true,batchStats:(f.batchStats?.arrayValue?.values||[]).map(x=>{const b=x.mapValue?.fields||{};return {id:b.id?.stringValue,capacity:integer(b.capacity),filled:integer(b.filled),baseFee:Number(b.baseFee?.integerValue??b.baseFee?.doubleValue??0),offerPercent:Number(b.offerPercent?.integerValue??b.offerPercent?.doubleValue??0)};})};
 }
 
 // Campaign visitors must satisfy the published launch window. Ordinary form links
