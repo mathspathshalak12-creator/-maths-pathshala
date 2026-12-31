@@ -26,7 +26,7 @@ onAuthStateChanged(auth,async user=>{
   }
   active=true;
   try {
-    const [{mount},snapshot,response]=await Promise.all([import('./manager.mjs?v=8'),getDocFromServer(ref),fetch('index.html',{cache:'no-store'})]);
+    const [{mount},snapshot,response]=await Promise.all([import('./manager.mjs?v=9'),getDocFromServer(ref),fetch('index.html',{cache:'no-store'})]);
     if(!response.ok) throw Error('Homepage could not load.');
     const stillOwner=()=>isOwner(auth.currentUser)&&auth.currentUser.uid===user.uid;
     if(!stillOwner())return;
@@ -45,7 +45,7 @@ onAuthStateChanged(auth,async user=>{
         const [batchResult,statsResult]=await Promise.allSettled([getDocsFromServer(collection(db,'batches')),getDocFromServer(doc(db,'stats','public'))]);
         if(!stillOwner())throw Error('Admin session changed.');
         const known=batchResult.status==='fulfilled'&&!batchResult.value.metadata?.fromCache&&!batchResult.value.metadata?.hasPendingWrites;
-        const batches=known?batchResult.value.docs.map(d=>{const b=d.data();return {id:d.id,name:String(b.name||''),class:b.class||'',intro:b.intro||'',launchTitle:b.launchTitle||'',launchSubtitle:b.launchSubtitle||'',photoUrl:b.photoUrl||'',capacity:b.capacity,timing:b.timing||''};}).filter(b=>b.name):[];
+        const batches=known?batchResult.value.docs.map(d=>{const b=d.data();return {id:d.id,name:String(b.name||''),class:b.class||'',intro:b.intro||'',launchTitle:b.launchTitle||'',launchSubtitle:b.launchSubtitle||'',photoUrl:b.photoUrl||'',baseFee:b.baseFee,offerPercent:b.offerPercent,launchActive:!!b.launchActive,capacity:b.capacity,timing:b.timing||''};}).filter(b=>b.name):[];
         const raw=statsResult.status==='fulfilled'&&statsResult.value.exists()?statsResult.value.data():{};
         const stamp=raw.updatedAt?.toDate?.()?.toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})||'';
         const stats=raw.seatCountVerified===true&&Array.isArray(raw.batchStats)?raw.batchStats:[];
