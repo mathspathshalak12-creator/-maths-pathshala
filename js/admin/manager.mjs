@@ -1,7 +1,7 @@
 import {areas,forms,fields,settings,renderer,validLink,https,available,movableAreas,normalizeOrder,section,destination} from '../website.mjs?v=6';
 import {MAX_CUSTOM_FORMS,MAX_CUSTOM_FIELDS,validateCustomForms,renderCustomFields} from '../form-builder.mjs?v=1';
 import {changedGroups,cmsSummary,previewWidth,fieldMatches,preparePublicPreview,drawPreviewModel} from './cms-visuals.mjs?v=2';
-import {mountLaunchEditor} from './launch-editor.mjs?v=4';
+import {mountLaunchEditor} from './launch-editor.mjs?v=5';
 import {validateLaunches,publicLaunchSnapshot,hasLocalLaunches} from '../launch-studio.mjs?v=4';
 const $=id=>document.getElementById(id);
 const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
@@ -67,7 +67,10 @@ export async function mount(html,data,save,loadLaunchSources=async()=>({batches:
     remember();
     state(dirty?(draftStored?'Draft saved on this device · not published':'Draft · not saved locally'):hasLocalLaunches(draft)?(draftStored?'Launch drafts saved on this device only':'Launch drafts not saved locally'):'No pending changes');
   }
-  const launchEditor=mountLaunchEditor($('launch-studio'),{getDraft:()=>draft,changed,loadSources:loadLaunchSources});
+  const launchEditor=mountLaunchEditor($('launch-studio'),{getDraft:()=>draft,changed,loadSources:loadLaunchSources,
+    savedCampaigns:()=>[published,previous,...localHistory.map(e=>e.snapshot)].flatMap((snapshot,i)=>
+      Array.isArray(snapshot?.launches)?snapshot.launches.filter(c=>c?.id&&c.status==='published').map(c=>({campaign:c,current:i===0})):[])
+  });
   function field(host,label,obj,key,opts={}){
     const wrap=make('label',label);
     const input=make(opts.long?'textarea':opts.options?'select':'input');
@@ -352,7 +355,7 @@ export async function mount(html,data,save,loadLaunchSources=async()=>({batches:
       const publicDraft=publicLaunchSnapshot(draft);
       await save(version,publicDraft,published);
       try{saveHistory(version,published);}catch{}
-      previous=published;published=structuredClone(publicDraft);version++;dirty=false;staleDraft=false;remember();
+      previous=published;published=structuredClone(publicDraft);version++;dirty=false;staleDraft=false;remember();launchEditor.draw();
       state('Published · version '+version);
     }catch(error){state(error.message,true);}
     finally{busy=false;body.inert=false;state($('state').textContent,$('state').className==='error');}
