@@ -174,3 +174,8 @@ body.student-logged-in #mp-launch-bar,body.student-logged-in #mp-launch-featured
   #mp-launch-dialog .mp-launch-timer-units>div {padding:4px 2px}
   #mp-launch-dialog .mp-launch-dialog-head {padding-block:2px}
 }
+
+.mp-fee-box:not(:empty){display:grid;gap:4px;background:#edf3ff;border:1px solid #c4d4f6;padding:12px;border-radius:12px;line-height:1.35;overflow-wrap:anywhere;text-align:left}
+.mp-fee-box>span{color:#354662;font-size:14px}
+.mp-fee-box>strong{color:#0b318d;font-size:20px}
+.mp-fee-box>small{color:#00633e;font-size:14px;font-weight:750}
