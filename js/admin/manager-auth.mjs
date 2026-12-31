@@ -26,7 +26,7 @@ onAuthStateChanged(auth,async user=>{
   }
   active=true;
   try {
-    const [{mount},snapshot,response]=await Promise.all([import('./manager.mjs?v=9'),getDocFromServer(ref),fetch('index.html',{cache:'no-store'})]);
+    const [{mount},snapshot,response]=await Promise.all([import('./manager.mjs?v=10'),getDocFromServer(ref),fetch('index.html',{cache:'no-store'})]);
     if(!response.ok) throw Error('Homepage could not load.');
     const stillOwner=()=>isOwner(auth.currentUser)&&auth.currentUser.uid===user.uid;
     if(!stillOwner())return;
@@ -49,7 +49,8 @@ onAuthStateChanged(auth,async user=>{
         const raw=statsResult.status==='fulfilled'&&statsResult.value.exists()?statsResult.value.data():{};
         const stamp=raw.updatedAt?.toDate?.()?.toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})||'';
         const stats=raw.seatCountVerified===true&&Array.isArray(raw.batchStats)?raw.batchStats:[];
-        return {known,batches,stats,stamp};
+        const popupStats=Array.isArray(raw.batchStats)?raw.batchStats.filter(b=>b?.launchActive&&b.name):[];
+        return {known,batches,stats,stamp,popupStats};
       });
     if(!stillOwner())return;
     document.querySelector('#access').hidden=true;
