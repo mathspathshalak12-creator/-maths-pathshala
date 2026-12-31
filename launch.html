@@ -7,7 +7,7 @@
 <script type="module">
 import {publicSettings} from './js/website.mjs?v=6';
 import {visibleLaunches,renderLaunchDetail,registrationState,updateCountdowns} from './js/public-launches.mjs?v=5';
-import {publicBatchStats,verifiedSeat} from './js/launch-automation.mjs?v=2';
+import {publicBatchStats,verifiedSeat} from './js/launch-automation.mjs?v=3';
 const id=new URLSearchParams(location.search).get('id');
 let config,stats=null,last='',reading=false;
 function apply(){if(!config)return;const c=visibleLaunches(config).find(x=>x.id===id),signature=JSON.stringify([c,c?registrationState(c,config,Date.now(),stats):null,c?verifiedSeat(stats,c.sourceId):null,c?.sourceType==="batch"?stats?.batchStats?.find(b=>b.id===c.sourceId):null]);if(signature===last)return;last=signature;renderLaunchDetail(document,c,config,stats,new URLSearchParams(location.search).get('via'));if(c)document.title=c.title+' | Maths Pathshala';}
