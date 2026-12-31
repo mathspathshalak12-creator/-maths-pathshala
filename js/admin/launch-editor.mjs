@@ -2,7 +2,7 @@ import {MAX_LAUNCHES,LAUNCH_CATEGORIES,LAUNCH_STATUSES,newLaunch,sortedLaunches,
 import {registrationState} from '../public-launches.mjs?v=4';
 const node=(tag,text='',cls='')=>{const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;};
 const button=(text,fn,cls='')=>{const b=node('button',text,cls);b.type='button';b.onclick=fn;return b;};
-export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
+export function mountLaunchEditor(host,{getDraft,changed,loadSources,getPublished=()=>[]}){
  let selected='',sources={batches:[],stats:[],known:false,stamp:''},loading=false,refreshError='',view='desktop',filter='all',search='';
  const list=node('div','','ls-list'),workspace=node('div','','ls-workspace'),editor=node('div','','ls-editor'),preview=node('aside','','ls-preview'),counts=node('div','','ls-metrics'),sourceStatus=node('p','','ls-source-status');
  const top=node('div','','ls-heading');
@@ -14,7 +14,10 @@ export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
  const query=node('input');query.type='search';query.placeholder='Search launches';query.setAttribute('aria-label','Search launches');query.oninput=()=>{search=query.value;drawList();};
  const select=node('select');select.setAttribute('aria-label','Filter launches');for(const [value,label] of [['all','All statuses'],['draft','Draft'],['published','Published'],['archived','Archived']])select.add(new Option(label,value));select.onchange=()=>{filter=select.value;drawList();};
  toolbar.append(query,select);
- workspace.append(editor,preview);host.replaceChildren(top,counts,sourceStatus,toolbar,list,workspace);
+ const publishedPanel=node('div','','ls-form-section');
+ const requestedId=new URLSearchParams(location.search).get('launch');
+ if(requestedId&&getDraft().launches?.some(c=>c.id===requestedId))selected=requestedId;
+ workspace.append(editor,preview);host.replaceChildren(top,publishedPanel,counts,sourceStatus,toolbar,list,workspace);
  const entries=()=>getDraft().launches??=([]);
  const current=()=>entries().find(c=>c.id===selected);
  function create(copy){
@@ -23,17 +26,56 @@ export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
   entries().push(item);selected=item.id;filter='all';select.value='all';search='';query.value='';notify();drawEditor();editor.scrollIntoView({block:'nearest'});return item;
  }
  function notify(){changed();drawList();drawPreview();}
+ function openCampaign(c){
+  selected=c.id;search=query.value='';filter=select.value='all';drawList();drawEditor();
+  editor.style.scrollMarginTop='110px';editor.scrollIntoView({block:'start'});
+ }
+ function removeFromWebsite(c){
+  if(!confirm('Remove “'+c.title+'” from all public launch placements after Publish changes? This keeps its archive on this device and leaves batches and admissions unchanged.'))return;
+  c.status='archived';selected=c.id;notify();drawEditor();
+  document.getElementById('publish')?.scrollIntoView({block:'nearest'});
+ }
+ function drawPublished(){
+  const saved=getPublished().filter(c=>c?.status==='published'&&c.featured===true);
+  publishedPanel.replaceChildren(node('h3','Latest launches · '+saved.length));
+  publishedPanel.append(node('p','Published homepage cards, including scheduled and expired launches. Changes go live only after Publish changes.'));
+  for(const live of saved){
+   const currentDraft=entries().find(c=>c.id===live.id);
+   const row=node('div','','ls-form-section'),tools=node('div','','ls-actions');
+   row.append(node('strong',live.title||'Untitled launch'),node('p',[live.category,live.className,live.fee,launchWindow(live)].filter(Boolean).join(' · ')));
+   if(live.id===requestedId)row.style.border='2px solid #275cc2';
+   if(currentDraft){
+    tools.append(button('Edit launch',()=>openCampaign(currentDraft),'ls-primary'));
+    if(currentDraft.status==='published'){
+     if(currentDraft.featured)tools.append(button('Hide homepage card',()=>{currentDraft.featured=false;notify();drawEditor();}));
+     else row.append(node('p','Homepage card hidden in draft. Other placements may remain active.'));
+     tools.append(button('Remove from website',()=>removeFromWebsite(currentDraft)));
+    }else row.append(node('p','Pending removal · use Publish changes to take it offline.'));
+   }else row.append(node('p','This published launch is missing from your local draft.'));
+   if(!currentDraft||JSON.stringify(currentDraft)!==JSON.stringify(live)){
+    tools.append(button(currentDraft?'Restore published version':'Recover and edit',()=>{
+     if(currentDraft&&!confirm('Replace only this launch’s unsaved changes with the published version?'))return;
+     if(!currentDraft&&entries().length>=MAX_LAUNCHES){sourceStatus.textContent='Campaign limit reached. Remove an unused draft first.';return;}
+     const copy=structuredClone(live);
+     if(currentDraft)entries()[entries().indexOf(currentDraft)]=copy;else entries().push(copy);
+     changed();openCampaign(copy);
+    }));
+   }
+   row.append(tools);publishedPanel.append(row);
+  }
+ }
  function drawList(){
+  drawPublished();
   const all=entries(),now=Date.now();
   counts.replaceChildren(...[['Campaigns',all.length],['Live / scheduled',all.filter(c=>['Live','Scheduled','Coming soon'].includes(launchWindow(c,now))).length],['Drafts',all.filter(c=>c.status==='draft').length],['Existing batches',sources.known?sources.batches.length:'—']].map(([k,v])=>{const card=node('div','','ls-metric');card.append(node('span',k),node('strong',String(v)));return card;}));
   const matching=sortedLaunches(all).filter(c=>(filter==='all'||c.status===filter)&&(!search||[c.title,c.category,c.summary].some(v=>String(v||'').toLowerCase().includes(search.toLowerCase()))));
   list.replaceChildren();
   for(const c of matching){
-   const b=button('',()=>{selected=c.id;drawList();drawEditor();},'ls-card');
+   const b=button('',()=>openCampaign(c),'ls-card');
    b.setAttribute('aria-pressed',String(c.id===selected));const text=node('div');text.append(node('strong',c.title||'Untitled launch'),node('small',c.category+' · Priority '+c.priority));
    const status=node('span',launchWindow(c),'ls-status');status.dataset.state=c.status;b.append(text,status);list.append(b);
   }
-  if(!matching.length)list.append(node('p',all.length?'No campaigns match the selected filter.':'No campaigns yet. Create a launch or link an existing batch or service.','ls-empty'));
+  if(!matching.length&&all.length)list.append(node('p',all.length?'No campaigns match the selected filter.':'No campaigns yet. Create a launch or link an existing batch or service.','ls-empty'));
  }
  function field(parent,label,c,key,{options,type='text',max=300,placeholder='',fallback=false}={}){
   const wrap=node('label',label),input=node(type==='textarea'?'textarea':options?'select':'input');
@@ -77,7 +119,7 @@ export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
   editor.replaceChildren();const c=current();if(!c){editor.append(node('p','Select a campaign to edit its configuration.','ls-empty'));drawPreview();return;}
   const header=node('div','','ls-editor-head');header.append(node('h2',c.title||'Configure launch'));
   const controls=node('div','','ls-actions');
-  controls.append(button('Clone as draft',()=>create(c)),button('Archive',()=>{c.status='archived';notify();drawEditor();}));
+  controls.append(button('Clone as draft',()=>create(c)),button(c.status==='published'?'Remove from website':'Archive',()=>removeFromWebsite(c)));
   if(c.status==='draft')controls.append(button('Remove draft',()=>{if(c.status!=='draft'||!confirm('Remove this unpublished draft campaign?'))return;getDraft().launches=entries().filter(x=>x.id!==c.id);selected='';notify();drawEditor();}));
   header.append(controls);editor.append(header);
   const basics=section('Campaign details'),g=grid(basics);
