@@ -4136,7 +4136,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <script defer src="js/homepage-v3.js?v=4" data-public-release="true"></script>
 <link rel="stylesheet" href="css/performance-v3.css?v=1">
 <link rel="stylesheet" href="css/student-premium.css?v=2">
-<link rel="stylesheet" href="css/public-launches.css?v=3">
+<link rel="stylesheet" href="css/public-launches.css?v=5">
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -5297,7 +5297,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
   import {renderer,watchSite,settings} from "./js/website.mjs?v=6";
-  import {mountPublicLaunches} from "./js/public-launches.mjs?v=4";
+  import {launchFees,feeBox} from './js/launch-studio.mjs?v=4';
+  import {mountPublicLaunches} from "./js/public-launches.mjs?v=5";
   import { renderMonthlyFeeStatus } from "./js/student/fee-status.mjs";
   import { mountDoubts } from "./js/student/smart-doubts.mjs?v=10";
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -5411,10 +5412,9 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       document.getElementById('popup-batch-subtitle').textContent=launch.launchSubtitle||launch.intro||'A focused Maths batch for serious students.';
       const priceEl=document.getElementById('popup-batch-price');
       const offerEl=document.getElementById('popup-batch-offer');
-      if(Number(launch.launchPrice||launch.baseFee)>0){
-        priceEl.innerHTML=`₹${Number(launch.launchPrice||launch.baseFee).toLocaleString('en-IN')} <small>launch fee</small>`;
-        offerEl.innerHTML=launch.offerPercent?`<s>₹${Number(launch.baseFee).toLocaleString('en-IN')}</s> <strong>${Number(launch.offerPercent)}% OFF</strong> · Limited launch offer`:'Special launch pricing';
-      }else{ priceEl.textContent='Special launch admission'; offerEl.textContent='Limited launch offer · Contact us for details'; }
+      const pricing=launchFees({},launch);
+      priceEl.textContent=pricing.price?pricing.title+' '+pricing.price:'Contact us for fees';
+      offerEl.textContent=pricing.original?'Actual fee '+pricing.original+' · You save '+pricing.saving:'';
       const launchWa=`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(`Hi, I want details for the ${launch.name||'new batch'} batch (Class ${launch.class||''}).`)}`;
       document.getElementById('popup-wa').href=launchWa;
       document.getElementById('popup-register').href=launch.id?'admission.html?service=offline&batch='+encodeURIComponent(String(launch.id)):'admission.html?service=offline';
@@ -5542,9 +5542,8 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
       return;
     }
     grid.innerHTML = batchStats.map((b, i) => {
-      const hasOffer = Number(b.baseFee) > 0 && Number(b.offerPercent) > 0;
+      const pricing=launchFees({},b);
       const launch = b.launchActive;
-      const price = Number(b.launchPrice || b.baseFee || 0);
       const intro = b.intro || 'A focused offline coaching batch with structured teaching, regular practice and personal doubt support.';
       const waMsg = encodeURIComponent(`Hi, I want to enquire about the ${b.name || 'batch'} batch (Class ${b.class || ''}).`);
       return `<div class="batch-card ${launch?'batch-card-launch':''}">
@@ -5560,11 +5559,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
           </div>
           <div class="batch-card-name">${escapeHtml(b.name || 'New batch')}</div>
           ${b.timing ? `<div class="batch-card-meta"><span>—</span><span>${escapeHtml(b.timing)}</span></div>` : ''}
-          ${hasOffer ? `<div class="batch-card-price-row">
-            <span class="batch-card-price">₹${price.toLocaleString('en-IN')}</span>
-            <span class="batch-card-price-old">₹${Number(b.baseFee).toLocaleString('en-IN')}</span>
-            <span class="batch-card-off">${Number(b.offerPercent)}% off</span>
-          </div>` : '<div class="batch-card-price-row"><span class="batch-card-meta" style="margin:0;">Fee discussed personally</span></div>'}
+          ${pricing.price?feeBox(document,pricing).outerHTML:'<div class="batch-card-price-row">Contact us for fees</div>'}
           <div class="batch-card-ctas">
             <a class="batch-card-cta" href="${b.id?'admission.html?service=offline&amp;batch='+encodeURIComponent(String(b.id)):'admission.html?service=offline'}">Register now</a>
             <button class="batch-card-arrow" type="button" data-batch-toggle="${i}" aria-label="View details" aria-expanded="false">›</button>
