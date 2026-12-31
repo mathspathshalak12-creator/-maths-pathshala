@@ -26,7 +26,7 @@ onAuthStateChanged(auth,async user=>{
   }
   active=true;
   try {
-    const [{mount},snapshot,response]=await Promise.all([import('./manager.mjs?v=8'),getDocFromServer(ref),fetch('index.html',{cache:'no-store'})]);
+    const [{mount},snapshot,response]=await Promise.all([import('./manager.mjs?v=latest-1'),getDocFromServer(ref),fetch('index.html',{cache:'no-store'})]);
     if(!response.ok) throw Error('Homepage could not load.');
     const stillOwner=()=>isOwner(auth.currentUser)&&auth.currentUser.uid===user.uid;
     if(!stillOwner())return;
