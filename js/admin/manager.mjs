@@ -1,8 +1,8 @@
 import {areas,forms,fields,settings,renderer,validLink,https,available,movableAreas,normalizeOrder,section,destination} from '../website.mjs?v=6';
 import {MAX_CUSTOM_FORMS,MAX_CUSTOM_FIELDS,validateCustomForms,renderCustomFields} from '../form-builder.mjs?v=1';
 import {changedGroups,cmsSummary,previewWidth,fieldMatches,preparePublicPreview,drawPreviewModel} from './cms-visuals.mjs?v=2';
-import {mountLaunchEditor} from './launch-editor.mjs?v=3';
-import {validateLaunches,publicLaunchSnapshot,hasLocalLaunches} from '../launch-studio.mjs?v=3';
+import {mountLaunchEditor} from './launch-editor.mjs?v=4';
+import {validateLaunches,publicLaunchSnapshot,hasLocalLaunches} from '../launch-studio.mjs?v=4';
 const $=id=>document.getElementById(id);
 const make=(tag,text='')=>{const el=document.createElement(tag);el.textContent=text;return el;};
 export async function mount(html,data,save,loadLaunchSources=async()=>({batches:[],stats:[],known:false,stamp:''})) {
