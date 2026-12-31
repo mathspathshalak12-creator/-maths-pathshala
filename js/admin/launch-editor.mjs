@@ -2,7 +2,7 @@ import {launchFees,feeBox,MAX_LAUNCHES,LAUNCH_CATEGORIES,LAUNCH_STATUSES,newLaun
 import {registrationState} from '../public-launches.mjs?v=5';
 const node=(tag,text='',cls='')=>{const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;};
 const button=(text,fn,cls='')=>{const b=node('button',text,cls);b.type='button';b.onclick=fn;return b;};
-export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
+export function mountLaunchEditor(host,{getDraft,changed,loadSources,savedCampaigns=()=>[]}){
  let selected='',sources={batches:[],stats:[],known:false,stamp:''},loading=false,refreshError='',view='desktop',filter='all',search='';
  const list=node('div','','ls-list'),workspace=node('div','','ls-workspace'),editor=node('div','','ls-editor'),preview=node('aside','','ls-preview'),counts=node('div','','ls-metrics'),sourceStatus=node('p','','ls-source-status');
  const top=node('div','','ls-heading');
@@ -12,10 +12,10 @@ export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
  top.append(heading,actions);
  const toolbar=node('div','','ls-toolbar');
  const query=node('input');query.type='search';query.placeholder='Search launches';query.setAttribute('aria-label','Search launches');query.oninput=()=>{search=query.value;drawList();};
- const select=node('select');select.setAttribute('aria-label','Filter launches');for(const [value,label] of [['all','All statuses'],['draft','Draft'],['published','Published'],['archived','Archived']])select.add(new Option(label,value));select.onchange=()=>{filter=select.value;drawList();};
+ const select=node('select');select.setAttribute('aria-label','Filter launches');for(const [value,label] of [['all','All statuses'],['draft','Draft'],['published','Published'],['archived','Archived'],['batch','Batch popups'],['history','Previous launches']])select.add(new Option(label,value));select.onchange=()=>{filter=select.value;drawList();};
  toolbar.append(query,select);
  const legacy=node('div','','ls-legacy');
- workspace.append(editor,preview);host.replaceChildren(top,counts,sourceStatus,legacy,toolbar,list,workspace);
+ workspace.append(editor,preview);host.replaceChildren(top,counts,sourceStatus,toolbar,legacy,list,workspace);
  const entries=()=>getDraft().launches??=([]);
  const current=()=>entries().find(c=>c.id===selected);
  function create(copy){
@@ -34,15 +34,11 @@ export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
   document.getElementById('publish')?.scrollIntoView({block:'nearest'});
  }
  function drawList(){
-  legacy.replaceChildren(node('strong','Batch visitor popups'),node('p','These are separate from studio campaigns. To hide one, select OFF and update the batch.'));
-  const link=node('a','Manage batch popups ↗');link.href='admin.html#batches-section';legacy.append(link);
-  for(const batch of sources.batches.filter(b=>b.launchActive)){
-   const a=node('a','Edit / turn off · Class '+batch.class+' · '+batch.name);
-   a.href='admin.html?editLaunch='+encodeURIComponent(batch.id)+'#batches-section';legacy.append(a);
-  }
+  legacy.replaceChildren(node('strong','Existing launches'),node('p','Search by launch title, batch name or class. Batch popups are edited in Batches. Choose OFF and Update Batch to hide a popup.'));
+  const link=node('a','Manage all batches ↗');link.href='admin.html#batches-section';legacy.append(link);
   const all=entries(),now=Date.now();
   counts.replaceChildren(...[['Campaigns',all.length],['Live / scheduled',all.filter(c=>['Live','Scheduled','Coming soon'].includes(launchWindow(c,now))).length],['Drafts',all.filter(c=>c.status==='draft').length],['Existing batches',sources.known?sources.batches.length:'—']].map(([k,v])=>{const card=node('div','','ls-metric');card.append(node('span',k),node('strong',String(v)));return card;}));
-  const matching=sortedLaunches(all).filter(c=>(filter==='all'||c.status===filter)&&(!search||[c.title,c.category,c.summary].some(v=>String(v||'').toLowerCase().includes(search.toLowerCase()))));
+  const matching=sortedLaunches(all).filter(c=>(filter==='all'||c.status===filter)&&(!search||[c.title,c.category,c.summary,c.className].some(v=>String(v||'').toLowerCase().includes(search.toLowerCase()))));
   list.replaceChildren();
   for(const c of matching){
    const b=button('',()=>edit(c),'ls-card');
@@ -53,7 +49,46 @@ export function mountLaunchEditor(host,{getDraft,changed,loadSources}){
    if(c.status==='archived')tools.append(button('Restore as draft',()=>{c.status='draft';filter=select.value='all';notify();edit(c);}));
    item.append(b,tools);list.append(item);
   }
-  if(!matching.length)list.append(node('p',all.length?'No campaigns match the selected filter.':'No campaigns yet. Create a launch or link an existing batch or service.','ls-empty'));
+  const matches=(...values)=>values.some(v=>String(v||'').toLowerCase().includes(search.trim().toLowerCase()));
+  const batchTitle=b=>String(b.launchTitle||'').trim()||((b.name||'New Batch')+' — Admissions Open');
+  const popupRows=new Map(sources.batches.filter(b=>b.launchActive||b.launchTitle||filter==='batch').map(b=>[b.id,{batch:b}]));
+  for(const snapshot of sources.popupStats||[]){
+   const batch=sources.batches.find(b=>b.id===snapshot.id);
+   popupRows.set(snapshot.id||snapshot.name,{batch:batch||snapshot,snapshot,unverified:!batch});
+  }
+  for(const {batch,snapshot,unverified} of popupRows.values()){
+   const active=unverified||batch.launchActive;
+   if(!['all','batch',active?'published':'archived'].includes(filter))continue;
+   const title=batchTitle(batch),online=snapshot?batchTitle(snapshot):'';
+   if(!matches(title,online,batch.name,batch.launchSubtitle,'Class '+batch.class))continue;
+   const item=node('div','','ls-entry'),body=node('div','','ls-card'),info=node('div');
+   info.append(node('strong',title),node('small','Batch popup · Class '+(batch.class||'—')+' · '+batch.name));
+   if(online&&(online!==title||!active))info.append(node('small','Public summary: '+online+' · Check batch sync'));
+   const status=node('span',unverified?'Public summary':active?'Popup ON':'Popup OFF','ls-status');
+   status.dataset.state=unverified?'draft':active?'published':'archived';
+   body.append(info,status);item.append(body);
+   const fees=launchFees({},batch);
+   if(fees.price)item.append(feeBox(document,fees));
+   const a=node('a',unverified?'Check batch records ↗':'Edit launch / turn popup '+(active?'off':'on')+' ↗');
+   a.href=unverified?'admin.html#batches-section':'admin.html?editLaunch='+encodeURIComponent(batch.id)+'#batches-section';
+   a.style.color='#123e9c';item.append(a);list.append(item);
+  }
+  const seen=new Set(all.map(c=>c.id));
+  for(const {campaign:c,current:isLive} of savedCampaigns()){
+   if(seen.has(c.id))continue;
+   seen.add(c.id);
+   if(!['all','history',isLive?'published':'archived'].includes(filter)||!matches(c.title,c.category,c.summary,c.className))continue;
+   const item=node('div','','ls-entry');
+   item.append(node('strong',c.title||'Untitled launch'),node('small',isLive?'Published · missing from local draft':'Previous version · no longer published'));
+   item.append(button(isLive?'Recover for editing':'Restore as draft',()=>{
+    if(entries().length>=MAX_LAUNCHES){sourceStatus.textContent='Campaign limit reached. Remove an unused draft first.';return;}
+    if(entries().some(x=>x.id===c.id))return;
+    const restored={...structuredClone(c),status:isLive?'published':'draft'};
+    entries().push(restored);filter=select.value='all';search=query.value='';notify();edit(restored);
+   },'ls-primary'));
+   list.append(item);
+  }
+  if(!list.childElementCount)list.append(node('p',loading?'Loading batch titles…':search||filter!=='all'?'No matching launches. Clear search or choose All statuses.':'No launches found. Refresh batch sources to check older popups.','ls-empty'));
  }
  function field(parent,label,c,key,{options,type='text',max=300,placeholder='',fallback=false}={}){
   const wrap=node('label',label),input=node(type==='textarea'?'textarea':options?'select':'input');
