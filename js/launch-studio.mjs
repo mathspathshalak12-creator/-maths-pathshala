@@ -63,6 +63,7 @@ export function validateLaunches(items,config,batches=[],{known=true,previous=[]
   for(const [key,max] of Object.entries({title:100,summary:300,details:2500,className:60,subjects:180,fee:80,buttonText:45,imageUrl:900,videoUrl:900})){
    if(typeof c[key]!=='string'||c[key].length>max)throw Error('Check '+key+' length: '+label);
   }
+  if(launchFees(c).error)throw Error(launchFees(c).error+' · '+label);
   if(!Number.isInteger(Number(c.priority))||Number(c.priority)<1||Number(c.priority)>10)throw Error('Priority must be 1–10: '+label);
   for(const key of ['start','end','registrationStart','registrationEnd','countdownAt'])if(c[key]&&!Number.isFinite(launchDate(c[key])))throw Error('Check IST dates: '+label);
   if(c.start&&c.end&&launchDate(c.end)<=launchDate(c.start))throw Error('Promotion expiry must be after its start: '+label);
@@ -78,4 +79,33 @@ export function validateLaunches(items,config,batches=[],{known=true,previous=[]
   }
   if(c.registration==='batch'&&c.sourceType!=='batch')throw Error('Batch registration requires a linked batch: '+label);
  }
+}
+
+export function launchFees(c,batch=null){
+ const present=x=>x!==undefined&&x!==null&&x!=='';
+ const money=n=>'₹'+n.toLocaleString('en-IN');
+ const valid=n=>/^\d{1,9}$/.test(String(n));
+ const custom=present(c.actualFee)||present(c.offerFee);
+ if(!custom&&String(c.fee||'').trim())return {title:'Fee details',price:String(c.fee).slice(0,80)};
+ const base=custom?c.actualFee:batch?.baseFee;
+ if(!custom&&!(Number(base)>0))return {};
+ if(!valid(base))return {error:'Enter the actual fee in whole rupees.'};
+ const actual=Number(base),pct=Number(batch?.offerPercent);
+ const offer=custom?c.offerFee:pct>0&&pct<=100?Math.round(actual*(1-pct/100)):undefined;
+ if(present(offer)&&(!valid(offer)||Number(offer)>actual))return {error:'Offer price must be between ₹0 and the actual fee.'};
+ if(!present(offer)||Number(offer)===actual)return {title:'Actual fee',price:money(actual)};
+ const saving=actual-Number(offer);
+ const percent=Number((custom?saving*100/actual:pct).toFixed(2));
+ return {title:'Offer price',price:money(Number(offer)),original:money(actual),saving:money(saving)+(percent>0?' ('+percent+'% off)':'')};
+}
+export function feeBox(root,fees){
+ const box=root.createElement('div');box.className='mp-fee-box';
+ function row(tag,value){const el=root.createElement(tag);el.textContent=value;box.append(el);}
+ if(fees.error)row('span',fees.error);
+ else if(fees.price){
+  if(fees.original)row('span','Actual fee '+fees.original);
+  row('strong',fees.title+' '+fees.price);
+  if(fees.saving)row('small','You save '+fees.saving);
+ }
+ return box;
 }
