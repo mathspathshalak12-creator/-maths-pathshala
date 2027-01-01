@@ -1,3 +1,4 @@
+import { createExamClock, deadlineFor } from './live-time.mjs?v=1';
 import { learningData, mountLearningCentre } from './learning-centre.mjs?v=unified-paper-5';
 import { openAnswerDraft } from './answer-draft.mjs?v=dual-store-1';
 import { collection, doc, getDocs, getDocFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc, writeBatch }
@@ -41,6 +42,7 @@ export async function encodeAnswerCopy(file) {
 }
 
 export function mountSparkTests({ db, auth, examId = null, attemptPage = null }) {
+  const time = createExamClock();
   let owner, active, timer, url, busy = false;
   let tests = [], scoreRows = [], reviewLoadError = false, refreshTask, centreTab = 'exams';
   const mistakesOnly = new Set();
@@ -49,7 +51,11 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
   const reviewLoads = new Map();
   const root = () => document.getElementById('cloud-exam-portal');
   const clearTimer = () => { clearInterval(timer); timer = undefined; };
+  function retryLoad() {
+    if (examId && !active && owner && !busy) void refresh();
+  }
   function reset() {
+    window.removeEventListener('online',retryLoad);
     clearTimer();
     active?.stopSchedule?.();
     if (url) URL.revokeObjectURL(url);
@@ -264,10 +270,10 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         link.textContent='Return to Test Centre'; link.href='../#mp-test-centre';
         card.append(link); root().replaceChildren(card); return;
       }
-      if (!test.live || Date.now() >= ends(test)+15000) { root().replaceChildren(element('p','This test is closed.','cloud-exam-form')); return; }
-      if (Date.now() < starts(test)) {
+      if (!test.live || time.now() >= ends(test)+15000) { root().replaceChildren(element('p','This test is closed.','cloud-exam-form')); return; }
+      if (time.now() < starts(test)) {
         root().replaceChildren(element('p','Test opens '+indiaTime(starts(test))+'.','cloud-exam-form'));
-        timer=setTimeout(()=>void refresh(),Math.min(starts(test)-Date.now()+500,2147483647));
+        timer=setTimeout(()=>void refresh(),Math.min(starts(test)-time.now()+500,2147483647));
         return;
       }
       if (test.attempt) void resume(test,test.attempt);
@@ -280,7 +286,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     for (const test of tests) {
       // Closed/expired catalog records stay in Firestore for score and rank history,
       // but must not appear in the active Test Centre, even after submission.
-      if (test.attempt?.submittedAt || !test.live || Date.now() >= ends(test)) continue;
+      if (test.attempt?.submittedAt || !test.live || time.now() >= ends(test)) continue;
       const row = element('article',null,'mp-test-card');
       const description = element('div',null,'mp-test-card-info');
       description.append(element('h3',test.title));
@@ -289,10 +295,10 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       if (attempt?.submittedAt) {
         description.append(element('p',typeof attempt.score==='number'
           ? 'Score: '+attempt.score+' / '+test.maxScore+(attempt.rank ? ' · Batch rank #'+attempt.rank+' of '+attempt.rankSize : '') : 'Submitted · Result pending'));
-      } else if (test.live && Date.now()<ends(test)) {
+      } else if (test.live && time.now()<ends(test)) {
         description.append(element('p',test.durationMinutes+' min · '+(test.kind==='pdf'?'PDF paper':'Question paper')));
         if (Number.isFinite(starts(test))) description.append(element('p',indiaTime(starts(test))+' – '+indiaTime(ends(test))));
-        if (Date.now()<starts(test)) {
+        if (time.now()<starts(test)) {
           row.append(description,element('span','Upcoming','spark-upcoming'));
           exams.append(row);
           continue;
@@ -354,11 +360,15 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const user = auth.currentUser;
     if (!user?.email) { reset(); return []; }
     if (owner?.uid !== user.uid) { reset(); owner = user; }
+    if (examId) window.addEventListener('online',retryLoad);
     if (refreshTask) return refreshTask;
     const task = (async () => {
       try {
+        const clockReady = time.sync();
         const catalog = collection(db,'sparkCatalog',user.email.toLowerCase(),'tests');
         const entries = examId ? [await getDocFromServer(doc(catalog,examId))].filter(item=>item.exists()) : (await getDocs(catalog)).docs;
+        if (!isCurrent(user.uid)) return [];
+        await clockReady;
         if (!isCurrent(user.uid)) return [];
         const previous = new Map(tests.map(t=>[t.id,t]));
         const rows = await Promise.all(entries.map(async item => {
@@ -461,7 +471,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     if (attempt.submittedAt) { active=undefined;void refresh();return; }
     busy=true;
     const key='spark-exam:'+uid+':'+test.id;
-    const deadline=Math.min(attempt.startedAt.toMillis()+test.durationMinutes*60000,ends(test));
+    const deadline=deadlineFor(attempt.startedAt.toMillis(),test);
     const run = { deadline,startedMs:attempt.startedAt.toMillis(),test,key,answers:{},writtenResponse:'',uid };
     run.draft = openAnswerDraft(key, attempt.startedAt.toMillis());
     const loading=element('p','Loading paper…','mp-test-empty');
@@ -470,7 +480,8 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     try {
       Object.assign(run, await run.draft.restore());
       if (!isCurrent(uid) || active!==run) return;
-      if (Date.now()<deadline) {
+      if (!Number.isFinite(deadline)) throw Error('Invalid exam schedule. Please contact your teacher.');
+      if (!time.calibrated() || time.now()<deadline) {
         const keyDoc=await getDocFromServer(doc(paperRef(test.id),'keys',attempt.key));
         if (!keyDoc.exists()) throw new Error('This test is unavailable.');
         const meta=keyDoc.data();
@@ -509,6 +520,10 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     const fields=element('fieldset',null,'spark-attempt-fields');
     const header=element('div',null,'spark-attempt-header');
     const heading=element('h3',run.test.title);
+    const connection=element('small');
+    connection.style.cssText='display:block;font-size:12px;font-weight:500;margin-top:4px';
+    connection.setAttribute('role','status');
+    heading.append(connection);
     header.append(heading,clock);
     form.append(header,fields);
     const groups = [];
@@ -538,6 +553,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     function showQuestion(index) {
       if (index < 0 || index >= questionCount) return;
       selected = index;
+      try { sessionStorage.setItem(run.key+':position:'+run.startedMs,String(index)); } catch {}
       groups.forEach((group,i)=>{group.hidden=i!==selected;});
       questionButtons.forEach((button,i)=>{
         button.classList.toggle('spark-flagged',flagged.has(i));
@@ -638,7 +654,13 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       questionNav.append(jump);
       fields.append(group);
     }
-    let retryAfter=0;
+    let retryAfter=0, retryDelay=2000;
+    function restartClock() {
+      if (active!==run || run.sending) return;
+      clearTimer();
+      timer=setInterval(tick,250);
+      tick();
+    }
     async function send(automatic=false) {
       if (run.sending || active!==run) return;
       run.sending=true;submit.disabled=true;fields.disabled=true;clearTimer();
@@ -657,7 +679,12 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         if (automatic) {
           const extended = await runTransaction(db,async tx=>{
             const data=(await tx.get(assignment)).data();
-            if (data?.live && Math.min(run.startedMs+data.durationMinutes*60000,ends(data))>Date.now()) return data;
+            const latest=deadlineFor(run.startedMs,data);
+            if (!data?.live || !Number.isFinite(latest)) throw Error('Schedule unavailable. Waiting to reconnect.');
+            if (latest>time.now()) return data;
+            const existing=(await tx.get(ref)).data();
+            if (existing?.submittedAt) return null;
+            if (existing?.startedAt?.toMillis()!==run.startedMs) throw Error('Attempt changed. Please reopen the test.');
             writeResponse(tx);
             return null;
           });
@@ -665,7 +692,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
           if (extended) {
             run.sending=false;submit.disabled=false;fields.disabled=false;
             applySchedule(extended);
-            if (active===run) timer=setInterval(tick,250);
+            restartClock();
             return;
           }
         } else if (run.answerCopy) {
@@ -677,48 +704,91 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
         }
         if (active!==run) return;
         run.draft.clear();
+        try { sessionStorage.removeItem(run.key+':position:'+run.startedMs); } catch {}
         if (url) URL.revokeObjectURL(url);
         run.stopSchedule?.();
         url=undefined;active=undefined;
         await refresh();
       } catch(error) {
         if (active!==run) return;
-        run.sending=false;submit.disabled=false;fields.disabled=Date.now()>=run.deadline;
+        run.sending=false;submit.disabled=false;fields.disabled=time.now()>=run.deadline;
         status.textContent=error.code==='permission-denied'?'The test window closed or this attempt was already submitted.':error.message;
-        retryAfter=Date.now()+2000;
+        retryAfter=performance.now()+retryDelay;
+        retryDelay=Math.min(30000,retryDelay*2);
         if (!fields.disabled || (automatic && error.code!=='permission-denied')) timer=setInterval(tick,250);
       }
     }
     const assignment = doc(db,'sparkCatalog',owner.email.toLowerCase(),'tests',run.test.id);
+    let revision=0, confirmed=false, listenerFailed=false, reading=false;
+    function showConnection() {
+      const offline=!navigator.onLine;
+      connection.textContent=offline ? 'Offline · Keep this tab open' :
+        !confirmed ? 'Checking exam schedule…' :
+        !time.calibrated() ? 'Using device time · Retrying sync' :
+        listenerFailed ? 'Live connection interrupted · Checking periodically' : 'Exam time synced';
+      connection.style.color=offline || !confirmed || listenerFailed || !time.calibrated() ? '#92400e' : '#047857';
+    }
     function applySchedule(data) {
-      if (active!==run || !data?.live) return;
-      const end = Math.min(run.startedMs + data.durationMinutes*60000, ends(data));
-      if (!(end > run.deadline)) return;
+      if (active!==run) return;
+      const end=deadlineFor(run.startedMs,data);
+      confirmed=Boolean(data?.live && Number.isFinite(end));
+      showConnection();
+      if (!confirmed || end===run.deadline) return;
+      const change=end-run.deadline;
       run.deadline=end;
-      Object.assign(run.test, {durationMinutes:data.durationMinutes, endsAt:data.endsAt});
-      if (!run.questions && !run.pdf && Date.now()<end) {
-        run.stopSchedule?.();
+      Object.assign(run.test,{durationMinutes:data.durationMinutes,endsAt:data.endsAt});
+      if (!run.questions && !run.pdf && time.now()<end) {
+        run.stopSchedule();
         active=undefined;
         clearTimer();
         void refresh();
         return;
       }
-      if (!run.sending && Date.now()<end) fields.disabled=false;
-      status.textContent='Your exam time has been extended.';
+      if (run.sending) return;
+      fields.disabled=time.now()>=end;
+      status.textContent=change>0 ? 'Your exam time has been extended.' : 'Your exam time has been reduced. Check the timer.';
+      retryAfter=0;
+      restartClock();
     }
-    let readingSchedule=false;
-    async function syncSchedule() {
-      if (readingSchedule || active!==run || document.hidden) return;
-      readingSchedule=true;
-      try { applySchedule((await getDocFromServer(assignment)).data()); }
-      catch { /* Retry on the next tick or when connectivity returns. */ }
-      finally { readingSchedule=false; }
+    async function syncSchedule(event) {
+      if (active!==run || (document.hidden && time.calibrated())) return;
+      if (!navigator.onLine) {
+        confirmed=false;
+        showConnection();
+        return;
+      }
+      if (event || !time.calibrated()) {
+        await time.sync(Boolean(event));
+        if (active!==run) return;
+        showConnection();
+      }
+      // A healthy snapshot stream needs no repeated Firestore reads.
+      if (reading || (!event && confirmed && !listenerFailed)) return;
+      reading=true;
+      const before=revision;
+      try {
+        const snap=await getDocFromServer(assignment);
+        if (before===revision && active===run) {
+          retryAfter=0;
+          applySchedule(snap.data());
+        }
+      } catch {
+        if (before===revision && active===run) { confirmed=false; showConnection(); }
+      } finally { reading=false; }
     }
+    showConnection();
     const unsubscribe=onSnapshot(assignment,{includeMetadataChanges:true},snap=>{
-      if (!snap.metadata.fromCache) applySchedule(snap.data());
-    },()=>void syncSchedule());
+      if (active!==run) return;
+      revision++;
+      if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) {
+        confirmed=false;
+        showConnection();
+        return;
+      }
+      applySchedule(snap.data());
+    },()=>{ listenerFailed=true; void syncSchedule(); });
     const poll=setInterval(syncSchedule,15000);
-    const events=['pageshow','focus','online'];
+    const events=['pageshow','online','offline'];
     for (const event of events) window.addEventListener(event,syncSchedule);
     document.addEventListener('visibilitychange',syncSchedule);
     run.stopSchedule=()=>{
@@ -727,11 +797,22 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       for (const event of events) window.removeEventListener(event,syncSchedule);
       document.removeEventListener('visibilitychange',syncSchedule);
     };
-    void syncSchedule();
     function tick() {
-      const seconds=Math.max(0,Math.ceil((run.deadline-Date.now())/1000));
+      if (active!==run || run.sending) return;
+      const seconds=Math.max(0,Math.ceil((run.deadline-time.now())/1000));
       clock.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' remaining';
-      if (!seconds && Date.now()>=retryAfter) void send(true);
+      if (!seconds) {
+        fields.disabled=true;
+        if (!navigator.onLine) {
+          status.textContent='Time up · Keep this tab open. Submission will retry when online.';
+        } else if (!time.calibrated()) {
+          status.textContent='Verifying exam time before automatic submission…';
+        } else if (performance.now()>=retryAfter) void send(true);
+      } else if (fields.disabled) {
+        fields.disabled=false;
+        status.textContent='Exam clock synchronized. You can continue.';
+
+      }
     }
     if (examId && questionCount) {
       const sidebar=element('aside',null,'spark-attempt-sidebar');
@@ -761,7 +842,10 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
       const layout=element('div',null,'spark-workspace-grid');
       layout.append(box,sidebar);form.append(layout,drawer);
       controls.append(previous,jumpMenu,next);
-      updateCount();showQuestion(0);
+      let position=0;
+      try { position=Number(sessionStorage.getItem(run.key+':position:'+run.startedMs)); } catch {}
+      updateCount();
+      showQuestion(Number.isInteger(position) && position>=0 && position<questionCount ? position : 0);
     }
     if (examId) {
       header.append(submit);
@@ -772,11 +856,11 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     }
     form.addEventListener('submit',event=>{event.preventDefault();if (confirm('Submit your answers?')) void send();});
     root()?.replaceChildren(form);
-    clearTimer();timer=setInterval(tick,250);tick();
+    restartClock();
   }
 
   function dashboardFocus(){
-    const now = Date.now();
+    const now = time.now();
     const open = tests.filter(t => !t.attemptUnavailable && !t.attempt?.submittedAt && t.live && starts(t)<=now && now<ends(t));
     const current = open.find(t => t.attempt) || open[0];
     if(current) return {active:true,text:(current.attempt ? 'In progress · ' : 'Live test · ') + current.title + (Number.isFinite(ends(current)) ? ' · Until ' + indiaTime(ends(current)) : ''),button:'Open Test Centre'};
@@ -787,7 +871,7 @@ export function mountSparkTests({ db, auth, examId = null, attemptPage = null })
     return null;
   }
   function weekSchedule(){
-    return tests.filter(t => t.live && !t.attempt?.submittedAt && Number.isFinite(starts(t)) && Date.now() < ends(t))
+    return tests.filter(t => t.live && !t.attempt?.submittedAt && Number.isFinite(starts(t)) && time.now() < ends(t))
       .map(t => ({title:t.title,kind:'Test',date:new Date(starts(t)).toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'}),
         time:new Date(starts(t)).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}),target:'mp-test-centre'}));
   }

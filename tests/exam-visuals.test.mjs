@@ -28,12 +28,12 @@ test('existing result release condition and live question handlers remain in con
  assert.match(s,/if\(placement==='centre'\)appendReviewBreakdown\(card,review,canShowKey\)/);
  assert.match(s,/answerMeter\.value=count/);
  assert.match(s,/run\.draft\.set\(field, value/);
- assert.match(s,/timer=setInterval\(tick,250\);tick\(\)/);
+ assert.match(s,/timer=setInterval\(tick,250\);\s*tick\(\)/);
  assert.match(s,/if \(confirm\('Submit your answers\?'\)\) void send\(\)/);
  const css=read('css/exam-v3.css');
  assert.match(css,/body\.mp-exam-attempt \.spark-timer/);assert.match(css,/body\.mp-exam-attempt \.mp-exam-answer-meter/);
  assert.doesNotMatch(css,/\[hidden\]\s*\{[^}]*display\s*:\s*(?:block|grid|flex)/);
  for(const p of ['index.html','attempt/index.html','test-panel/index.html'])assert.match(read(p),/css\/exam-v3\.css\?v=1/);
- assert.match(read('index.html'),/spark-student\.mjs\?v=phase5-visual-1/);
- assert.match(read('attempt/index.html'),/spark-student\.mjs\?v=phase5-visual-1/);
+ assert.match(read('index.html'),/spark-student\.mjs\?v=live-engine-1/);
+ assert.match(read('attempt/index.html'),/spark-student\.mjs\?v=live-engine-1/);
 });
