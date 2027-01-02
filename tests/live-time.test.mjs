@@ -61,3 +61,17 @@ test('admin confirmation gates one transaction across paper, assignments and key
   assert.deepEqual(writes,[['db/sparkTests/test',35],['db/sparkCatalog/a/tests/test',35],['db/sparkCatalog/b/tests/test',35],['key',35]]);
   assert.equal(updated.endsAt.toMillis(),now+3000000);
 });
+
+test('reductions after resume count completed pauses without spending personal extra time',()=>{
+  const minute=60000;
+  const resumed={...exam,durationMinutes:30,endsAt:Timestamp.fromMillis(35*minute),
+    breaks:[{from:10*minute,until:15*minute}]};
+  const now=29*minute;
+  const reduced={...resumed,...adjustSchedule(resumed,-2,now,Timestamp)};
+  assert.equal(deadlineFor(0,reduced)-now,4*minute);
+  assert.equal(deadlineFor(16*minute,reduced)-now,4*minute);
+  assert.doesNotThrow(()=>adjustSchedule(resumed,-5,now,Timestamp));
+  assert.throws(()=>adjustSchedule(resumed,-6,now,Timestamp),/one minute/);
+  assert.throws(()=>adjustSchedule(resumed,-2,12*minute,Timestamp),/running test/);
+  assert.throws(()=>adjustSchedule({...resumed,reserveMs:4*minute},-2,now,Timestamp),/one minute/);
+});

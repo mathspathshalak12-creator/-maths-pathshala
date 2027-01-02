@@ -1,3 +1,4 @@
+import {breakCredit} from '../../js/exams/control-time.mjs';
 import {createExamClock} from '../../js/exams/live-time.mjs?v=1';
 
 export function adjustSchedule(current, delta, now, Timestamp) {
@@ -8,7 +9,7 @@ export function adjustSchedule(current, delta, now, Timestamp) {
     throw Error('Keep at least one minute of exam duration.');
   if (delta<0) {
     const earliest=current.startsAt?.toMillis?.();
-    if (!Number.isFinite(earliest) || Math.min(end-(current.reserveMs||0),earliest+durationMinutes*60000)<now+60000)
+    if (!Number.isFinite(earliest) || Math.min(end-(current.reserveMs||0),earliest+durationMinutes*60000+breakCredit(current,earliest,now))<now+60000)
       throw Error('Cannot reduce time safely. Leave at least one minute for every active student.');
   }
   return {durationMinutes,endsAt:Timestamp.fromMillis(end)};
