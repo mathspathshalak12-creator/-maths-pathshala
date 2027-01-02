@@ -1,0 +1,16 @@
+.mpq-tools,.mpq-settings{display:grid;gap:12px;padding:16px;border-radius:14px;border:1px solid #cedbea;background:#f6f9fe;color:#173554;font-size:14px;line-height:1.5;min-width:0}
+.mpq-tools{background:#102c4e;color:#fff;border-top:3px solid #e8bd62}
+.mpq-tools h3{font-size:19px;font-weight:750;color:#ffda8b}
+.mpq-tools summary{cursor:pointer;font-weight:650;padding-block:6px}
+.mpq-row,.mpq-image{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.mpq-row input[type=text]{min-width:105px;max-width:100%}
+.mpq-row input[type=number]{width:82px}
+.mpq-row select,.mpq-row input[type=number],.mpq-settings textarea,.mpq-tools textarea{background:white;border:1px solid #a6bcd2;padding:7px;border-radius:7px;color:#142d48;max-width:100%}
+.mpq-settings textarea,.mpq-tools textarea{display:block;width:100%;min-height:75px;margin:8px 0}
+.mpq-image img{max-width:125px;max-height:96px}
+.mpq-btn,.mpq-image label{cursor:pointer;font-weight:600;padding:7px 10px;border-radius:7px;color:#123853;background:#e4effc;border:1px solid #b8cee3}
+.mpq-image input{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+.mpq-image label:focus-within,.mpq-btn:focus-visible{outline:3px solid #d69e34}
+.mpq-row input[type=checkbox],.mpq-tools input[type=checkbox]{accent-color:#167665;width:17px;height:17px;vertical-align:middle}
+.mpq-settings small{font-size:13px;color:#456078}
+@media(max-width:560px){.mpq-row{gap:6px}.mpq-tools,.mpq-settings{padding:10px}.mpq-row select{width:100%}.mpq-image label{font-size:12px;padding:6px}}

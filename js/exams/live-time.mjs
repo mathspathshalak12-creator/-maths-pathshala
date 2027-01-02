@@ -1,10 +1,4 @@
-// The start is assigned by Firestore. The exam window caps late joiners.
-export function deadlineFor(start, schedule) {
-  const minutes = schedule?.durationMinutes;
-  const end = schedule?.endsAt?.toMillis?.() ?? Infinity;
-  if (!Number.isFinite(minutes) || minutes <= 0 || !Number.isFinite(start) || !(end > start)) return NaN;
-  return Math.min(start + minutes * 60000, end);
-}
+export {controlledDeadline as deadlineFor} from './control-time.mjs';
 
 // Use the site's HTTP clock as an estimate, never as an authorization check.
 // No student identifiers, exam data or extra Firestore writes are needed.

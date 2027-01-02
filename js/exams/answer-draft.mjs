@@ -34,12 +34,13 @@ export function openAnswerDraft(legacyKey, startedAt) {
         }
       } catch {}
     }
-    const answers = Object.create(null), flags = [];
+    const answers = Object.create(null), flags = [], timers=Object.create(null);
     for (const [field, {value}] of fields) {
+      if (field.startsWith('timer/') && Number.isFinite(value)) timers[field.slice(6)]=value;
       if (field.startsWith('answer/')) answers[field.slice(7)] = value;
       if (field.startsWith('flag/') && value) flags.push(field.slice(5));
     }
-    return {answers, flags, writtenResponse: fields.get('written')?.value || ''};
+    return {answers, flags, timers, hasWritten:fields.has('written'), writtenResponse: fields.get('written')?.value || ''};
   }
 
   read();

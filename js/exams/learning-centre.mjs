@@ -1,3 +1,5 @@
+import {typeset} from './equations.mjs';
+import {includesChoice,toggleChoice,choiceText,optionImage,numericMatch} from './choices.mjs';
 // Read-only learning tools. Never writes official attempts or scores.
 export function releasedReview(test, now=Date.now()){
  const end=test.endsAt?.toMillis?.()??Infinity;
@@ -9,7 +11,7 @@ export function learningData(tests,now=Date.now()){
  const released=tests.map(test=>({test,result:releasedReview(test,now)})).filter(x=>x.result);
  const attempted=released.filter(x=>x.test.attempt?.submittedAt&&Number(x.test.maxScore)>0).sort((a,b)=>(a.result.submittedAt?.toMillis?.()??0)-(b.result.submittedAt?.toMillis?.()??0));
  const history=attempted.map(({test,result})=>({id:test.id,title:test.title,score:result.score,max:test.maxScore,percent:Math.round(result.score/test.maxScore*100),rank:result.rank,size:result.rankSize}));
- const objective=r=>!r.manuallyOverridden&&r.correctAnswerDisplay!=='Hard-copy evaluation'&&typeof r.isCorrect==='boolean';
+ const objective=r=>!r.liveMode&&!r.manuallyOverridden&&r.correctAnswerDisplay!=='Hard-copy evaluation'&&typeof r.isCorrect==='boolean';
  const practice=released.flatMap(({test,result})=>result.responseSheet.filter(r=>objective(r)&& (r.questionPrompt||r.questionImage)&& (r.questionType==='mcq'?r.options?.length&&r.correctOptionId:typeof r.correctAnswerDisplay==='string'&&r.correctAnswerDisplay.trim())).map(r=>({...r,key:test.id+':'+r.questionId,testTitle:test.title,absent:!test.attempt?.submittedAt})));
  const mistakes=practice.filter(r=>!r.absent&&!r.isCorrect);
  const recent=history.slice(-5);
@@ -38,21 +40,23 @@ export function mountLearningCentre({tests,uid,now=Date.now(),mode='revision'}){
   const layout=el('div');layout.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start';
   const question=el('section'),nav=el('aside');for(const item of [question,nav])item.style.cssText='background:white;border:1px solid #dbe3ee;border-radius:14px;padding:16px;min-width:0;overflow-wrap:anywhere';
   layout.append(question,nav);shell.append(head,note,status,layout);dialog.append(shell);panel.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  function correct(r,value){if(value===undefined||!String(value).trim())return false;return r.questionType==='mcq'?String(value)===String(r.correctOptionId):String(value).trim().toLowerCase()===String(r.correctAnswerDisplay).trim().toLowerCase()}
+  function correct(r,value){if(value===undefined||!String(value).trim())return false;if(r.numeric)return numericMatch({acceptedAnswers:String(r.correctAnswerDisplay).split(' / ')},value);return r.questionType==='mcq'?String(value)===String(r.correctOptionId):String(value).trim().toLowerCase()===String(r.correctAnswerDisplay).trim().toLowerCase()}
   function original(r){return r.selectedOptionId||r.selectedOptionText||r.textAnswer||''}
   function render(){
    const r=run[at];question.replaceChildren();nav.replaceChildren();
    status.textContent=review?'Review '+(at+1)+' of '+run.length:submitted?'Practice complete · '+run.filter(q=>correct(q,answers.get(q.key))).length+'/'+run.length+' correct':answers.size+' of '+run.length+' answered';
-   question.append(el('small',r.testTitle+' · Section '+(r.section||'General')),el('h3','Question '+(at+1)+' of '+run.length),el('p',r.questionPrompt||''));
+   question.append(el('small',r.testTitle+' · Section '+(r.section||'General')),el('h3','Question '+(at+1)+' of '+run.length),typeset(el('p'),r.questionPrompt));
    if(typeof r.questionImage==='string'&&/^data:image\/(png|jpeg|webp);base64,/i.test(r.questionImage)){const img=el('img');img.src=r.questionImage;img.alt='Original question';img.style.cssText='display:block;max-width:100%;height:auto;max-height:65vh;object-fit:contain;margin:12px auto';question.append(img)}
    const selected=review?original(r):answers.get(r.key);
    if(r.questionType==='mcq'){for(const [i,o] of r.options.entries()){
     const label=el('label');label.style.cssText='display:flex;align-items:center;gap:10px;border:1px solid #cbd5e1;padding:12px;margin:8px 0;border-radius:10px;cursor:pointer';
-    const input=el('input');input.type='radio';input.name='revision-option';input.value=String(o.id);input.checked=String(selected??'')===String(o.id)||(review&&!r.selectedOptionId&&r.selectedOptionText===o.text);input.disabled=submitted;
-    input.onchange=()=>{answers.set(r.key,String(o.id));render()};label.append(input,el('span',String.fromCharCode(65+i)+'. '+o.text));
-    if(submitted&&String(o.id)===String(r.correctOptionId)){label.style.background='#ecfdf5';label.style.borderColor='#059669';label.append(el('strong','✓ Correct'))}else if(submitted&&input.checked){label.style.background='#fef2f2';label.style.borderColor='#dc2626';label.append(el('strong','Your answer'))}question.append(label)
+    const input=el('input');input.type=r.multiple?'checkbox':'radio';input.name='revision-option';input.value=String(o.id);input.checked=includesChoice(selected,o.id)||(review&&!r.selectedOptionId&&r.selectedOptionText===o.text);input.disabled=submitted;
+    input.onchange=()=>{const value=toggleChoice(r,selected,o.id);if(value)answers.set(r.key,value);else answers.delete(r.key);render()};label.append(input,typeset(el('span'),String.fromCharCode(65+i)+'. '+o.text));
+    if(optionImage(o.image)){const image=el('img');image.src=o.image;image.alt='Option '+(i+1);image.style.maxWidth='70%';label.append(image)}
+    if(submitted&&includesChoice(r.correctOptionId,o.id)){label.style.background='#ecfdf5';label.style.borderColor='#059669';label.append(el('strong','✓ Correct'))}else if(submitted&&input.checked){label.style.background='#fef2f2';label.style.borderColor='#dc2626';label.append(el('strong','Your answer'))}question.append(label)
    }}else{const input=el('input');input.type='text';input.value=selected??'';input.placeholder='Enter your answer';input.disabled=submitted;input.style.cssText='width:100%;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:8px;padding:12px';input.oninput=()=>{if(input.value.trim())answers.set(r.key,input.value);else answers.delete(r.key);status.textContent=answers.size+' of '+run.length+' answered';updateNav()};question.append(input)}
-   if(submitted){question.append(el('p','Your answer: '+(review?(r.selectedOptionText||r.textAnswer||r.options?.find(o=>String(o.id)===String(selected))?.text||'Unanswered'):(r.options?.find(o=>String(o.id)===String(selected))?.text||selected||'Unanswered'))),el('p','Correct answer: '+(r.correctAnswerDisplay||r.options?.find(o=>String(o.id)===String(r.correctOptionId))?.text||'—')))}
+   if(submitted){question.append(typeset(el('p'),'Your answer: '+(review?(r.selectedOptionText||r.textAnswer||r.options?.find(o=>String(o.id)===String(selected))?.text||'Unanswered'):(choiceText(r,selected)||selected||'Unanswered'))),typeset(el('p'),'Correct answer: '+(r.correctAnswerDisplay||r.options?.find(o=>includesChoice(r.correctOptionId,o.id))?.text||'—')))}
+   if(submitted&&r.explanation)question.append(typeset(el('p'),'Solution · '+r.explanation));
    const controls=el('div');controls.style.cssText='display:flex;flex-wrap:wrap;gap:10px;margin-top:16px';const prev=button('Previous',()=>{at--;render()});prev.disabled=at===0;const next=button('Next',()=>{at++;render()});next.disabled=at===run.length-1;controls.append(prev,next);question.append(controls);updateNav();
   }
   function updateNav(){nav.replaceChildren(el('h4','Question Navigator'));const grid=el('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:7px';run.forEach((r,i)=>{const b=button(String(i+1),()=>{at=i;render()});b.style.cssText='padding:10px 4px;border-radius:8px;border:1px solid #94a3b8;background:'+(i===at?'#17365d':submitted?(review?'#fee2e2':correct(r,answers.get(r.key))?'#dcfce7':'#fee2e2'):answers.has(r.key)?'#dcfce7':'#f1f5f9')+';color:'+(i===at?'white':'#172033');if(i===at)b.setAttribute('aria-current','step');grid.append(b)});nav.append(grid);

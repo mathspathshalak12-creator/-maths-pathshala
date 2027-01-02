@@ -1,3 +1,5 @@
+import {mathIssues} from '../../js/exams/equations.mjs';
+import {validKey,optionImage} from '../../js/exams/choices.mjs';
 // Admin-only exam utilities; no changes to official grading.
 export function paperChecks(paper){
  const qs=paper?.questions||[], ids=new Set(), issues=[];
@@ -8,9 +10,19 @@ export function paperChecks(paper){
  if(!q.prompt?.trim()&&!q.image)issues.push(label+'Question text or image is missing.');
  if(q.image){images++;if(!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(q.image))issues.push(label+'Invalid image data.')}
  if(!Number.isFinite(q.marks)||q.marks<=0)issues.push(label+'Invalid marks.');else marks+=q.marks;
+ issues.push(...mathIssues(q).map(m=>label+m));
  if(q.evaluation==='manual')continue;
- if(q.type==='mcq'){if(!Array.isArray(q.options)||q.options.length<2||q.options.some(o=>!o.text?.trim())||!q.options.some(o=>o.id===q.correctOptionId))issues.push(label+'Complete MCQ options and answer key.')}
- else if(!q.acceptedAnswers?.some(a=>String(a).trim()))issues.push(label+'Accepted answer missing.');
+ if(q.format&&!q.context?.trim())issues.push(label+'Enter the case passage or assertion.');
+ if(q.format==='assertion'&&!q.prompt?.trim())issues.push(label+'Enter a reason.');
+ if(q.seconds!=null&&(!Number.isInteger(q.seconds)||q.seconds<0||q.seconds>14400))issues.push(label+'Use a whole number of seconds from 0 to 14400.');
+ if(q.negativeMarks!=null&&(!Number.isFinite(q.negativeMarks)||q.negativeMarks<0))issues.push(label+'Invalid negative marking.');
+ if(q.type==='mcq'){
+   const options=Array.isArray(q.options)?q.options:[];
+   for(const o of options)if(o.image){images++;if(!optionImage(o.image))issues.push(label+'Invalid option image.');}
+   if(options.length<2||options.length>6||new Set(options.map(o=>o.id)).size!==options.length||
+      options.some(o=>!o.id||String(o.id).includes(',')||(!o.text?.trim()&&!o.image))||!validKey(q))
+     issues.push(label+'Complete MCQ options and answer key. MSQ requires at least two correct answers.');
+ }else if(!validKey(q))issues.push(label+(q.numeric?'Enter a valid decimal key.':'Accepted answer missing.'));
  }return {issues,marks,images,count:qs.length,bytes:new TextEncoder().encode(JSON.stringify(paper||{})).length};
 }
 export function difficultyRows(questions,submissions){

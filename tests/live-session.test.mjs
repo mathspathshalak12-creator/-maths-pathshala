@@ -25,6 +25,7 @@ const stamp=n=>({toMillis:()=>n}),start=Number(sessionStorage.start ||= Date.now
 let exam={live:true,kind:'mcq',title:'Practice',durationMinutes:30,startsAt:stamp(start-10000),endsAt:stamp(start+3600000)};
 const attempt={startedAt:stamp(start),key:'demo'};
 const questions=[1,2].map(id=>({id:'q'+id,prompt:'Question '+id,marks:1,type:'mcq',options:[{id:'a',text:'First'},{id:'b',text:'Second'}]}));
+questions.push({...questions[0],id:'q3',multiple:true,seconds:1});
 const snap=data=>({exists:()=>true,id:'demo',data:()=>data,metadata:{fromCache:false}});
 export const getDocFromServer=async path=>snap(path.includes('/attempts/')?attempt:path.endsWith('questions')?{questions}:exam);
 export function onSnapshot(path,opts,cb){
@@ -60,7 +61,7 @@ test('student keeps answers and position through timer edits, refresh and offlin
   const timer=()=>nodes.find(n=>n.className==='spark-timer').textContent;
   await portal.refresh();await delay(20);
   radios()[0].dispatchEvent(new Event('change'));
-  nodes.find(n=>n.textContent==='Next').dispatchEvent(new Event('click'));
+  nodes.find(n=>n.textContent==='Save & Next').dispatchEvent(new Event('click'));
   radios()[3].dispatchEvent(new Event('change'));
   window.resizeExam(40);
   assert.match(timer(),/^39:/);
@@ -70,7 +71,18 @@ test('student keeps answers and position through timer edits, refresh and offlin
   portal.reset();nodes.length=0;
   await portal.refresh();await delay(20);
   assert.ok(radios()[0].checked && radios()[3].checked);
-  assert.ok(nodes.some(n=>n.textContent==='Question 2 of 2'));
+  assert.ok(nodes.some(n=>n.textContent==='Question 2 of 3'));
+  nodes.find(n=>n.textContent==='Save & Next').dispatchEvent(new Event('click'));
+  const checks=()=>nodes.filter(n=>n.type==='checkbox');
+  checks()[1].dispatchEvent(new Event('change'));
+  checks()[0].dispatchEvent(new Event('change'));
+  await delay(1300);
+  assert.ok(nodes.some(n=>n.textContent==='Time up · Answer locked'));
+  portal.reset();nodes.length=0;
+  await portal.refresh();await delay(30);
+  assert.ok(checks().every(n=>n.checked));
+  assert.equal(nodes.filter(n=>n.className==='cloud-exam-question')[2].disabled,true);
+  checks()[0].dispatchEvent(new Event('change'));
   navigator.onLine=false;
   window.dispatchEvent(new Event('offline'));
   window.resizeExam(0.01);
@@ -80,4 +92,5 @@ test('student keeps answers and position through timer edits, refresh and offlin
   await delay(500);
   assert.equal(window.writes,1);
   assert.equal(window.result.answers.q2.selectedOptionId,'b');
+  assert.equal(window.result.answers.q3.selectedOptionId,'a,b');
 });

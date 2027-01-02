@@ -1,0 +1,79 @@
+--- a/firestore.rules
++++ b/firestore.rules
+@@ -114,11 +114,41 @@
+       return get(/databases/$(database)/documents/sparkTests/$(testId)/attempts/$(request.auth.uid));
+     }
+
++    function sparkSeat(testId) {
++      return get(/databases/$(database)/documents/sparkCatalog/$(request.auth.token.email.lower())/tests/$(testId)).data;
++    }
++
++    function sparkPaused(testId) {
++      let breaks = sparkSchedule(testId).get('breaks', []);
++      return breaks.size() > 0 && request.time.toMillis() < breaks[breaks.size()-1].until;
++    }
++
++    function sparkCredit(breaks, i, start) {
++      return breaks.size() > i && start <= breaks[i].from ? breaks[i].until - breaks[i].from : 0;
++    }
++
++    function sparkPersonalEnd(testId) {
++      let schedule = sparkSchedule(testId);
++      let seat = sparkSeat(testId);
++      return schedule.endsAt.toMillis() - schedule.get('reserveMs', 0) + seat.get('extraMs', 0);
++    }
++
++    function sparkWithin(testId, startedAt, grace) {
++      let schedule = sparkSchedule(testId);
++      let seat = sparkSeat(testId);
++      let breaks = schedule.get('breaks', []);
++      let start = startedAt.toMillis();
++      let credit = sparkCredit(breaks,0,start) + sparkCredit(breaks,1,start)
++        + sparkCredit(breaks,2,start) + sparkCredit(breaks,3,start)
++        + sparkCredit(breaks,4,start) + sparkCredit(breaks,5,start)
++        + sparkCredit(breaks,6,start) + sparkCredit(breaks,7,start);
++      return request.time.toMillis() <= start + schedule.durationMinutes * 60000 + credit + seat.get('extraMs',0) + grace
++        && (!('endsAt' in schedule) || request.time.toMillis() <= sparkPersonalEnd(testId) + grace);
++    }
++
+     function canReadSparkPaper(testId) {
+       return assignedSparkTest(testId) && sparkTestIsOpen(testId) && sparkStartWindow(testId)
+-        && sparkAttempt(testId).data.startedAt + duration.value(
+-          get(/databases/$(database)/documents/sparkTests/$(testId)).data.durationMinutes, 'm'
+-        ) >= request.time;
++        && sparkWithin(testId, sparkAttempt(testId).data.startedAt, 0);
+     }
+
+     match /sparkCatalog/{studentId}/tests/{testId} {
+@@ -141,13 +171,18 @@
+         allow write: if isAdmin();
+       }
+
++      match /attemptHistory/{revision} {
++        allow read, write: if isAdmin();
++      }
+       match /attempts/{uid} {
+         allow delete: if isAdmin();
+         allow get: if isAdmin() || ownExamSession(uid);
+         allow list: if isAdmin();
+         allow create: if isAdmin() || (
+           ownExamSession(uid) && assignedSparkTest(testId) && sparkTestIsOpen(testId)
+-          && sparkStartWindow(testId)
++          && sparkStartWindow(testId) && !sparkPaused(testId)
++          && !sparkSchedule(testId).get('stopAll', false)
++          && (!('endsAt' in sparkSchedule(testId)) || request.time.toMillis() < sparkPersonalEnd(testId))
+           && request.resource.data.keys().hasOnly(['key','startedAt','studentId'])
+           && request.resource.data.studentId == request.auth.token.email.lower()
+           && request.resource.data.key is string
+@@ -174,9 +209,8 @@
+             && request.resource.data.answerCopy.parts >= 1
+             && request.resource.data.answerCopy.parts <= 9
+           ))
+-          && request.time <= resource.data.startedAt + duration.value(
+-            get(/databases/$(database)/documents/sparkTests/$(testId)).data.durationMinutes, 'm'
+-          ) + duration.value(15, 's')
++          && !sparkPaused(testId)
++          && sparkWithin(testId, resource.data.startedAt, 15000)
+         );
+         match /answerCopy/{part} {
+           allow read, update, delete: if isAdmin();

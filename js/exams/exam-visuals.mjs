@@ -4,6 +4,7 @@ export function reviewBreakdown(rows,released){
  const counts={correct:0,incorrect:0,unanswered:0,manual:0,other:0};
  for(const row of rows){
   if(!row||typeof row!=='object')counts.other++;
+  else if(row.liveMode)counts.other++;
   else if(row.manuallyOverridden===true)counts.manual++;
   else if(row.isAttempted===false)counts.unanswered++;
   else if(row.isAttempted===true&&row.isCorrect===true)counts.correct++;

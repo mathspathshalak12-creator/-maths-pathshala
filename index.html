@@ -4137,6 +4137,11 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
 <link rel="stylesheet" href="css/performance-v3.css?v=1">
 <link rel="stylesheet" href="css/student-premium.css?v=2">
 <link rel="stylesheet" href="css/public-launches.css?v=3">
+  <link rel="stylesheet" href="./vendor/math/katex.min.css">
+  <link rel="stylesheet" href="./css/equations.css?v=1">
+  <link rel="stylesheet" href="./css/pdf-exam.css?v=1">
+  <link rel="stylesheet" href="./css/exam-workspace.css?v=1">
+  <link rel="stylesheet" href="./css/control-room.css?v=1">
 </head>
 <body>
 <!-- Student dashboard: shown at the TOP after student login; public website remains visible underneath. -->
@@ -5293,7 +5298,7 @@ body > header > nav > #student-login-btn{font-size:14px!important;padding:9px 14
   import { mountVisualProgress } from "./js/student/visual-progress.mjs?v=1";
   import { syllabusStats, homeworkMark, homeworkState, safeStudyUrl, matchesAcademicTarget, homeworkRecipient } from "./js/academic-management.mjs?v=2";
   import { normalizeAttendanceRecords, attendanceSummary, normalizeScoreRecords } from "./js/records-integration.mjs?v=1";
-  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=live-engine-1";
+  import { mountSparkTests } from "./js/exams/spark-student.mjs?v=room-1";
   import { cloudExamsEnabled } from "./js/exams/config.mjs";
   import { monthlyBillingRecords, todayInIndia } from "./js/student/billing.mjs?v=manual-month";
   import {renderer,watchSite,settings} from "./js/website.mjs?v=6";

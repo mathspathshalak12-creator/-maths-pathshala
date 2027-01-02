@@ -46,5 +46,5 @@ test('new assets and responsive affordances wired on all launch pages',()=>{
  assert.match(read('admission.html'),/batch-registration.mjs\?v=4/);
  assert.match(read('css/public-launches.css'),/mp-launch-dialog-head\{position:sticky/);
  assert.match(read('js/admin/launch-editor.mjs'),/Publication checks/);
- assert.match(read('website-admin.html'),/manager-auth.mjs\?v=8/);
+ assert.match(read('website-admin.html'),/manager-auth.mjs\?v=latest-2/);
 });

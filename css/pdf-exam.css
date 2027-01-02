@@ -1,0 +1,39 @@
+.mp-pdf-settings{display:grid;gap:12px;padding:16px;border-radius:12px;border:1px solid #bed0e4;background:#f5f9ff;color:#173355;min-width:0}
+.mp-pdf-settings label{display:grid;min-width:0;gap:6px;font-size:14px;font-weight:600}
+.mp-pdf-settings input,.mp-pdf-settings textarea,.mp-pdf-settings select{max-width:100%;width:100%;padding:9px;border-radius:7px;border:1px solid #a4b7cd;background:#fff;color:#172d47}
+.mp-pdf-settings small{font-size:13px;color:#39526c}
+.cloud-exam-form:has(.mp-pdf-grid){grid-template-columns:minmax(0,1fr)}
+.mp-pdf-grid{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(305px,1fr);gap:14px;min-width:0;align-items:start}
+.mp-pdf-reader,.mp-pdf-answers{min-width:0;border:1px solid #c9d6e2;border-radius:13px;overflow:hidden;background:white}
+.mp-pdf-bar,.mp-omr-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px;background:#133353;color:white;padding:9px}
+.mp-pdf-bar button,.mp-pdf-bar select,.mp-omr-row button{cursor:pointer;font:600 14px system-ui;border:1px solid #c3d3e0;background:white;color:#133353;min-height:36px;min-width:34px;border-radius:8px;padding:4px 8px}
+.mp-pdf-bar button{font-size:17px}
+.mp-pdf-bar button:disabled{opacity:.58}
+.mp-pdf-scroll{height:64vh;height:64dvh;overflow:auto;background:#e3eaf0;overscroll-behavior:contain;padding:8px;scrollbar-gutter:stable}
+.mp-pdf-scroll canvas{display:block;max-width:none;height:auto;margin:auto;box-shadow:0 2px 6px #16395525}
+.mp-pdf-note:not(:empty),.mp-pdf-update:not(:empty){font-size:13px;padding:6px 10px;background:#fff4d4;color:#71481b}
+.mp-pdf-answers{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-height:72vh;overflow:auto}
+.mp-pdf-answers label,.mp-pdf-answers details,.mp-pdf-answers>p{padding:12px;overflow-wrap:anywhere;min-width:0}
+.mp-pdf-answers input[type=file]{width:100%;min-width:0}
+.mp-pdf-answers textarea{min-height:190px;resize:vertical}
+.mp-pdf-answers summary{cursor:pointer;color:#194577;font-weight:650}
+.mp-omr-head{padding:13px;font-size:14px}
+.mp-omr-head strong{color:#f9d383}
+.mp-omr small{display:block;color:#49647b;padding:9px 10px}
+.mp-omr-list{max-height:48vh;overflow:auto;overscroll-behavior:contain}
+.mp-omr-row{display:grid;align-items:center;grid-template-columns:32px repeat(5,minmax(0,1fr));text-align:center;gap:4px;border-top:1px solid #e0e9f2;padding:6px;color:#20394e;font-size:14px}
+.mp-omr-row button{padding:0;min-width:0;border-radius:20px;min-height:38px;max-width:48px}
+.mp-omr-row button[aria-pressed=true]{background:#09664e;border-color:#09664e;color:white}
+.mp-omr-row button:last-child{border:0;background:transparent;color:#87432d;font-size:19px}
+.mp-omr-row:has([aria-pressed=true]){background:#ebf8f2}
+@media(max-width:810px){
+ body.mp-exam-attempt .cloud-exam-form:has(.mp-pdf-grid){padding:8px 8px 16px;gap:7px}
+ .mp-pdf-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ .mp-pdf-bar{gap:3px;padding:6px}
+ .mp-pdf-bar button,.mp-pdf-bar select{min-width:31px;padding:3px 5px;font-size:14px}
+ .mp-pdf-scroll{height:40vh;height:40dvh;min-height:180px}
+ .mp-pdf-answers{max-height:none}
+ .mp-omr-list{max-height:27vh;max-height:27dvh;min-height:118px}
+ .mp-omr-head{padding:9px 12px}
+ .mp-omr small{padding:5px 9px}
+}

@@ -8,6 +8,11 @@
   <link rel="stylesheet" href="../css/spark-tests.css?v=paper-review-1">
   <link rel="stylesheet" href="../css/attempt-page.css?v=mobile-workspace">
   <link rel="stylesheet" href="../css/exam-v3.css?v=1">
+  <link rel="stylesheet" href="../vendor/math/katex.min.css">
+  <link rel="stylesheet" href="../css/equations.css?v=1">
+  <link rel="stylesheet" href="../css/pdf-exam.css?v=1">
+  <link rel="stylesheet" href="../css/exam-workspace.css?v=1">
+  <link rel="stylesheet" href="../css/control-room.css?v=1">
 </head>
 <body class="mp-exam-attempt">
   <header class="exam-top">
@@ -21,7 +26,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
     import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
     import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
-    import { mountSparkTests } from '../js/exams/spark-student.mjs?v=live-engine-1';
+    import { mountSparkTests } from '../js/exams/spark-student.mjs?v=room-1';
     const app = initializeApp({
       apiKey:'AIzaSyB3fzWzwiTxHJi1M3OQI3hgZJpi6lq-eww',
       authDomain:'maths-pathshala.firebaseapp.com',
